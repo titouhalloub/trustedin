@@ -193,6 +193,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // Keep the invitation alive so the candidate can share the secure link manually.
       // The token is only returned to the authenticated candidate; the database stores its hash.
+      // The same link is also returned after a successful email so it can always be shared manually.
       return res.status(201).json({
         message: 'Invitation link created, but email delivery failed.',
         email,
@@ -205,6 +206,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       message: 'Invitation email sent.',
       email,
       emailSent: true,
+      inviteUrl,
     });
   } catch (error: any) {
     console.error('Error creating professional verification invitation:', error);

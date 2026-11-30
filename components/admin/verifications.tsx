@@ -28,7 +28,7 @@ interface VerificationSubmission {
   created_at: string;
   verification_type: 'identity' | 'experience' | 'education';
   target_entity_id: string | null;
-  document_url: string;
+  document_url: string | null;
   user_id: string;
   profiles: {
     full_name: string | null;
@@ -114,6 +114,29 @@ useEffect(() => {
       router.replace("/admin/login");
     }
   }, [user, fetchSubmissions, router]);
+
+  // The documents bucket is private: create a short-lived link only when an admin asks for it.
+  const handleViewDocument = async (documentPath: string) => {
+    // Open the tab during the click so the browser does not block it as a pop-up.
+    const tab = window.open('', '_blank');
+    if (!tab) {
+      window.alert('Allow pop-ups for this site to view documents.');
+      return;
+    }
+    tab.opener = null;
+
+    const { data, error: signError } = await supabase.storage
+      .from('verification-documents')
+      .createSignedUrl(documentPath, 60);
+
+    if (signError || !data?.signedUrl) {
+      tab.close();
+      console.error('Could not open verification document:', signError);
+      window.alert('Could not open this document.');
+      return;
+    }
+    tab.location.href = data.signedUrl;
+  };
 
   const handleApprove = async (submissionId: string, userId: string) => {
     setUpdatingId(submissionId);
@@ -233,14 +256,17 @@ useEffect(() => {
                     {new Date(sub.created_at).toLocaleString()}
                   </TableCell>
                   <TableCell>
-                    <a
-                      href={supabase.storage.from('verification-documents').getPublicUrl(sub.document_url).data.publicUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary underline flex items-center gap-1"
-                    >
-                      <Eye className="h-4 w-4" /> View
-                    </a>
+                    {sub.document_url ? (
+                      <button
+                        type="button"
+                        onClick={() => handleViewDocument(sub.document_url as string)}
+                        className="text-primary underline flex items-center gap-1"
+                      >
+                        <Eye className="h-4 w-4" /> View
+                      </button>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">No document</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex gap-2 justify-end">

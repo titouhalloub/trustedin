@@ -40,21 +40,22 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not send the invitation.');
 
-      if (result.emailSent === false && typeof result.inviteUrl === 'string') {
-        setShareLink(result.inviteUrl);
-        toast({
-          title: 'Invitation link created',
-          description: 'Email delivery is unavailable right now. Copy the secure link below and send it to the verifier yourself.',
-        });
-      } else {
-        toast({
-          title: 'Invitation email sent',
-          description: 'A TrustedIn verification invitation was sent to ' + verifierEmail + '. Ask them to check their inbox and spam folder if needed.',
-        });
-        setIsOpen(false);
-        setVerifierEmail('');
-        setShareLink('');
+      if (typeof result.inviteUrl !== 'string') {
+        throw new Error('The invitation was created but no link was returned.');
       }
+      // The link is always offered, whether or not the email was delivered.
+      setShareLink(result.inviteUrl);
+      toast(
+        result.emailSent
+          ? {
+              title: 'Invitation email sent',
+              description: 'You can also copy the secure link below and share it with the verifier yourself.',
+            }
+          : {
+              title: 'Invitation link created',
+              description: 'Email delivery is unavailable right now. Copy the secure link below and send it to the verifier yourself.',
+            },
+      );
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -76,7 +77,7 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
           <DialogHeader>
             <DialogTitle>Request Professional Verification</DialogTitle>
             <DialogDescription>
-              Enter the work email of a manager, colleague, or HR representative who can verify this experience or education entry. We will email a secure TrustedIn link when delivery is available. If email delivery is blocked, you can copy the link and send it yourself.
+              Enter the work email of a manager, colleague, or HR representative who can verify this experience or education entry. We will try to email a secure TrustedIn link, and you can also copy it and send it yourself. Copy it before closing this window.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
