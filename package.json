@@ -36,6 +36,7 @@
     "@supabase/supabase-js": "^2.45.0",
     "@types/papaparse": "^5.3.16",
     "@types/react-beautiful-dnd": "^13.1.8",
+    "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "cookie": "^0.6.0",
