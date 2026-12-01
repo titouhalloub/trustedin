@@ -4,11 +4,11 @@ import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Conversation } from '@/contexts/ChatContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, X, Paperclip, Loader2 } from 'lucide-react';
+import { Send, X, Paperclip } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { Message } from './Message';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { useDebounce } from 'use-debounce';
+import { useLinkPreview } from './useLinkPreview';
 
 const getInitials = (name = '') => name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
@@ -25,12 +25,11 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
   const [newMessage, setNewMessage] = useState('');
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
-  const [linkPreview, setLinkPreview] = useState<any | null>(null);
-  const [isFetchingPreview, setIsFetchingPreview] = useState(false);
   const [loading, setLoading] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [debouncedNewMessage] = useDebounce(newMessage, 500);
+  const { url: draftUrl, linkPreview, loading: isFetchingPreview, request: addLinkPreview, clear: clearLinkPreview } =
+    useLinkPreview(newMessage, !!mediaFile);
 
   const participant = conversation.other_participant;
 
@@ -95,31 +94,6 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
 
   useEffect(scrollToBottom, [messages]);
 
-  useEffect(() => {
-    const fetchLinkPreview = async () => {
-      const urlRegex = /(https?:\/\/[^\s]+)/;
-      const match = debouncedNewMessage.match(urlRegex);
-      if (match && !mediaFile) {
-        setIsFetchingPreview(true);
-        setLinkPreview(null);
-        try {
-          const response = await fetch(`/api/link-preview?url=${encodeURIComponent(match[0])}`);
-          if (response.ok) {
-            const preview = await response.json();
-            setLinkPreview(preview);
-          }
-        } catch (error) {
-          console.error("Failed to fetch link preview:", error);
-        } finally {
-          setIsFetchingPreview(false);
-        }
-      } else {
-        setLinkPreview(null);
-      }
-    };
-    fetchLinkPreview();
-  }, [debouncedNewMessage, mediaFile]);
-
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -142,8 +116,8 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
         return;
       }
 
-      const { data: urlData } = supabase.storage.from('chat_media').getPublicUrl(uploadData.path);
-      media_url = urlData.publicUrl;
+      // Store the path only; viewers get a temporary link (the bucket is private).
+      media_url = uploadData.path;
       media_type = mediaFile.type.startsWith('image/') ? 'image' : 'file';
     }
 
@@ -184,7 +158,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
       setMessages(currentMessages => [...currentMessages, newMessageWithSender]);
       setNewMessage('');
       removeMedia();
-      setLinkPreview(null);
+      clearLinkPreview();
     }
   };
 
@@ -192,7 +166,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
     const file = event.target.files?.[0];
     if (file) {
       setMediaFile(file);
-      setLinkPreview(null); // Disable link preview when a file is selected
+      clearLinkPreview(); // Disable link preview when a file is selected
       if (file.type.startsWith('image/')) {
         setMediaPreview(URL.createObjectURL(file));
       } else {
@@ -235,11 +209,10 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
       </div>
 
       <form onSubmit={handleSendMessage} className="p-2 border-t flex flex-col gap-2 bg-background">
-        {isFetchingPreview && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground p-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Fetching link preview...</span>
-            </div>
+        {draftUrl && !linkPreview && (
+          <Button type="button" variant="outline" size="sm" className="w-fit" disabled={isFetchingPreview} onClick={addLinkPreview}>
+            {isFetchingPreview ? 'Fetching link preview...' : 'Add link preview'}
+          </Button>
         )}
         {linkPreview && !mediaFile && (
           <div className="relative p-2 border rounded-md bg-muted">
@@ -250,7 +223,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
                 <p className="text-sm text-muted-foreground line-clamp-2">{linkPreview.description}</p>
               </div>
             </div>
-             <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={() => setLinkPreview(null)}>
+             <Button type="button" variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={clearLinkPreview}>
               <X size={12} />
             </Button>
           </div>
@@ -265,7 +238,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
             ) : (
               <img src={mediaPreview} alt="Preview" className="max-h-24 rounded" />
             )}
-            <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={removeMedia}>
+            <Button type="button" variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={removeMedia}>
               <X size={12} />
             </Button>
           </div>
