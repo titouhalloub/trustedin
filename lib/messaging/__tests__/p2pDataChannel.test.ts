@@ -178,7 +178,6 @@ describe('P2PDataChannel outbound payload safety', () => {
     expect(channel.send).not.toHaveBeenCalled();
     transport.close();
   });
-});
 
 
   it('rejects empty payloads and a saturated send buffer', async () => {
@@ -204,3 +203,4 @@ describe('P2PDataChannel outbound payload safety', () => {
     expect(sent.buffer).not.toBe(original);
     transport.close();
   });
+});

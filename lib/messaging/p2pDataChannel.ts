@@ -12,6 +12,10 @@ const MAX_SIGNAL_SDP_BYTES = 64 * 1024;
 const MAX_ICE_CANDIDATE_BYTES = 4 * 1024;
 const MAX_PENDING_ICE_CANDIDATES = 256;
 const MAX_BUFFERED_BYTES = 1024 * 1024;
+/** Queued senders resume once the browser buffer falls to this level. */
+const BUFFER_LOW_BYTES = MAX_BUFFERED_BYTES / 2;
+const RELAY_CANDIDATE = /\styp\s+relay(\s|$)/i;
+const RELAY_CANDIDATE_IN_SDP = /^a=candidate:.*\styp\s+relay(\s|$)/im;
 
 export type P2PSignal =
   | { kind: 'description'; description: RTCSessionDescriptionInit }
@@ -22,6 +26,8 @@ export interface P2PDataChannelOptions {
   sendSignal: (signal: P2PSignal) => void | Promise<void>;
   onEncryptedPayload: (payload: ArrayBuffer) => void;
   onStateChange?: (state: RTCPeerConnectionState) => void;
+  /** Called when the data channel is open and payloads can be sent. */
+  onOpen?: () => void;
   onError?: (error: Error) => void;
   /** STUN servers only. TURN is rejected to preserve the strict direct-P2P policy. */
   iceServers?: RTCIceServer[];
@@ -43,6 +49,9 @@ export function validateP2PSignal(signal: P2PSignal): void {
     ) {
       throw new Error('Invalid or oversized WebRTC session description.');
     }
+    if (RELAY_CANDIDATE_IN_SDP.test(description.sdp)) {
+      throw new Error('Relay candidates are disabled by TrustedIn strict P2P policy.');
+    }
     return;
   }
 
@@ -55,6 +64,9 @@ export function validateP2PSignal(signal: P2PSignal): void {
       candidate.candidate.length > MAX_ICE_CANDIDATE_BYTES
     ) {
       throw new Error('Invalid or oversized ICE candidate.');
+    }
+    if (RELAY_CANDIDATE.test(candidate.candidate)) {
+      throw new Error('Relay candidates are disabled by TrustedIn strict P2P policy.');
     }
     return;
   }
@@ -82,6 +94,9 @@ export class P2PDataChannel {
   private channel?: RTCDataChannel;
   private readonly pendingCandidates: RTCIceCandidateInit[] = [];
   private closed = false;
+  /** One offer or answer per connection; a new connection needs a new instance. */
+  private remoteDescriptionAccepted = false;
+  private drainWaiters: Array<{ resolve: () => void; reject: (error: Error) => void }> = [];
 
   constructor(private readonly options: P2PDataChannelOptions) {
     if (typeof RTCPeerConnection === 'undefined') {
@@ -154,7 +169,17 @@ export class P2PDataChannel {
       throw new Error('Unexpected WebRTC answer; no local offer is awaiting it.');
     }
 
-    await this.peer.setRemoteDescription(signal.description);
+    if (this.remoteDescriptionAccepted) {
+      throw new Error('A session description was already applied to this connection.');
+    }
+    // Claimed before awaiting so a concurrent copy cannot slip through.
+    this.remoteDescriptionAccepted = true;
+    try {
+      await this.peer.setRemoteDescription(signal.description);
+    } catch (error) {
+      this.remoteDescriptionAccepted = false;
+      throw error;
+    }
     await this.flushCandidates();
 
     if (signal.description.type === 'offer') {
@@ -166,40 +191,70 @@ export class P2PDataChannel {
 
   /** Send bytes that have already been encrypted by the application E2EE layer. */
   sendEncryptedPayload(ciphertext: ArrayBuffer | Uint8Array): void {
-    this.ensureOpen();
-    if (!this.channel || this.channel.readyState !== 'open') {
-      throw new Error('Direct P2P channel is not connected. Retry or wait for the peer.');
-    }
-    if (ciphertext.byteLength === 0) {
-      throw new Error('Cannot send an empty encrypted payload.');
-    }
-    if (ciphertext.byteLength > MAX_ENCRYPTED_PAYLOAD_BYTES) {
-      throw new Error('Encrypted payload exceeds 16 KiB. Chunked attachment transfer is not implemented yet.');
-    }
-    if (this.channel.bufferedAmount + ciphertext.byteLength > MAX_BUFFERED_BYTES) {
+    const channel = this.requireOpenChannel();
+    const payload = this.copyPayload(ciphertext);
+    if (channel.bufferedAmount + payload.byteLength > MAX_BUFFERED_BYTES) {
       throw new Error('P2P send buffer is full. Retry after the channel drains.');
     }
-    // Normalize to a fresh ArrayBuffer-backed view. This also prevents the caller
-    // from mutating a Uint8Array's backing buffer while the browser queues it.
-    const payload = new Uint8Array(ciphertext.byteLength);
-    if (ciphertext instanceof ArrayBuffer) {
-      payload.set(new Uint8Array(ciphertext));
-    } else {
-      payload.set(ciphertext);
+    channel.send(payload);
+  }
+
+  /**
+   * Like sendEncryptedPayload, but waits for room in the send buffer. Use this for
+   * multi-frame transfers, and await each call to keep frames in order.
+   */
+  async sendWhenReady(ciphertext: ArrayBuffer | Uint8Array): Promise<void> {
+    let channel = this.requireOpenChannel();
+    const payload = this.copyPayload(ciphertext);
+    while (channel.bufferedAmount + payload.byteLength > MAX_BUFFERED_BYTES) {
+      await new Promise<void>((resolve, reject) => this.drainWaiters.push({ resolve, reject }));
+      channel = this.requireOpenChannel();
     }
-    this.channel.send(payload);
+    channel.send(payload);
   }
 
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.rejectDrainWaiters(new Error('P2P data channel is closed.'));
     this.channel?.close();
     this.peer.close();
+  }
+
+  private requireOpenChannel(): RTCDataChannel {
+    this.ensureOpen();
+    if (!this.channel || this.channel.readyState !== 'open') {
+      throw new Error('Direct P2P channel is not connected. Retry or wait for the peer.');
+    }
+    return this.channel;
+  }
+
+  private copyPayload(ciphertext: ArrayBuffer | Uint8Array) {
+    if (ciphertext.byteLength === 0) {
+      throw new Error('Cannot send an empty encrypted payload.');
+    }
+    if (ciphertext.byteLength > MAX_ENCRYPTED_PAYLOAD_BYTES) {
+      throw new Error('Encrypted payload exceeds 16 KiB. Split large content into chunk frames.');
+    }
+    // Normalize to a fresh ArrayBuffer-backed view. This also prevents the caller
+    // from mutating a Uint8Array's backing buffer while it is queued.
+    const payload = new Uint8Array(ciphertext.byteLength);
+    payload.set(ciphertext instanceof ArrayBuffer ? new Uint8Array(ciphertext) : ciphertext);
+    return payload;
+  }
+
+  private rejectDrainWaiters(error: Error): void {
+    this.drainWaiters.splice(0).forEach((waiter) => waiter.reject(error));
   }
 
   private attachChannel(channel: RTCDataChannel): void {
     this.channel = channel;
     channel.binaryType = 'arraybuffer';
+    channel.bufferedAmountLowThreshold = BUFFER_LOW_BYTES;
+    channel.onopen = () => this.options.onOpen?.();
+    channel.onbufferedamountlow = () => {
+      this.drainWaiters.splice(0).forEach((waiter) => waiter.resolve());
+    };
     channel.onmessage = (event: MessageEvent<ArrayBuffer>) => {
       if (!(event.data instanceof ArrayBuffer)) {
         this.options.onError?.(new Error('Unexpected non-binary payload on encrypted data channel.'));
@@ -223,6 +278,7 @@ export class P2PDataChannel {
       this.options.onError?.(new Error('P2P data channel error.'));
     };
     channel.onclose = () => {
+      this.rejectDrainWaiters(new Error('P2P data channel closed before the payload was sent.'));
       if (!this.closed) {
         this.options.onError?.(new Error('Direct P2P data channel closed. No relay fallback was attempted.'));
       }
