@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
+import { INVITATION_VALID_DAYS } from '@/lib/professionalInvitations';
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => {
@@ -106,7 +107,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(429).json({ error: 'You have reached the hourly invitation limit. Please try again later.' });
     }
 
-    const { data: duplicate } = await admin
+    const { data: pending, error: pendingError } = await admin
       .from('professional_verification_invitations')
       .select('id')
       .eq('candidate_id', candidate.id)
@@ -114,11 +115,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .eq('email', email)
       .is('accepted_at', null)
       .is('declined_at', null)
-      .gt('expires_at', new Date().toISOString())
-      .maybeSingle();
+      .gt('expires_at', new Date().toISOString());
 
-    if (duplicate) {
-      return res.status(409).json({ error: 'An invitation for this email and profile entry is already pending.' });
+    if (pendingError) throw pendingError;
+    const replace = req.body?.replace === true;
+    if (pending?.length && !replace) {
+      return res.status(409).json({
+        error: 'An invitation for this email and profile entry is already pending.',
+        canReplace: true,
+      });
     }
 
     const token = randomBytes(32).toString('hex');
@@ -137,11 +142,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         related_entity_id: relatedEntityId,
         entity_type: entityType,
         token_hash: tokenHash,
+        expires_at: new Date(Date.now() + INVITATION_VALID_DAYS * 24 * 60 * 60 * 1000).toISOString(),
       })
       .select('id')
       .single();
 
     if (insertError || !invitation) throw insertError || new Error('Could not create the invitation.');
+
+    // Replacing a lost link: retire the old ones only after the new one exists.
+    if (pending?.length) {
+      const { error: retireError } = await admin
+        .from('professional_verification_invitations')
+        .update({ expires_at: new Date().toISOString() })
+        .in('id', pending.map((row: { id: string }) => row.id))
+        .is('accepted_at', null)
+        .is('declined_at', null);
+      if (retireError) throw retireError;
+    }
 
     const inviteUrl = baseUrl + '/professional-verification/accept?token=' + encodeURIComponent(token);
     const candidateName = candidateProfile?.full_name || 'A TrustedIn member';
@@ -159,11 +176,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       '<p>TrustedIn helps professionals build credible, evidence-backed profiles. Review the details and confirm only if you can genuinely verify this experience or education.</p>' +
       '<p><a href="' + inviteUrl + '" style="display:inline-block;padding:12px 20px;background:#2457d6;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Review verification request</a></p>' +
       '<p>If you do not have a TrustedIn account, you can create one through this link and then respond to the request. Opening the link does not verify the claim by itself.</p>' +
-      '<p style="font-size:12px;color:#667085">This invitation expires in 7 days. If you were not expecting it, you can ignore this email.</p>' +
+      '<p style="font-size:12px;color:#667085">This invitation expires in ' + INVITATION_VALID_DAYS + ' days. If you were not expecting it, you can ignore this email.</p>' +
       '<p>— The TrustedIn team</p></div>';
     const textBody = candidateName + ' has asked you to verify: ' + claimLine + '\n\n' +
       'Review the request and confirm only if you can genuinely verify this experience or education: ' + inviteUrl + '\n\n' +
-      'You can create a TrustedIn account through this link. Opening it does not verify the claim by itself. The invitation expires in 7 days.';
+      'You can create a TrustedIn account through this link. Opening it does not verify the claim by itself. The invitation expires in ' + INVITATION_VALID_DAYS + ' days.';
 
     let emailResponse: Response | null = null;
     let emailDeliveryError = '';
@@ -193,6 +210,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       // Keep the invitation alive so the candidate can share the secure link manually.
       // The token is only returned to the authenticated candidate; the database stores its hash.
+      // The same link is also returned after a successful email so it can always be shared manually.
       return res.status(201).json({
         message: 'Invitation link created, but email delivery failed.',
         email,
@@ -205,6 +223,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       message: 'Invitation email sent.',
       email,
       emailSent: true,
+      inviteUrl,
     });
   } catch (error: any) {
     console.error('Error creating professional verification invitation:', error);

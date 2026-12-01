@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { Copy, Loader2, Send } from 'lucide-react';
+import { INVITATION_VALID_DAYS } from '@/lib/professionalInvitations';
 
 interface RequestVerificationButtonProps {
   relatedEntityId: string;
@@ -22,10 +23,15 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
   const [verifierEmail, setVerifierEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [shareLink, setShareLink] = useState('');
+  const [canReplace, setCanReplace] = useState(false);
   const { toast } = useToast();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    await requestInvitation(false);
+  };
+
+  const requestInvitation = async (replace: boolean) => {
     setIsLoading(true);
     try {
       const response = await fetch('/api/verifications/professional/request', {
@@ -34,27 +40,34 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
         body: JSON.stringify({
           verifier_email: verifierEmail,
           related_entity_id: relatedEntityId,
+          replace,
         }),
       });
 
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not send the invitation.');
-
-      if (result.emailSent === false && typeof result.inviteUrl === 'string') {
-        setShareLink(result.inviteUrl);
-        toast({
-          title: 'Invitation link created',
-          description: 'Email delivery is unavailable right now. Copy the secure link below and send it to the verifier yourself.',
-        });
-      } else {
-        toast({
-          title: 'Invitation email sent',
-          description: 'A TrustedIn verification invitation was sent to ' + verifierEmail + '. Ask them to check their inbox and spam folder if needed.',
-        });
-        setIsOpen(false);
-        setVerifierEmail('');
-        setShareLink('');
+      if (response.status === 409 && result.canReplace) {
+        setCanReplace(true);
+        return;
       }
+      if (!response.ok) throw new Error(result.error || 'Could not send the invitation.');
+      setCanReplace(false);
+
+      if (typeof result.inviteUrl !== 'string') {
+        throw new Error('The invitation was created but no link was returned.');
+      }
+      // The link is always offered, whether or not the email was delivered.
+      setShareLink(result.inviteUrl);
+      toast(
+        result.emailSent
+          ? {
+              title: 'Invitation email sent',
+              description: 'You can also copy the secure link below and share it with the verifier yourself.',
+            }
+          : {
+              title: 'Invitation link created',
+              description: 'Email delivery is unavailable right now. Copy the secure link below and send it to the verifier yourself.',
+            },
+      );
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -68,7 +81,7 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => { setShareLink(''); setVerifierEmail(''); setIsOpen(true); }}>
+      <Button variant="outline" size="sm" onClick={() => { setShareLink(''); setVerifierEmail(''); setCanReplace(false); setIsOpen(true); }}>
         Request Verification
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -76,7 +89,7 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
           <DialogHeader>
             <DialogTitle>Request Professional Verification</DialogTitle>
             <DialogDescription>
-              Enter the work email of a manager, colleague, or HR representative who can verify this experience or education entry. We will email a secure TrustedIn link when delivery is available. If email delivery is blocked, you can copy the link and send it yourself.
+              Enter the work email of a manager, colleague, or HR representative who can verify this experience or education entry. We will try to email a secure TrustedIn link, and you can also copy it and send it yourself. Copy it before closing this window.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
@@ -88,18 +101,23 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
                     id="verifier-email"
                     type="email"
                     value={verifierEmail}
-                    onChange={(event) => setVerifierEmail(event.target.value)}
+                    onChange={(event) => { setVerifierEmail(event.target.value); setCanReplace(false); }}
                     className="col-span-3"
                     placeholder="manager@company.com"
                     required
                   />
                 </div>
               )}
+              {canReplace && !shareLink && (
+                <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
+                  A link for this verifier is still active. If you lost it, create a new one. The old link will stop working.
+                </p>
+              )}
               {shareLink && (
                 <div className="grid gap-2">
                   <p className="text-sm font-medium">Share this secure verification link</p>
                   <Input aria-label="Secure verification link" readOnly value={shareLink} />
-                  <p className="text-sm text-muted-foreground">The link expires in 7 days. The verifier must sign in with {verifierEmail.trim()} to respond.</p>
+                  <p className="text-sm text-muted-foreground">The link expires in {INVITATION_VALID_DAYS} days. The verifier must sign in with {verifierEmail.trim()} to respond.</p>
                   <Button
                     type="button"
                     onClick={async () => {
@@ -119,7 +137,13 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
             </div>
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={() => { setIsOpen(false); setShareLink(''); }}>Close</Button>
-              {!shareLink && (
+              {canReplace && !shareLink && (
+                <Button type="button" disabled={isLoading} onClick={() => requestInvitation(true)}>
+                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Create a new link
+                </Button>
+              )}
+              {!shareLink && !canReplace && (
                 <Button type="submit" disabled={isLoading}>
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
                   Send invitation

@@ -2,6 +2,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn, getInitials } from '@/lib/utils';
 import Image from 'next/image';
 import React from 'react';
+import { isHttpUrl } from '@/lib/url';
+import { useChatMediaUrl } from './useChatMediaUrl';
+import { chatMediaPath } from '@/lib/chatMedia';
 
 interface SenderProfile {
   id: string;
@@ -37,7 +40,7 @@ interface LinkPreviewProps {
 // LinkPreview should be a standalone component defined outside of Message.
 const LinkPreview = ({ preview }: LinkPreviewProps) => {
   // Don't render anything if there's no URL or title
-  if (!preview?.url || !preview?.title) {
+  if (!preview?.url || !preview?.title || !isHttpUrl(preview.url)) {
     return null;
   }
 
@@ -73,6 +76,8 @@ const LinkPreview = ({ preview }: LinkPreviewProps) => {
 
 export function Message({ message, isCurrentUser }: MessageProps) {
   const { sender, link_preview: preview } = message;
+  const mediaUrl = useChatMediaUrl(message.media_url);
+  const hasMedia = chatMediaPath(message.media_url) !== null;
 
   // Function to detect URLs and remove them if preview exists
   const renderMessageText = (text: string, hasPreview: boolean) => {
@@ -109,34 +114,29 @@ export function Message({ message, isCurrentUser }: MessageProps) {
             </p>
           )}
 
-          {/* ✅ File attachments */}
-          {message.media_url && message.media_type === "file" && (
+          {/* ✅ File attachments. Space is kept while the link loads so scrolling stays put. */}
+          {hasMedia && message.media_type === "file" && (
             <a
-              href={message.media_url}
+              href={mediaUrl ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
+              aria-disabled={!mediaUrl}
               className="block mt-2 bg-blue-500 text-white px-3 py-2 rounded flex items-center gap-2"
             >
-              📎 View Attached File
+              {mediaUrl ? "📎 View Attached File" : "📎 Loading attachment..."}
             </a>
           )}
 
           {/* ✅ Uploaded image preview */}
-          {message.media_url && message.media_type === "image" && (
+          {hasMedia && message.media_type === "image" && (
             <a
-              href={message.media_url}
+              href={mediaUrl ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
-              className="block mt-2 rounded-lg overflow-hidden"
+              className="block mt-2 w-48 h-48 rounded-lg overflow-hidden bg-background/50"
             >
-              <div className="relative w-48 h-48">
-                <Image
-                  src={message.media_url}
-                  alt="uploaded"
-                  fill
-                  className="object-cover rounded-lg"
-                />
-              </div>
+              {/* A plain img keeps private media out of the shared image optimizer cache. */}
+              {mediaUrl && <img src={mediaUrl} alt="uploaded" className="w-48 h-48 object-cover rounded-lg" />}
             </a>
           )}
 

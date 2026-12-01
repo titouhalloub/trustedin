@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Send, Paperclip, X } from 'lucide-react';
 import { Message, MessageType } from './Message';
 import { useToast } from '@/components/ui/use-toast';
-import { useDebounce } from 'use-debounce';
+import { useLinkPreview } from './useLinkPreview';
 import { Conversation } from '@/contexts/ChatContext';
 import { getInitials } from '@/lib/utils';
 import { User } from '@supabase/supabase-js';
@@ -23,10 +23,10 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
   const [newMessage, setNewMessage] = useState('');
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
-  const [linkPreview, setLinkPreview] = useState<any | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [debouncedNewMessage] = useDebounce(newMessage, 500);
+  const { url: draftUrl, linkPreview, loading: isFetchingPreview, request: addLinkPreview, clear: clearLinkPreview } =
+    useLinkPreview(newMessage, !!mediaFile);
   const participant = conversation.other_participant;
 
   const scrollToBottom = () => {
@@ -66,28 +66,6 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
-
-  useEffect(() => {
-    const fetchLinkPreview = async () => {
-      const urlRegex = /(https?:\/\/[^\s]+)/;
-      const match = debouncedNewMessage.match(urlRegex);
-      if (match && !mediaFile) {
-        setLinkPreview(null);
-        try {
-          const response = await fetch(`/api/link-preview?url=${encodeURIComponent(match[0])}`);
-          if (response.ok) {
-            const preview = await response.json();
-            setLinkPreview(preview);
-          }
-        } catch (error) {
-          console.error("Failed to fetch link preview:", error);
-        }
-      } else {
-        setLinkPreview(null);
-      }
-    };
-    fetchLinkPreview();
-  }, [debouncedNewMessage, mediaFile]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -134,7 +112,8 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
     let media_type: string | null = null;
 
     if (mediaFile) {
-      const filePath = `chat_media/${conversation.id}/${Date.now()}-${mediaFile.name}`;
+      const safeName = mediaFile.name.replace(/[\\/?#%\u0000-\u001f\u007f]/g, '_');
+      const filePath = `chat_media/${conversation.id}/${Date.now()}-${safeName}`;
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('chat_media')
         .upload(filePath, mediaFile);
@@ -144,6 +123,8 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
         return;
       }
 
+      // Same stored form as before, so tabs on the previous version keep working during
+      // rollout. Viewers sign the path inside it; the link itself stops working once private.
       const { data: urlData } = supabase.storage.from('chat_media').getPublicUrl(uploadData.path);
       media_url = urlData.publicUrl;
       media_type = mediaFile.type.startsWith('image/') ? 'image' : 'file';
@@ -189,7 +170,7 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
       setMessages(currentMessages => [...currentMessages, newMessageWithSender]);
       setNewMessage('');
       removeMedia();
-      setLinkPreview(null);
+      clearLinkPreview();
     }
   };
 
@@ -197,7 +178,7 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
     const file = event.target.files?.[0];
     if (file) {
       setMediaFile(file);
-      setLinkPreview(null); // Disable link preview when a file is selected
+      clearLinkPreview(); // Disable link preview when a file is selected
       if (file.type.startsWith('image/')) {
         setMediaPreview(URL.createObjectURL(file));
       } else {
@@ -258,6 +239,11 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
             </Button>
           </div>
         )}
+        {draftUrl && !linkPreview && (
+          <Button type="button" variant="outline" size="sm" className="w-fit" disabled={isFetchingPreview} onClick={addLinkPreview}>
+            {isFetchingPreview ? 'Fetching link preview...' : 'Add link preview'}
+          </Button>
+        )}
         {linkPreview && !mediaFile && (
           <div className="relative p-2 border rounded-md bg-muted">
             <div className="flex gap-3">
@@ -267,7 +253,7 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
                 <p className="text-sm text-muted-foreground line-clamp-2">{linkPreview.description}</p>
               </div>
             </div>
-             <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={() => setLinkPreview(null)}>
+             <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={clearLinkPreview}>
               <X size={12} />
             </Button>
           </div>
