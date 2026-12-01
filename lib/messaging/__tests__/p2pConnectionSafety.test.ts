@@ -116,3 +116,29 @@ describe('channel readiness and backpressure', () => {
     await expect(transport.sendWhenReady(new Uint8Array(16 * 1024 + 1))).rejects.toThrow(/16 KiB/i);
   });
 });
+
+describe('connection failures', () => {
+  it('stops waiting senders when the connection fails', async () => {
+    const { channel, peer } = fakes();
+    const { transport } = make({ onError: jest.fn() });
+    await transport.start();
+    channel.bufferedAmount = 1024 * 1024;
+    const pending = transport.sendWhenReady(new Uint8Array([1]));
+    peer.connectionState = 'failed';
+    peer.onconnectionstatechange();
+    await expect(pending).rejects.toThrow(/failed/i);
+  });
+
+  it('still answers an offer when one early candidate is rejected', async () => {
+    const { peer } = fakes();
+    peer.addIceCandidate.mockRejectedValueOnce(new Error('bad candidate'));
+    const onError = jest.fn();
+    const { transport, sendSignal } = make({ onError });
+    await transport.handleSignal({ kind: 'candidate', candidate: { candidate: hostLine } });
+    await transport.handleSignal({ kind: 'candidate', candidate: { candidate: hostLine } });
+    await transport.handleSignal(offer);
+    expect(peer.addIceCandidate).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(sendSignal).toHaveBeenCalledTimes(1);
+  });
+});

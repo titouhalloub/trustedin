@@ -230,7 +230,7 @@ export class EncryptedTransferAssembler {
     if (this.completed.has(chunk.transferId)) {
       throw new Error('Transfer already completed; replayed frame rejected.');
     }
-    this.discardIdleTransfers();
+    this.discardIdleTransfers(chunk.transferId);
     let state = this.transfers.get(chunk.transferId);
 
     if (!state) {
@@ -337,10 +337,11 @@ export class EncryptedTransferAssembler {
     this.completed.clear();
   }
 
-  private discardIdleTransfers(): void {
+  private discardIdleTransfers(incomingId: string): void {
     const cutoff = this.now() - this.idleTimeoutMs;
     this.transfers.forEach((transfer, transferId) => {
-      if (transfer.lastProgressAt < cutoff) this.transfers.delete(transferId);
+      // A transfer that is resuming right now is not stalled.
+      if (transferId !== incomingId && transfer.lastProgressAt < cutoff) this.transfers.delete(transferId);
     });
   }
 

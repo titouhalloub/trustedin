@@ -55,6 +55,16 @@ describe('assembler limits', () => {
     expect((await assembler.addDecryptedFrame(frame)).complete).toBe(true);
   });
 
+  it('keeps a transfer that resumes after a long pause', async () => {
+    let now = 0;
+    const assembler = new EncryptedTransferAssembler(3, 1000, () => now);
+    const frames = await createTransferChunkFrames(bytes(CHUNK * 3), id(9));
+    await assembler.addDecryptedFrame(frames[0]);
+    await assembler.addDecryptedFrame(frames[1]);
+    now = 5000;
+    expect((await assembler.addDecryptedFrame(frames[2])).complete).toBe(true);
+  });
+
   it('frees slots held by stalled transfers, but not active ones', async () => {
     let now = 0;
     const assembler = new EncryptedTransferAssembler(3, 1000, () => now);

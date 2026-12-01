@@ -116,6 +116,7 @@ export class P2PDataChannel {
     this.peer.onconnectionstatechange = () => {
       this.options.onStateChange?.(this.peer.connectionState);
       if (this.peer.connectionState === 'failed') {
+        this.rejectDrainWaiters(new Error('Direct P2P connection failed before the payload was sent.'));
         this.options.onError?.(new Error(
           'Direct P2P connection failed. TrustedIn will not silently relay content.',
         ));
@@ -288,7 +289,13 @@ export class P2PDataChannel {
   private async flushCandidates(): Promise<void> {
     while (this.pendingCandidates.length > 0) {
       const candidate = this.pendingCandidates.shift();
-      if (candidate) await this.peer.addIceCandidate(candidate);
+      if (!candidate) continue;
+      try {
+        await this.peer.addIceCandidate(candidate);
+      } catch {
+        // One unusable candidate must not stop the offer from being answered.
+        this.options.onError?.(new Error('Ignored an unusable ICE candidate.'));
+      }
     }
   }
 
