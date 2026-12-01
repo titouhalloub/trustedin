@@ -26,6 +26,19 @@ This is a target architecture, not a statement that these capabilities already e
 8. **Multi-device independence is a goal.** Each linked device has its own cryptographic identity/key material and can operate without the primary phone being continuously online, subject to connectivity and persistence constraints.
 9. **Existing credential/document verification is out of scope for this storage rule.** TrustedIn's existing identity/credential verification workflows may have different legal, security, and retention requirements. Do not change those workflows as a side effect of messaging work; assess them separately.
 
+## 2a. Amendment (2026-12-01): encrypted offline queue
+
+Recipients are often offline, so TrustedIn will hold undelivered messages for them.
+
+- TrustedIn may store **end-to-end encrypted message envelopes** until the recipient device acknowledges delivery, for at most **30 days**. Delivered or expired envelopes are deleted.
+- TrustedIn never holds message plaintext or content-decryption keys.
+- The queue reveals metadata (sender, recipient, time, size). Define its access rules, logging and retention before shipping.
+- Attachments are unchanged: direct transfer, or storage the user explicitly chooses.
+- Direct transfer still uses no TURN or other content relay, and cloud storage stays opt-in.
+- Nothing is queued until end-to-end encryption and authenticated device registration are in place.
+
+This amendment replaces, **for encrypted message envelopes only**, the statements below that forbid a server-side message queue or any server persistence of message payloads (decisions 5 and 7, the non-goals, sections 4.2, 6 and 7, and the acceptance checklist).
+
 ## 3. Goals and non-goals
 
 ### Goals

@@ -1,0 +1,8 @@
+{
+  "name": "trustedin-e2ee-spike",
+  "private": true,
+  "type": "module",
+  "scripts": { "spike": "node run.mjs" },
+  "dependencies": { "@open-e2ee/signal-protocol-sdk": "15.0.0", "idb": "8.0.3" },
+  "devDependencies": { "esbuild": "0.25.0", "playwright": "1.63.0" }
+}

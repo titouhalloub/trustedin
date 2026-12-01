@@ -75,3 +75,7 @@ The SDK defines delivery classes including `ephemeral`, so an online-only envelo
 6. A documented CSP and a decision between the IndexedDB store and OPFS/WASM store.
 
 If the SDK's protocol delivery contract cannot be adapted to direct P2P without persistent message-envelope delivery, reject it for this product requirement rather than weakening the no-relay policy. A custom relay implementation is security-critical and must be reviewed; do not stub security-sensitive methods as no-ops just to make the SDK compile.
+
+## Update (2026-12-01)
+
+A first browser trial of version 15.0.0 is recorded in [`spikes/e2ee/README.md`](../spikes/e2ee/README.md). The library is still **not approved**. The review above describes 13.2.0; the maintainers now support only 15.0.x. The delivery requirement changed: see section 2a of the architecture document.
