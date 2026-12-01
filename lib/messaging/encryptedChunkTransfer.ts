@@ -16,6 +16,8 @@ export const DEFAULT_TRANSFER_CHUNK_BYTES = 8 * 1024;
 export const MAX_TRANSFER_BYTES = 100 * 1024 * 1024;
 const MAX_TOTAL_IN_FLIGHT_TRANSFER_BYTES = 100 * 1024 * 1024;
 export const MAX_TRANSFER_CHUNKS = 16_384;
+const DEFAULT_IDLE_TRANSFER_TIMEOUT_MS = 2 * 60 * 1000;
+const MAX_REMEMBERED_TRANSFERS = 1000;
 
 export interface TransferChunkMetadata {
   transferId: string;
@@ -37,6 +39,7 @@ interface TransferState {
   digest: Uint8Array;
   chunks: Map<number, Uint8Array>;
   receivedBytes: number;
+  lastProgressAt: number;
 }
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -203,7 +206,14 @@ export async function createTransferChunkFrames(
 export class EncryptedTransferAssembler {
   private readonly transfers = new Map<string, TransferState>();
 
-  constructor(private readonly maxConcurrentTransfers = 3) {
+  /** Recently completed IDs, oldest first, used to reject replays in this session. */
+  private readonly completed = new Set<string>();
+
+  constructor(
+    private readonly maxConcurrentTransfers = 3,
+    private readonly idleTimeoutMs = DEFAULT_IDLE_TRANSFER_TIMEOUT_MS,
+    private readonly now: () => number = Date.now,
+  ) {
     if (!Number.isInteger(maxConcurrentTransfers) || maxConcurrentTransfers < 1 || maxConcurrentTransfers > 16) {
       throw new Error('maxConcurrentTransfers must be between 1 and 16.');
     }
@@ -217,6 +227,10 @@ export class EncryptedTransferAssembler {
     content?: ArrayBuffer;
   }> {
     const chunk = decodeTransferChunkFrame(frame);
+    if (this.completed.has(chunk.transferId)) {
+      throw new Error('Transfer already completed; replayed frame rejected.');
+    }
+    this.discardIdleTransfers(chunk.transferId);
     let state = this.transfers.get(chunk.transferId);
 
     if (!state) {
@@ -235,6 +249,7 @@ export class EncryptedTransferAssembler {
         digest: chunk.digest,
         chunks: new Map(),
         receivedBytes: 0,
+        lastProgressAt: this.now(),
       };
       this.transfers.set(chunk.transferId, state);
     }
@@ -272,6 +287,7 @@ export class EncryptedTransferAssembler {
 
     state.chunks.set(chunk.index, chunk.bytes);
     state.receivedBytes += chunk.bytes.byteLength;
+    state.lastProgressAt = this.now();
 
     if (state.chunks.size !== state.totalChunks) {
       return {
@@ -294,9 +310,12 @@ export class EncryptedTransferAssembler {
       assembled.set(part, index * DEFAULT_TRANSFER_CHUNK_BYTES);
     }
 
-    const actualDigest = await sha256(assembled);
+    // Retired before awaiting so a concurrent copy of the last frame is refused.
     this.transfers.delete(chunk.transferId);
+    this.rememberCompleted(chunk.transferId);
+    const actualDigest = await sha256(assembled);
     if (!equalBytes(actualDigest, state.digest)) {
+      this.completed.delete(chunk.transferId);
       throw new Error('Transfer digest verification failed.');
     }
 
@@ -315,5 +334,21 @@ export class EncryptedTransferAssembler {
 
   clear(): void {
     this.transfers.clear();
+    this.completed.clear();
+  }
+
+  private discardIdleTransfers(incomingId: string): void {
+    const cutoff = this.now() - this.idleTimeoutMs;
+    this.transfers.forEach((transfer, transferId) => {
+      // A transfer that is resuming right now is not stalled.
+      if (transferId !== incomingId && transfer.lastProgressAt < cutoff) this.transfers.delete(transferId);
+    });
+  }
+
+  private rememberCompleted(transferId: string): void {
+    this.completed.add(transferId);
+    if (this.completed.size > MAX_REMEMBERED_TRANSFERS) {
+      this.completed.delete(this.completed.values().next().value as string);
+    }
   }
 }
