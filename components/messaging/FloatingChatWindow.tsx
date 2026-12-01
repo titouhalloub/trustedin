@@ -106,7 +106,8 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
 
     // 1. Upload media if it exists
     if (mediaFile) {
-      const filePath = `chat_media/${conversation.id}/${Date.now()}-${mediaFile.name}`;
+      const safeName = mediaFile.name.replace(/[\\/?#%\u0000-\u001f\u007f]/g, '_');
+      const filePath = `chat_media/${conversation.id}/${Date.now()}-${safeName}`;
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('chat_media')
         .upload(filePath, mediaFile);
@@ -116,8 +117,10 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
         return;
       }
 
-      // Store the path only; viewers get a temporary link (the bucket is private).
-      media_url = uploadData.path;
+      // Same stored form as before, so tabs on the previous version keep working during
+      // rollout. Viewers sign the path inside it; the link itself stops working once private.
+      const { data: urlData } = supabase.storage.from('chat_media').getPublicUrl(uploadData.path);
+      media_url = urlData.publicUrl;
       media_type = mediaFile.type.startsWith('image/') ? 'image' : 'file';
     }
 

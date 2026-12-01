@@ -99,7 +99,14 @@ function requestOnce(url: URL, isAllowed: (address: string) => boolean, maxBytes
       response.on('end', finish);
       response.on('error', reject);
     });
+    // A "101 Switching Protocols" reply fires neither `response` nor `error`.
+    request.on('upgrade', (response, socket) => {
+      socket.destroy();
+      resolve({ status: response.statusCode || 0, contentType: '', body: Buffer.alloc(0) });
+    });
     request.on('error', reject);
+    // Safety net: never leave the caller waiting. A no-op once the promise has settled.
+    request.on('close', () => reject(new Error('CONNECTION_CLOSED')));
     request.end();
   });
 }
