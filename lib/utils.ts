@@ -6,8 +6,8 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export const getInitials = (name: string = '') => {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+export const getInitials = (name?: string | null) => {
+  return (name || '').split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 };
 
 export const transformRawPost = (p: any, currentUserId: string) => {

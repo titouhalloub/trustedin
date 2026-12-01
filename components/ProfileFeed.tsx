@@ -47,8 +47,8 @@ export const ProfileFeed = ({ profile, posts, onDataRefresh, isLoading = false }
     if (editingPost) setEditedContent(editingPost.content);
   }, [editingPost]);
 
-  const getInitials = (name: string) => {
-    return name
+  const getInitials = (name?: string | null) => {
+    return (name || '')
       .split(" ")
       .map((n) => n[0])
       .join("")
