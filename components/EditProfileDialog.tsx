@@ -193,8 +193,8 @@ export const EditProfileDialog = ({ isOpen, onClose, profile, onProfileUpdate }:
 
   const isGitHubConnected = !!githubProfile;
 
-  const getInitials = (name: string) => {
-    return name
+  const getInitials = (name?: string | null) => {
+    return (name || '')
       .split(' ')
       .map(n => n[0])
       .join('')

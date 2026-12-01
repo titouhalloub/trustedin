@@ -10,7 +10,7 @@ import { Message } from './Message';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useLinkPreview } from './useLinkPreview';
 
-const getInitials = (name = '') => name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+const getInitials = (name?: string | null) => (name || '').split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
 interface FloatingChatWindowProps {
   conversation: Conversation;

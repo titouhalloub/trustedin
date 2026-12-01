@@ -33,8 +33,8 @@ interface NetworkPageProps {
   initialConnections: ConnectionWithProfile[];
 }
 
-const getInitials = (name: string = '') => {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+const getInitials = (name?: string | null) => {
+  return (name || '').split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 };
 
 const ConnectionCard = ({ connection, type, onAction }: { connection: ConnectionWithProfile, type: 'received' | 'sent' | 'connection', onAction: () => void }) => {
