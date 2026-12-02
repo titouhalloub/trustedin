@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Message } from './Message';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useLinkPreview } from './useLinkPreview';
+import { mergeMessages, MESSAGE_POLL_MS } from './mergeMessages';
 
 const getInitials = (name?: string | null) => (name || '').split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
@@ -83,7 +84,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
           .single();
         
         const newMessageWithSender = { ...payload.new, sender: senderProfile };
-        setMessages(currentMessages => [...currentMessages, newMessageWithSender]);
+        setMessages(currentMessages => currentMessages.some(m => m.id === (newMessageWithSender as any).id) ? currentMessages : [...currentMessages, newMessageWithSender as any]);
       })
       .subscribe();
 
@@ -93,6 +94,28 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
   }, [conversation.id, supabase, currentUser]);
 
   useEffect(scrollToBottom, [messages]);
+
+  // Safety net: if a live update is missed, pick the message up within a few seconds.
+  useEffect(() => {
+    if (!conversation?.id || !supabase) return;
+    let stopped = false;
+    const refresh = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const { data } = await supabase
+        .from('messages')
+        .select('*, sender:profiles(id, full_name, avatar_url, badge_level), link_preview')
+        .eq('conversation_id', conversation.id)
+        .order('created_at', { ascending: true });
+      if (stopped || !data) return;
+      const parsed = data.map((msg: any) => ({
+        ...msg,
+        link_preview: typeof msg.link_preview === 'string' ? JSON.parse(msg.link_preview) : msg.link_preview,
+      }));
+      setMessages((current) => mergeMessages(current, parsed as any) as any);
+    };
+    const timer = setInterval(refresh, MESSAGE_POLL_MS);
+    return () => { stopped = true; clearInterval(timer); };
+  }, [conversation?.id, supabase]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
