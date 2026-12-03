@@ -46,3 +46,6 @@ language sql security definer set search_path = '' as $$
   select count(*) from d;
 $$;
 revoke all on function public.purge_expired_encrypted_messages() from public, anon, authenticated;
+
+-- Live delivery to the recipient's open tab (polling is the backup). Only rows the recipient may select are sent.
+alter publication supabase_realtime add table public.encrypted_message_queue;
