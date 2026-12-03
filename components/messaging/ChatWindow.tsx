@@ -11,6 +11,8 @@ import { Conversation } from '@/contexts/ChatContext';
 import { getInitials } from '@/lib/utils';
 import { User } from '@supabase/supabase-js';
 import { mergeMessages, MESSAGE_POLL_MS } from './mergeMessages';
+import { isEncryptedMessagingEnabled } from '@/lib/messaging/featureFlag';
+import { EncryptedChatPanel } from './EncryptedChatPanel';
 
 interface ChatWindowProps {
   conversation: Conversation;
@@ -227,6 +229,24 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground">
         <p>Unable to load participant details.</p>
+      </div>
+    );
+  }
+
+  // Switch is off by default. When on, text chat is encrypted on this device; media is not supported yet.
+  if (isEncryptedMessagingEnabled()) {
+    return (
+      <div className="flex flex-col h-full bg-card">
+        <div className="p-4 border-b flex items-center gap-3">
+          <Avatar>
+            <AvatarImage src={participant.avatar_url ?? undefined} alt={participant.full_name} />
+            <AvatarFallback>{getInitials(participant.full_name)}</AvatarFallback>
+          </Avatar>
+          <p className="font-semibold">{participant.full_name}</p>
+        </div>
+        <div className="flex-grow min-h-0">
+          <EncryptedChatPanel conversationId={conversation.id} currentUserId={currentUser.id} peerUserId={participant.id} />
+        </div>
       </div>
     );
   }
