@@ -29,7 +29,7 @@ const renderNode = (node: Node, key: number): React.ReactNode => {
       return <p key={key}>{children}</p>;
     case 'heading':
       const level = node.attrs?.level || 1;
-      const Tag = `h${level}` as keyof JSX.IntrinsicElements;
+      const Tag = `h${level}` as keyof React.JSX.IntrinsicElements;
       return <Tag key={key}>{children}</Tag>;
     case 'doc':
       return <div key={key}>{children}</div>;
