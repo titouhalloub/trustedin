@@ -15,8 +15,16 @@ export interface PreKeyUpload {
 
 export interface RemoteDevice {
   deviceId: number;
-  registrationId: number;
-  identityPublicKey: string;
+  registrationId: number | null;
+  /** The account identity as the library defines it (public keys only). */
+  identity: unknown;
+}
+
+export interface PreKeyInventory {
+  ecSigned: { keyId: number; createdAtMs: number; publicKey: string } | null;
+  kemLastResort: { keyId: number; createdAtMs: number; publicKey: string } | null;
+  ecOneTimeCount: number;
+  kemOneTimeCount: number;
 }
 
 export interface PreKeyBundle extends RemoteDevice {
@@ -63,17 +71,46 @@ async function call<T>(client: RpcClient, fn: string, args: Record<string, unkno
   return data as T;
 }
 
-export async function registerDevice(
+/** Registers this browser as a device (optionally a specific free number) and returns its number. */
+export async function registerDevice(client: RpcClient, deviceId?: number): Promise<number> {
+  if (deviceId !== undefined) assertInt('device id', deviceId, 1, 5);
+  return call<number>(client, 'register_message_device', { p_device_id: deviceId ?? null });
+}
+
+/** Stores the account identity (public keys) for a device. Fails if the account already has a different one. */
+export async function provisionIdentity(
   client: RpcClient,
+  deviceId: number,
   registrationId: number,
-  identityPublicKey: string,
-): Promise<number> {
+  identity: unknown,
+): Promise<void> {
+  assertInt('device id', deviceId, 1, 5);
   assertInt('registration id', registrationId, 1, 16380);
-  assertText('identity key', identityPublicKey, 32, 256);
-  return call<number>(client, 'register_message_device', {
+  const id = identity as { version?: unknown; x25519PublicKey?: unknown; ed25519PublicKey?: unknown } | null;
+  if (!id || id.version !== 1) throw new Error('Invalid identity');
+  assertText('identity key', id.x25519PublicKey, 40, 100);
+  assertText('identity key', id.ed25519PublicKey, 40, 100);
+  await call<null>(client, 'provision_message_identity', {
+    p_device_id: deviceId,
     p_registration_id: registrationId,
-    p_identity_public_key: identityPublicKey,
+    p_identity: identity,
   });
+}
+
+export async function getIdentity(client: RpcClient, userId: string): Promise<unknown | null> {
+  return (await call<unknown | null>(client, 'get_message_identity', { p_user: userId })) ?? null;
+}
+
+export async function getPreKeyInventory(client: RpcClient, deviceId: number): Promise<PreKeyInventory> {
+  assertInt('device id', deviceId, 1, 5);
+  const r = await call<any>(client, 'message_prekey_inventory', { p_device_id: deviceId });
+  const meta = (m: any) => (m ? { keyId: m.key_id, createdAtMs: Number(m.created_at_ms), publicKey: m.public_key } : null);
+  return {
+    ecSigned: meta(r.ec_signed),
+    kemLastResort: meta(r.kem_last_resort),
+    ecOneTimeCount: Number(r.ec_one_time_count),
+    kemOneTimeCount: Number(r.kem_one_time_count),
+  };
 }
 
 export async function revokeDevice(client: RpcClient, deviceId: number): Promise<void> {
@@ -103,7 +140,7 @@ export async function listDevices(client: RpcClient, userId: string): Promise<Re
   return rows.map((r) => ({
     deviceId: r.device_id,
     registrationId: r.registration_id,
-    identityPublicKey: r.identity_public_key,
+    identity: r.identity,
   }));
 }
 
@@ -120,7 +157,7 @@ export async function fetchPreKeyBundle(
   return {
     deviceId: r.device_id,
     registrationId: r.registration_id,
-    identityPublicKey: r.identity_public_key,
+    identity: r.identity,
     ecSigned: { keyId: r.ec_signed.key_id, publicKey: r.ec_signed.public_key, signature: r.ec_signed.signature },
     kemLastResort: {
       keyId: r.kem_last_resort.key_id,
