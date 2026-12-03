@@ -20,4 +20,4 @@ console.log("✅ next.config.cjs loaded — images.remotePatterns:", process.env
 console.log("✅ next.config.cjs loaded with Unsplash enabled!");
 
 
-module.exports = nextConfig;
+export default nextConfig;

@@ -4,10 +4,10 @@ import dynamic from 'next/dynamic';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import 'react-quill/dist/quill.snow.css'; // Import editor styles
+import 'react-quill-new/dist/quill.snow.css'; // Import editor styles
 
 // Dynamically import ReactQuill to avoid SSR issues, as it relies on browser APIs.
-const ReactQuill = dynamic(() => import('react-quill'), { ssr: false });
+const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
 export const CreateJobForm = () => {
   const router = useRouter();
