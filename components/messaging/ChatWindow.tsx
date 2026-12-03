@@ -245,7 +245,7 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
           <p className="font-semibold">{participant.full_name}</p>
         </div>
         <div className="flex-grow min-h-0">
-          <EncryptedChatPanel conversationId={conversation.id} currentUserId={currentUser.id} peerUserId={participant.id} />
+          <EncryptedChatPanel conversationId={String(conversation.id)} currentUserId={currentUser.id} peerUserId={participant.id} />
         </div>
       </div>
     );
