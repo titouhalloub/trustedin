@@ -2,6 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn, getInitials } from '@/lib/utils';
 import Image from 'next/image';
 import React from 'react';
+import { Forward } from 'lucide-react';
 import { isHttpUrl } from '@/lib/url';
 import { useChatMediaUrl } from './useChatMediaUrl';
 import { chatMediaPath } from '@/lib/chatMedia';
@@ -31,6 +32,7 @@ export interface MessageType {
 interface MessageProps {
   message: MessageType;
   isCurrentUser: boolean;
+  onForward?: (message: MessageType) => void;
 }
 
 interface LinkPreviewProps {
@@ -74,7 +76,7 @@ const LinkPreview = ({ preview }: LinkPreviewProps) => {
   );
 };
 
-export function Message({ message, isCurrentUser }: MessageProps) {
+export function Message({ message, isCurrentUser, onForward }: MessageProps) {
   const { sender, link_preview: preview } = message;
   const mediaUrl = useChatMediaUrl(message.media_url);
   const hasMedia = chatMediaPath(message.media_url) !== null;
@@ -88,8 +90,21 @@ export function Message({ message, isCurrentUser }: MessageProps) {
     return text;
   };
 
+  const forwardButton = onForward && (
+    <button
+      type="button"
+      aria-label="Forward message"
+      title="Forward"
+      onClick={() => onForward(message)}
+      className="self-center rounded-full p-1.5 text-muted-foreground hover:bg-muted focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+    >
+      <Forward className="h-4 w-4" />
+    </button>
+  );
+
   return (
-    <div className={`flex items-start gap-2 ${isCurrentUser ? "justify-end" : "justify-start"} mb-2`}>
+    <div className={`group flex items-start gap-2 ${isCurrentUser ? "justify-end" : "justify-start"} mb-2`}>
+      {isCurrentUser && forwardButton}
       {!isCurrentUser && sender && (
         <Avatar className="h-8 w-8 self-start">
           <AvatarImage src={sender.avatar_url ?? undefined} alt={sender.full_name} />
@@ -144,6 +159,7 @@ export function Message({ message, isCurrentUser }: MessageProps) {
           {preview && <LinkPreview preview={preview} />}
         </div>
       </div>
+      {!isCurrentUser && forwardButton}
     </div>
   );
 }

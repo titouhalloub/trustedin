@@ -10,6 +10,9 @@ import { Message } from './Message';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useLinkPreview } from './useLinkPreview';
 import { mergeMessages, MESSAGE_POLL_MS } from './mergeMessages';
+import { ForwardDialog } from './ForwardDialog';
+import { EmojiPicker } from '@/components/ui/emoji-picker';
+import type { MessageType } from './Message';
 
 const getInitials = (name?: string | null) => (name || '').split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
@@ -24,6 +27,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
   const supabase = useSupabaseClient();
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
+  const [forwardMsg, setForwardMsg] = useState<MessageType | null>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -229,7 +233,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {loading ? <p>Loading...</p> : messages.map(msg => (
-          <Message key={msg.id} message={msg} isCurrentUser={msg.sender_id === currentUser?.id} />
+          <Message key={msg.id} message={msg} isCurrentUser={msg.sender_id === currentUser?.id} onForward={setForwardMsg} />
         ))}
         <div ref={messagesEndRef} />
       </div>
@@ -285,11 +289,20 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
             placeholder="Type a message..."
             autoComplete="off"
           />
+          <EmojiPicker placement="above" align="right" onSelect={(emoji) => setNewMessage((prev) => prev + emoji)} />
           <Button type="submit" size="icon">
             <Send className="h-4 w-4" />
           </Button>
         </div>
       </form>
+      {currentUser && (
+        <ForwardDialog
+          message={forwardMsg}
+          currentUserId={currentUser.id}
+          currentConversationId={conversation.id}
+          onClose={() => setForwardMsg(null)}
+        />
+      )}
     </div>
   );
 }

@@ -47,11 +47,11 @@ export default function MessagesPage({ user, profile, initialConversations, init
   }
 
   return (
-    <div className="flex min-h-screen bg-background max-w-screen-2xl mx-auto">
-      <aside className="w-1/5 xl:w-1/4 sticky top-0 h-screen hidden md:block p-6">
+    <div className="flex bg-background max-w-screen-2xl mx-auto">
+      <aside className="w-1/5 xl:w-1/4 sticky top-14 h-[calc(100vh-3.5rem)] hidden md:block p-6">
         <ProfileSidebar profile={profile} onOpenLinkedInPost={() => {}} />
       </aside>
-      <main className="w-full md:w-4/5 xl:w-3/4 flex h-screen">
+      <main className="w-full md:w-4/5 xl:w-3/4 flex h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-3.5rem)]">
         <div className="w-full md:w-1/3 border-r border-border flex flex-col">
           <ConversationList 
             conversations={conversations} 
