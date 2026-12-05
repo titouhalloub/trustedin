@@ -26,7 +26,7 @@ const badgeIcons: { [key: string]: React.ReactNode } = {
   'Newcomer': <User className="h-5 w-5 text-gray-500" />,
   'Contributor': <UserCheck className="h-5 w-5 text-blue-500" />,
   'Trusted': <Shield className="h-5 w-5 text-green-500" />,
-  'Highly Trusted': <Award className="h-5 w-5 text-purple-500" />,
+  'Highly Trusted': <Award className="h-5 w-5 text-spark" />,
   'Authority': <TrendingUp className="h-5 w-5 text-yellow-500" />,
 };
 

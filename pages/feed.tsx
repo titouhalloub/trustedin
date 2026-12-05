@@ -6,6 +6,7 @@ import { GetServerSidePropsContext } from 'next';
 import { User } from '@supabase/supabase-js';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { ProfileSuggestions } from '@/components/ProfileSuggestions';
+import Logo from '@/components/Logo';
 import { Header } from '@/components/Header';
 import { CreatePostCard } from '@/components/CreatePostCard';
 import { EditProfileDialog } from '@/components/EditProfileDialog';
@@ -14,7 +15,7 @@ import { ProfileFeed } from '@/components/ProfileFeed';
 import { PapoCard } from '@/components/papo/PapoCard';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
-import { Search, Home, Users, Mail, Shield, Briefcase, LayoutGrid } from 'lucide-react';
+import { Search, Home, Users, Mail, Briefcase, LayoutGrid } from 'lucide-react';
 import { NotificationBell } from '@/components/NotificationBell'; // Keep this import
 import { Profile, Post, Papo } from '@/lib/types';
 import { transformRawPost } from '@/lib/utils';
@@ -116,11 +117,7 @@ export default function FeedPage({
   <header className="fixed top-0 left-0 right-0 z-50 h-14 bg-background shadow flex items-center justify-between px-6">
     {/* Left Section: Logo and Search */}
     <div className="flex items-center gap-4">
-      <Link href="/feed" className="flex items-center gap-2">
-        <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
-          <Shield className="h-5 w-5 text-white" />
-        </div>
-      </Link>
+      <Logo variant="mark" href="/feed" />
       <div className="relative flex-1 max-w-xs">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input

@@ -59,6 +59,15 @@ module.exports = {
           DEFAULT: "hsl(var(--free))",
           foreground: "hsl(var(--free-foreground))",
         },
+        spark: {
+          DEFAULT: "hsl(var(--spark))",
+          foreground: "hsl(var(--spark-foreground))",
+        },
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground))",
+        },
+        deep: "hsl(var(--deep))",
       },
       borderRadius: {
         lg: "var(--radius)",
