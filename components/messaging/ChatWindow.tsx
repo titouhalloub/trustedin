@@ -13,6 +13,8 @@ import { User } from '@supabase/supabase-js';
 import { mergeMessages, MESSAGE_POLL_MS } from './mergeMessages';
 import { isEncryptedMessagingEnabled } from '@/lib/messaging/featureFlag';
 import { EncryptedChatPanel } from './EncryptedChatPanel';
+import { ForwardDialog } from './ForwardDialog';
+import { EmojiPicker } from '@/components/ui/emoji-picker';
 
 interface ChatWindowProps {
   conversation: Conversation;
@@ -24,6 +26,7 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
   const supabase = useSupabaseClient();
   const [messages, setMessages] = useState<MessageType[]>([]);
   const [newMessage, setNewMessage] = useState('');
+  const [forwardMsg, setForwardMsg] = useState<MessageType | null>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -262,7 +265,7 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
       </div>
       <div className="flex-grow p-4 overflow-y-auto space-y-4">
         {messages.map(msg => (
-          <Message key={msg.id} message={msg} isCurrentUser={msg.sender_id === currentUser.id} />
+          <Message key={msg.id} message={msg} isCurrentUser={msg.sender_id === currentUser.id} onForward={setForwardMsg} />
         ))}
         <div ref={messagesEndRef} />
       </div>
@@ -317,11 +320,18 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
             placeholder="Type a message..."
             autoComplete="off"
           />
+          <EmojiPicker placement="above" align="right" onSelect={(emoji) => setNewMessage((prev) => prev + emoji)} />
           <Button type="submit" size="icon">
             <Send className="h-4 w-4" />
           </Button>
         </form>
       </div>
+      <ForwardDialog
+        message={forwardMsg}
+        currentUserId={currentUser.id}
+        currentConversationId={conversation.id}
+        onClose={() => setForwardMsg(null)}
+      />
     </div>
   );
 }

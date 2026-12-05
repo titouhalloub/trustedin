@@ -3,6 +3,7 @@ import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Send, Lock } from 'lucide-react';
+import { EmojiPicker } from '@/components/ui/emoji-picker';
 import { openE2eeSession, type DecryptedChatMessage, type E2eeSession } from '@/lib/messaging/e2eeClient';
 
 interface Props {
@@ -106,6 +107,7 @@ export function EncryptedChatPanel({ conversationId, currentUserId, peerUserId }
           onKeyDown={(e) => e.key === 'Enter' && send()}
           placeholder="Encrypted message"
         />
+        <EmojiPicker placement="above" align="right" onSelect={(emoji) => setText((prev) => prev + emoji)} />
         <Button onClick={send} disabled={status !== 'ready' || !text.trim()} size="icon">
           <Send className="h-4 w-4" />
         </Button>

@@ -7,6 +7,7 @@ import { ChatProvider } from '../contexts/ChatContext';
 import { AuthGuard } from '@/components/AuthGuard';
 import { Toaster } from '@/components/ui/toaster';
 import { ChatDock } from '@/components/messaging/ChatDock';
+import { AppShell } from '@/components/AppShell';
 
 function MyApp({ Component, pageProps }: AppProps<{ initialSession: Session }>) {
   // Create a new supabase browser client on every render.
@@ -21,7 +22,9 @@ function MyApp({ Component, pageProps }: AppProps<{ initialSession: Session }>) 
     <SessionContextProvider supabaseClient={supabaseClient} initialSession={pageProps.initialSession}>
       <ChatProvider>
         <AuthGuard>
-          <Component {...pageProps} />
+          <AppShell>
+            <Component {...pageProps} />
+          </AppShell>
         </AuthGuard>
         <ChatDock />
         <Toaster />
