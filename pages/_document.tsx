@@ -7,6 +7,8 @@ export default function Document() {
         {/* Default charset and viewport */}
         <meta charSet="UTF-8" />
 
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
         {/* Project Info */}
         <meta name="description" content="TrustedIn" />
         <meta name="author" content="TrustedIn" />

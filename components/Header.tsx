@@ -22,7 +22,7 @@ interface ProfileHeaderProps {
 export const Header = ({ profile, onOpenEditProfile, onEditAvatar, onEditBanner }: ProfileHeaderProps) => {
   const getVerificationIcon = (level: string) => {
     switch (level) {
-      case 'premium': return <Award className="h-4 w-4 text-purple-500" />;
+      case 'premium': return <Award className="h-4 w-4 text-spark" />;
       case 'verified': return <Shield className="h-4 w-4 text-green-500" />;
       default: return null;
     }

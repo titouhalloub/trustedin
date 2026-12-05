@@ -7,103 +7,121 @@ All colors MUST be HSL.
 */
 
 @layer base {
+  /* Trustedin brand system: Harbor blue + Sky from the logo, Signal amber as the only warm accent. */
   :root {
-    --background: 220 20% 98%;
-    --foreground: 220 15% 10%;
+    --background: 204 38% 97%;
+    --foreground: 205 39% 13%;
 
     --card: 0 0% 100%;
-    --card-foreground: 220 15% 10%;
+    --card-foreground: 205 39% 13%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 15% 10%;
+    --popover-foreground: 205 39% 13%;
 
-    --primary: 210 100% 50%;
+    --primary: 201 88% 33%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 210 100% 65%;
+    --primary-glow: 200 67% 50%;
+    --deep: 202 90% 24%;
 
-    --secondary: 140 60% 50%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 200 67% 50%;
+    --secondary-foreground: 205 39% 13%;
 
-    --muted: 220 15% 95%;
-    --muted-foreground: 220 10% 45%;
+    --muted: 202 61% 94%;
+    --muted-foreground: 208 18% 41%;
 
-    --accent: 270 80% 60%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 202 61% 94%;
+    --accent-foreground: 202 90% 24%;
 
-    --trust: 180 60% 50%;
+    --spark: 36 88% 59%;
+    --spark-foreground: 205 39% 13%;
+
+    --success: 157 74% 25%;
+    --success-foreground: 0 0% 100%;
+
+    --trust: 157 74% 25%;
     --trust-foreground: 0 0% 100%;
 
-    --free: 120 100% 40%;
+    --free: 157 74% 25%;
     --free-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 4 66% 43%;
+    --destructive-foreground: 0 0% 100%;
 
-    --gradient-hero: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)));
-    --gradient-trust: linear-gradient(135deg, hsl(var(--trust)), hsl(var(--secondary)));
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(220 15% 98%));
+    --gradient-hero: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--deep)));
+    --gradient-trust: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(204 38% 97%));
     --shadow-glow: 0 20px 40px -12px hsl(var(--primary) / 0.25);
-    --shadow-card: 0 4px 20px -4px hsl(220 15% 10% / 0.1);
+    --shadow-card: 0 4px 20px -4px hsl(205 39% 13% / 0.1);
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 207 30% 88%;
+    --input: 207 30% 88%;
+    --ring: 200 67% 50%;
 
-    --radius: 0.5rem;
+    --radius: 0.625rem;
 
-    --sidebar-background: 0 0% 98%;
-
-    --sidebar-foreground: 240 5.3% 26.1%;
-
-    --sidebar-primary: 240 5.9% 10%;
-
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 204 38% 97%;
+    --sidebar-foreground: 205 39% 13%;
+    --sidebar-primary: 201 88% 33%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 202 61% 94%;
+    --sidebar-accent-foreground: 202 90% 24%;
+    --sidebar-border: 207 30% 88%;
+    --sidebar-ring: 200 67% 50%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 204 53% 9%;
+    --foreground: 204 48% 94%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 204 51% 14%;
+    --card-foreground: 204 48% 94%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 204 51% 14%;
+    --popover-foreground: 204 48% 94%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 201 73% 55%;
+    --primary-foreground: 204 53% 9%;
+    --primary-glow: 200 81% 68%;
+    --deep: 202 71% 42%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 200 81% 68%;
+    --secondary-foreground: 204 53% 9%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 204 61% 18%;
+    --muted-foreground: 204 21% 65%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 204 61% 18%;
+    --accent-foreground: 200 81% 68%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --spark: 39 100% 65%;
+    --spark-foreground: 204 53% 9%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --success: 155 55% 55%;
+    --success-foreground: 204 53% 9%;
+
+    --trust: 155 55% 55%;
+    --trust-foreground: 204 53% 9%;
+
+    --free: 155 55% 55%;
+    --free-foreground: 204 53% 9%;
+
+    --destructive: 4 100% 72%;
+    --destructive-foreground: 204 53% 9%;
+
+    --gradient-card: linear-gradient(145deg, hsl(204 51% 14%), hsl(204 53% 9%));
+
+    --border: 206 37% 21%;
+    --input: 206 37% 21%;
+    --ring: 200 81% 68%;
+
+    --sidebar-background: 204 53% 9%;
+    --sidebar-foreground: 204 48% 94%;
+    --sidebar-primary: 201 73% 55%;
+    --sidebar-primary-foreground: 204 53% 9%;
+    --sidebar-accent: 204 61% 18%;
+    --sidebar-accent-foreground: 200 81% 68%;
+    --sidebar-border: 206 37% 21%;
+    --sidebar-ring: 200 81% 68%;
   }
 }
 
@@ -131,7 +149,7 @@ All colors MUST be HSL.
   transition: filter 300ms;
 }
 .logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
+  filter: drop-shadow(0 0 2em #0a6a9eaa);
 }
 .logo.react:hover {
   filter: drop-shadow(0 0 2em #61dafbaa);

@@ -107,7 +107,7 @@ interface CtaData {
 }
 
 const CtaComponent = ({ data }: { data: CtaData }) => (
-  <section className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-2xl p-12 my-12 text-center shadow-2xl">
+  <section className="bg-primary text-primary-foreground rounded-2xl p-12 my-12 text-center shadow-2xl">
     <h2 className="text-4xl font-bold">{data.title}</h2>
     <a
       href={data.buttonUrl}

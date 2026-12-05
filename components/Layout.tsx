@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Logo from '@/components/Logo';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
 import {
   Home,
   Users,
   Mail,
-  Shield,
   Search,
   Menu,
   X,
@@ -83,10 +83,7 @@ export const Layout = ({ children }: LayoutProps) => {
         <div className="container flex h-14 items-center">
           {/* Desktop Logo and Nav */}
           <div className="mr-4 hidden md:flex">
-            <Link href="/feed" className="mr-6 flex items-center space-x-2">
-              <Shield className="h-6 w-6 text-primary" />
-              <span className="hidden font-bold sm:inline-block">Trustedin</span>
-            </Link>
+            <Logo href="/feed" className="mr-6" />
             <nav className="flex items-center space-x-6 text-sm font-medium">
               {navLinks}
             </nav>
@@ -95,16 +92,14 @@ export const Layout = ({ children }: LayoutProps) => {
           {/* Mobile Hamburger and Right-side Icons */}
           <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
             <div className="flex-1 md:hidden">
-              <Button variant="ghost" size="icon" onClick={() => setIsMenuOpen(true)}>
+              <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setIsMenuOpen(true)}>
                 <Menu className="h-6 w-6" />
               </Button>
             </div>
             
             {/* Mobile Logo (centered) */}
             <div className="md:hidden">
-                <Link href="/feed" className="flex items-center space-x-2">
-                    <Shield className="h-6 w-6 text-primary" />
-                </Link>
+                <Logo variant="mark" href="/feed" />
             </div>
 
             <nav className="flex items-center">
@@ -126,11 +121,8 @@ export const Layout = ({ children }: LayoutProps) => {
           <div className="fixed inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setIsMenuOpen(false)}></div>
           <div className="fixed left-0 top-0 w-4/5 max-w-xs h-full bg-background border-r p-4">
             <div className="flex items-center justify-between mb-8">
-              <Link href="/feed" className="flex items-center space-x-2" onClick={() => setIsMenuOpen(false)}>
-                <Shield className="h-6 w-6 text-primary" />
-                <span className="font-bold">Trustedin</span>
-              </Link>
-              <Button variant="ghost" size="icon" onClick={() => setIsMenuOpen(false)}>
+              <Logo href="/feed" />
+              <Button variant="ghost" size="icon" aria-label="Close menu" onClick={() => setIsMenuOpen(false)}>
                 <X className="h-6 w-6" />
               </Button>
             </div>
