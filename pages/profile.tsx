@@ -101,6 +101,17 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
     setPosts(currentPosts => [newPost, ...currentPosts]);
   };
 
+  // The right-hand column only exists from 1024px up. Below that the score card moves into the
+  // main column, and only one copy is mounted so the score is fetched once.
+  const [isWide, setIsWide] = useState<boolean | null>(null);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const update = () => setIsWide(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push('/auth');
@@ -135,6 +146,12 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
               />
             )}
             
+            {isWide === false && (
+              <div className="mt-4">
+                <TrustReportCard userId={profile.id} />
+              </div>
+            )}
+
             {/* --- NEW RECRUITER DASHBOARD LINK --- */}
             {isRecruiter && ( // Condition now uses the state from the hook
               <div className="mt-4 flex justify-start">
@@ -164,7 +181,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
 
           <aside className="hidden lg:block lg:col-span-4">
             <div className="sticky top-0 space-y-6 p-4 sm:p-6 lg:p-8">
-              <TrustReportCard userId={profile.id} />
+              {isWide && <TrustReportCard userId={profile.id} />}
               <ProfileSuggestions suggestions={suggestions} />
             </div>
           </aside>
