@@ -225,13 +225,15 @@ export const ProfileHeader = ({
         </div>
 
         {/* Stats */}
-        <ProfileStats
-          profileId={profile.id}
-          following={profile?.following_count}
-          followers={profile?.followers_count}
-          connections={profile?.connections_count}
-          isOwnProfile
-        />
+        {profile && (
+          <ProfileStats
+            profileId={profile.id}
+            following={profile.following_count}
+            followers={profile.followers_count}
+            connections={profile.connections_count}
+            isOwnProfile
+          />
+        )}
 
 
       </div>
