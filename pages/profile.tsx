@@ -57,6 +57,17 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
     }
   }, [router, toast]);
 
+  // The right-hand column only exists from 1024px up. Below that the score card moves into the
+  // main column, and only one copy is mounted so the score is fetched once.
+  const [isWide, setIsWide] = useState<boolean | null>(null);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const update = () => setIsWide(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
   if (!supabase || !user) return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'avatar' | 'banner') => {
@@ -100,17 +111,6 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
     const newPost = transformRawPost({ ...newPostData, author: profile, likes: [], comments: [], shares: [], user_likes: [] }, user.id);
     setPosts(currentPosts => [newPost, ...currentPosts]);
   };
-
-  // The right-hand column only exists from 1024px up. Below that the score card moves into the
-  // main column, and only one copy is mounted so the score is fetched once.
-  const [isWide, setIsWide] = useState<boolean | null>(null);
-  useEffect(() => {
-    const query = window.matchMedia('(min-width: 1024px)');
-    const update = () => setIsWide(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
