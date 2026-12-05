@@ -3,7 +3,7 @@ import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, Paperclip, X } from 'lucide-react';
+import { ArrowLeft, Send, Paperclip, X } from 'lucide-react';
 import { Message, MessageType } from './Message';
 import { useToast } from '@/components/ui/use-toast';
 import { useLinkPreview } from './useLinkPreview';
@@ -19,9 +19,11 @@ import { EmojiPicker } from '@/components/ui/emoji-picker';
 interface ChatWindowProps {
   conversation: Conversation;
   currentUser: User;
+  /** Phones only: go back to the conversation list. */
+  onBack?: () => void;
 }
 
-export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
+export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProps) {
   const { toast } = useToast();
   const supabase = useSupabaseClient();
   const [messages, setMessages] = useState<MessageType[]>([]);
@@ -241,6 +243,11 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
     return (
       <div className="flex flex-col h-full bg-card">
         <div className="p-4 border-b flex items-center gap-3">
+          {onBack && (
+          <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ml-2 rounded-full p-2 hover:bg-muted md:hidden">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        )}
           <Avatar>
             <AvatarImage src={participant.avatar_url ?? undefined} alt={participant.full_name} />
             <AvatarFallback>{getInitials(participant.full_name)}</AvatarFallback>
@@ -257,6 +264,11 @@ export function ChatWindow({ conversation, currentUser }: ChatWindowProps) {
   return (
     <div className="flex flex-col h-full bg-card">
       <div className="p-4 border-b flex items-center gap-3">
+        {onBack && (
+          <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ml-2 rounded-full p-2 hover:bg-muted md:hidden">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        )}
         <Avatar>
           <AvatarImage src={participant.avatar_url ?? undefined} alt={participant.full_name} />
           <AvatarFallback>{getInitials(participant.full_name)}</AvatarFallback>

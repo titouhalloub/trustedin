@@ -26,6 +26,23 @@ export default function MessagesPage({ user, profile, initialConversations, init
   
   const [conversations, setConversations] = useState(initialConversations);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  // Phones show either the list or the chat. The first conversation is selected by default for
+  // wide screens, so the chat only opens on a phone after a tap or a ?conversationId link.
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
+
+  useEffect(() => {
+    if (conversationId) setMobileChatOpen(true);
+  }, [conversationId]);
+
+  const handleSelect = (conversation: Conversation) => {
+    setSelectedConversation(conversation);
+    setMobileChatOpen(true);
+  };
+
+  const handleBack = () => {
+    setMobileChatOpen(false);
+    if (conversationId) router.replace('/messages', undefined, { shallow: true });
+  };
 
   useEffect(() => {
     // This effect synchronizes the selected conversation with the URL or defaults to the first.
@@ -52,19 +69,20 @@ export default function MessagesPage({ user, profile, initialConversations, init
         <ProfileSidebar profile={profile} onOpenLinkedInPost={() => {}} />
       </aside>
       <main className="w-full md:w-4/5 xl:w-3/4 flex h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-3.5rem)]">
-        <div className="w-full md:w-1/3 border-r border-border flex flex-col">
+        <div className={`${mobileChatOpen ? 'hidden' : 'flex'} md:flex w-full md:w-1/3 border-r border-border flex-col`}>
           <ConversationList 
             conversations={conversations} 
-            onSelectConversation={setSelectedConversation}
+            onSelectConversation={handleSelect}
             selectedConversationId={selectedConversation?.id}
           />
         </div>
-        <div className="hidden md:flex w-2/3 flex-col">
+        <div className={`${mobileChatOpen ? 'flex' : 'hidden'} md:flex w-full md:w-2/3 flex-col`}>
           {selectedConversation ? (
             <ChatWindow 
               key={selectedConversation.id}
               conversation={selectedConversation} 
               currentUser={user} 
+              onBack={handleBack}
             />
           ) : (
             <div className="flex items-center justify-center h-full text-muted-foreground">

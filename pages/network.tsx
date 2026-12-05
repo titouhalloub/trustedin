@@ -102,7 +102,7 @@ export default function NetworkPage({ initialReceivedRequests, initialSentReques
   return (
     <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
       <h1 className="text-3xl font-bold mb-6">My Network</h1>
-      <Tabs defaultValue="received">
+      <Tabs defaultValue={["received", "connections", "sent"].includes(String(router.query.tab)) ? String(router.query.tab) : "received"}>
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="received">Received ({initialReceivedRequests.length})</TabsTrigger>
           <TabsTrigger value="connections">Connections ({initialConnections.length})</TabsTrigger>
