@@ -64,7 +64,7 @@ export const ProfileSuggestions = ({ suggestions = [] }: ProfileSuggestionsProps
 
   const getVerificationIcon = (level: string) => {
     switch (level) {
-      case 'premium': return <Award className="h-3 w-3 text-purple-500" />;
+      case 'premium': return <Award className="h-3 w-3 text-spark" />;
       case 'verified': return <Shield className="h-3 w-3 text-green-500" />;
       default: return null;
     }

@@ -1,24 +1,26 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import logoSrc from '../assets/logo.svg';
+import lockupLight from '../assets/logo.svg';
+import lockupDark from '../assets/logo-dark.svg';
+import markLight from '../assets/logo-mark.svg';
+import markDark from '../assets/logo-mark-dark.svg';
 
 interface LogoProps {
   className?: string;
+  /** 'full' = mark + wordmark, 'mark' = disc only (favicons, narrow headers, avatars). */
+  variant?: 'full' | 'mark';
+  href?: string;
 }
 
-export default function Logo({ className = '' }: LogoProps) {
+/** The one Trustedin logo. Light and dark artwork swap with the theme. */
+export default function Logo({ className = '', variant = 'full', href = '/' }: LogoProps) {
+  const isMark = variant === 'mark';
+  const size = isMark ? 'h-8 w-8' : 'h-8 w-auto sm:h-9';
+  const dims = isMark ? { width: 64, height: 64 } : { width: 259, height: 64 };
   return (
-    <Link href="/" aria-label="Back to homepage" className={`inline-block ${className}`}>
-      <div className="w-32 sm:w-40 md:w-48 lg:w-56 xl:w-64">
-        <Image
-          src={logoSrc}
-          alt="Trustedin Logo"
-          width={156} // intrinsic width
-          height={34} // intrinsic height
-          style={{ width: '100%', height: 'auto' }}
-          priority
-        />
-      </div>
+    <Link href={href} aria-label="Trustedin home" className={`inline-flex items-center ${className}`}>
+      <Image src={isMark ? markLight : lockupLight} alt="Trustedin" {...dims} priority className={`${size} dark:hidden`} />
+      <Image src={isMark ? markDark : lockupDark} alt="" aria-hidden="true" {...dims} className={`${size} hidden dark:block`} />
     </Link>
   );
 }

@@ -36,11 +36,11 @@ interface ReferralsPageProps {
 }
 
 const StatCard = ({ title, value, icon: Icon, color = 'purple' }: { title: string; value: string | number; icon: React.ElementType; color?: 'blue' | 'purple' | 'green' }) => (
-  <Card className={`border ${color === 'blue' ? 'bg-blue-100 border-blue-200' : color === 'purple' ? 'bg-purple-100 border-purple-200' : 'bg-green-100 border-green-200'}`}>
+  <Card className={`border ${color === 'blue' ? 'bg-blue-100 border-blue-200' : color === 'purple' ? 'bg-accent border-primary/20' : 'bg-green-100 border-green-200'}`}>
     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
       <CardTitle className="text-sm font-medium text-gray-800">{title}</CardTitle>
-      <div className={`h-8 w-8 flex items-center justify-center rounded-md ${color === 'blue' ? 'bg-blue-200' : color === 'purple' ? 'bg-purple-200' : 'bg-green-200'}`}>
-        <Icon className={`h-4 w-4 ${color === 'blue' ? 'text-blue-800' : color === 'purple' ? 'text-purple-800' : 'text-green-800'}`} />
+      <div className={`h-8 w-8 flex items-center justify-center rounded-md ${color === 'blue' ? 'bg-blue-200' : color === 'purple' ? 'bg-primary/20' : 'bg-green-200'}`}>
+        <Icon className={`h-4 w-4 ${color === 'blue' ? 'text-blue-800' : color === 'purple' ? 'text-primary' : 'text-green-800'}`} />
       </div>
     </CardHeader>
     <CardContent>
@@ -88,7 +88,7 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
       <div className="w-full max-w-4xl mx-auto rounded-2xl shadow-lg overflow-hidden border bg-white flex flex-col md:flex-row items-center">
         <div className="p-8 md:w-1/2">
           <h2 className="text-3xl font-bold text-gray-800">
-            Invite a Friend, <span className="text-purple-600">Get Rewarded</span>
+            Invite a Friend, <span className="text-primary">Get Rewarded</span>
           </h2>
           <p className="mt-2 text-gray-600">
             Share your personal referral link and earn when your friends subscribe.
@@ -96,7 +96,7 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
           <ul className="mt-4 space-y-2">
             <li className="flex items-center gap-2">
               <CheckCircle className="h-5 w-5 text-green-500" />
-              <span>Earn a <strong className="font-bold text-purple-600">30% commission</strong> on every referral.</span>
+              <span>Earn a <strong className="font-bold text-primary">30% commission</strong> on every referral.</span>
             </li>
             <li className="flex items-center gap-2">
               <Repeat className="h-5 w-5 text-blue-500" />
@@ -121,11 +121,11 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Gift className="h-6 w-6 text-purple-600" />
+            <Gift className="h-6 w-6 text-primary" />
             <CardTitle>Grow the Network, Get Rewarded</CardTitle>
           </div>
           <CardDescription className="pt-2">
-            Share your unique link to invite other professionals. You'll earn a <strong className="font-bold text-purple-600">30% recurring commission</strong> on any subscription they purchase.
+            Share your unique link to invite other professionals. You'll earn a <strong className="font-bold text-primary">30% recurring commission</strong> on any subscription they purchase.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -138,7 +138,7 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
                 className="pl-10 pr-24"
               />
             </div>
-            <Button onClick={handleCopy} className="w-full sm:w-auto bg-gradient-to-r from-blue-500 to-purple-600 text-white font-semibold hover:from-blue-600 hover:to-purple-700 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-px">
+            <Button onClick={handleCopy} className="w-full sm:w-auto bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors shadow-md hover:shadow-lg transform hover:-translate-y-px">
               {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
               {copied ? 'Copied!' : 'Copy Link'}
             </Button>
@@ -176,7 +176,7 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
                     <p className="text-sm text-muted-foreground">@{refUser.username}</p>
                   </div>
                 </div>
-                {refUser.has_converted && <Badge className="bg-purple-100 text-purple-800">Converted</Badge>}
+                {refUser.has_converted && <Badge className="bg-accent text-accent-foreground">Converted</Badge>}
               </div>
             ))
           ) : (
