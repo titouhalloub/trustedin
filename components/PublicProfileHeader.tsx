@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ProfileStats } from '@/components/ProfileStats';
 import React from 'react';
 import { 
   MapPin, 
@@ -111,22 +112,14 @@ export const PublicProfileHeader = ({
         </div>
 
         {/* Stats */}
-        <div className="flex gap-6 mb-6">
-          <div className="flex items-center gap-1">
-            <span className="font-semibold text-foreground">{profile?.following_count || 0}</span>
-            <span className="text-muted-foreground">Following</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="font-semibold text-foreground">{profile?.followers_count || 0}</span>
-            <span className="text-muted-foreground">Followers</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <span className="font-semibold text-foreground">
-              {profile?.connections_count || 0}
-            </span>
-            <span className="text-muted-foreground">Connections</span>
-          </div>
-        </div>
+        {profile && (
+          <ProfileStats
+            profileId={profile.id}
+            following={profile.following_count}
+            followers={profile.followers_count}
+            connections={profile.connections_count}
+          />
+        )}
 
       </div>
     </div>
