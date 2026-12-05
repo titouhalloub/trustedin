@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
-import { Briefcase, Gift, Home, LayoutGrid, Mail, Search, Shield, Users } from 'lucide-react';
+import { Briefcase, Gift, Home, LayoutGrid, Mail, Search, Users } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import Logo from '@/components/Logo';
 import { NotificationBell } from '@/components/NotificationBell';
 import { cn } from '@/lib/utils';
 
@@ -48,10 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <header className="sticky top-0 z-40 w-full border-b bg-background">
         <div className="container flex h-14 items-center gap-4">
-          <Link href="/feed" className="flex items-center gap-2" aria-label="Trustedin home">
-            <Shield className="h-6 w-6 text-primary" />
-            <span className="hidden font-bold sm:inline">Trustedin</span>
-          </Link>
+          <Logo variant="full" href="/feed" />
           <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
             {LINKS.map(({ href, label, icon: Icon, match }) => (
               <Link

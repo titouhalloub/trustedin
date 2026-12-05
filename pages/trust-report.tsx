@@ -133,7 +133,7 @@ export default function TrustReport() {
     <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="space-y-2">
-          <p className="text-sm font-semibold uppercase tracking-widest text-indigo-700">TrustedIn · Evidence dossier</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-primary">TrustedIn · Evidence dossier</p>
           <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">{profile.full_name || profile.username || 'Your Trust Dossier'}</h1>
           {profile.headline && <p className="text-lg text-slate-600">{profile.headline}</p>}
           {profile.bio && <p className="max-w-3xl text-slate-600">{profile.bio}</p>}
@@ -143,11 +143,11 @@ export default function TrustReport() {
         <section className="grid gap-4 md:grid-cols-3">
           <Card className="md:col-span-2">
             <CardHeader className="flex flex-row items-center gap-3">
-              <ShieldCheck className="h-7 w-7 text-indigo-700" />
+              <ShieldCheck className="h-7 w-7 text-primary" />
               <div><CardTitle>Stored trust score</CardTitle><p className="text-sm text-slate-500">Scale: 0–1000, not a percentage</p></div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex items-end gap-2"><span className="text-5xl font-bold text-indigo-800">{data.scoreExplanation.storedScore ?? '—'}</span><span className="pb-1 text-slate-500">/ {data.scoreExplanation.maxScore}</span></div>
+              <div className="flex items-end gap-2"><span className="text-5xl font-bold text-primary">{data.scoreExplanation.storedScore ?? '—'}</span><span className="pb-1 text-slate-500">/ {data.scoreExplanation.maxScore}</span></div>
               <Progress value={score / 10} className="h-3" />
               <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{profile.badge_level || 'No badge recorded'}</span>{data.scoreExplanation.isStale && <StatusPill status="pending" />}</div>
               <p className="text-sm text-slate-600">{data.scoreExplanation.isStale ? `The stored score differs from the score implied by current GitHub inputs (${data.scoreExplanation.scoreFromCurrentInputs}). Recalculation is needed.` : `Current inputs imply ${data.scoreExplanation.scoreFromCurrentInputs} points under the production formula.`}</p>
@@ -171,7 +171,7 @@ export default function TrustReport() {
             <CardHeader className="flex flex-row items-center gap-3"><Github className="h-5 w-5" /><CardTitle>Connected accounts</CardTitle></CardHeader>
             <CardContent>
               {data.github ? <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2"><a className="font-semibold text-indigo-700 underline" href={`https://github.com/${encodeURIComponent(data.github.username)}`} target="_blank" rel="noreferrer">@{data.github.username}</a><StatusPill status="approved" /></div>
+                <div className="flex items-center justify-between gap-2"><a className="font-semibold text-primary underline" href={`https://github.com/${encodeURIComponent(data.github.username)}`} target="_blank" rel="noreferrer">@{data.github.username}</a><StatusPill status="approved" /></div>
                 <div className="grid grid-cols-2 gap-3 text-sm"><div><p className="text-slate-500">Followers</p><p className="text-xl font-semibold">{data.github.followers ?? 0}</p></div><div><p className="text-slate-500">Public repositories</p><p className="text-xl font-semibold">{data.github.public_repos ?? 0}</p></div></div>
                 <p className="text-xs text-slate-500">Last synced: {dateLabel(data.github.synced_at)}. Metrics are provider-reported; they do not independently prove skill or code quality.</p>
               </div> : <p className="text-sm text-slate-600">No connected GitHub account record found.</p>}
