@@ -20,6 +20,7 @@ import { ProfileSidebar } from '../components/ProfileSidebar';
 import { ProfileNavigation } from '@/components/ProfileNavigation';
 import { CreatePostCard } from '@/components/CreatePostCard';
 import { ProfileHeader } from '@/components/ProfileHeader';
+import { PlansCard } from '@/components/PlansCard';
 import ExperienceSection from '@/components/profile/ExperienceSection';
 import { EducationSection } from '@/components/profile/EducationSection';
 import { SkillsSection } from '@/components/profile/SkillsSection';
@@ -146,6 +147,8 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
               />
             )}
             
+            {profile && <PlansCard credits={profile.credits} isSubscribed={isRecruiter} />}
+
             {isWide === false && (
               <div className="mt-4">
                 <TrustReportCard userId={profile.id} />
