@@ -87,25 +87,26 @@ export function EncryptedChatPanel({ conversationId, currentUserId, peerUserId }
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center gap-1 px-3 py-1 text-xs text-muted-foreground border-b">
+      <div className="flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-xs text-muted-foreground">
         <Lock className="h-3 w-3" /> End-to-end encrypted (text only)
       </div>
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      <div className="flex-1 space-y-2 overflow-y-auto bg-muted/40 p-4">
         {status === 'starting' && <p className="text-sm text-muted-foreground">Starting secure session…</p>}
         {status === 'error' && <p className="text-sm text-red-600">{error}</p>}
         {items.map((m) => (
           <div key={m.id} className={m.senderId === currentUserId ? 'text-right' : 'text-left'}>
-            <span className="inline-block rounded-lg bg-muted px-3 py-1 text-sm">{m.text}</span>
+            <span className={`inline-block max-w-[80%] rounded-2xl px-3.5 py-2 text-left text-sm ${m.senderId === currentUserId ? 'rounded-br-md bg-primary text-primary-foreground' : 'rounded-bl-md bg-card shadow-sm'}`}>{m.text}</span>
           </div>
         ))}
       </div>
-      <div className="flex gap-2 p-3 border-t">
+      <div className="flex items-center gap-2 border-t border-border/60 bg-card p-3">
         <Input
           value={text}
           disabled={status !== 'ready'}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && send()}
           placeholder="Encrypted message"
+          className="h-10 rounded-full border-transparent bg-muted px-4 focus-visible:ring-1"
         />
         <EmojiPicker placement="above" align="right" onSelect={(emoji) => setText((prev) => prev + emoji)} />
         <Button onClick={send} disabled={status !== 'ready' || !text.trim()} size="icon">
