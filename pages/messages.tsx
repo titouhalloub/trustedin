@@ -50,6 +50,11 @@ export default function MessagesPage({ user, profile, initialConversations, init
   const handleSelect = (conversation: Conversation) => {
     setSelectedConversation(conversation);
     setMobileChatOpen(true);
+    // Keep the address in step with the chat so the link can be shared and reloaded.
+    router.replace({ pathname: '/messages', query: { conversationId: conversation.id } }, undefined, {
+      shallow: true,
+      scroll: false,
+    });
   };
 
   const handleBack = () => {
@@ -57,20 +62,18 @@ export default function MessagesPage({ user, profile, initialConversations, init
     if (conversationId) router.replace('/messages', undefined, { shallow: true });
   };
 
+  // Choose the conversation named in the address (a profile's Message button, a reload, a shared
+  // link), or the first one when there is none. This must NOT depend on the current selection:
+  // otherwise it would undo every click by snapping back to the address's or the first conversation.
   useEffect(() => {
-    // This effect synchronizes the selected conversation with the URL or defaults to the first.
-    if (conversations.length > 0) {
-      // Determine the target conversation: either from the URL or the first in the list.
-      const targetId = conversationId ? Number(conversationId) : conversations[0].id;
-      const targetConversation = conversations.find(c => c.id === targetId);
-
-      // Only update state if the target conversation is different from the currently selected one.
-      // This is the key change that prevents an infinite re-render loop.
-      if (targetConversation && targetConversation.id !== selectedConversation?.id) {
-        setSelectedConversation(targetConversation);
-      }
+    if (conversations.length === 0) return;
+    if (conversationId) {
+      const target = conversations.find((c) => c.id === Number(conversationId));
+      if (target) setSelectedConversation((prev) => (prev?.id === target.id ? prev : target));
+    } else {
+      setSelectedConversation((prev) => prev ?? conversations[0]);
     }
-  }, [conversationId, conversations, selectedConversation]);
+  }, [conversationId, conversations]);
 
   if (!supabase) {
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
