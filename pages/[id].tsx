@@ -151,11 +151,19 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
       });
 
       if (!creditResponse.ok) {
-        const { error } = await creditResponse.json();
-        throw new Error(error || 'Failed to spend credit.');
+        const { error } = await creditResponse.json().catch(() => ({ error: null }));
+        const failure: any = new Error(error || 'Failed to spend credit.');
+        failure.status = creditResponse.status;
+        throw failure;
       }
     } catch (error: any) {
-      toast({ title: "Out of Credits", description: "Please upgrade your plan to send more messages.", variant: "destructive" });
+      // Only a real "not enough credits" answer should say so; anything else is a different problem.
+      const outOfCredits = error?.status === 403;
+      toast({
+        title: outOfCredits ? "Out of Credits" : "Could not start the conversation",
+        description: outOfCredits ? "Please upgrade your plan to send more messages." : (error?.message || "Please try again."),
+        variant: "destructive",
+      });
       setLoading(false);
       return;
     }

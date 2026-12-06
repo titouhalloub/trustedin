@@ -2,6 +2,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { v0 } from 'v0-sdk';
+import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 
 const CREDIT_COST = 5;
 
@@ -90,7 +91,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     // Deduct credits immediately (commitment). We refund in the status route if v0 fails.
-    const { error: creditError } = await supabase.rpc('handle_credit_transaction', {
+    const { error: creditError } = await createSupabaseAdminClient().rpc('handle_credit_transaction', {
       p_user_id: user.id,
       p_amount: -CREDIT_COST,
       p_reason: 'premium_feature',

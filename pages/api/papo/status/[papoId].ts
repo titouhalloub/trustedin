@@ -1,6 +1,7 @@
 // pages/api/papo/status/[papoId].ts
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
+import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 import { v0 } from 'v0-sdk';
 import { cacheScreenshot } from '@/lib/screenshotCache';
 
@@ -132,7 +133,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (versionStatus === 'failed') {
       // Refund credits since v0 failed
-      const { error: refundErr } = await supabase.rpc('handle_credit_transaction', {
+      const { error: refundErr } = await createSupabaseAdminClient().rpc('handle_credit_transaction', {
         p_user_id: papo.user_id,
         p_amount: 5,
         p_reason: 'verification_reward', // closest valid "earn" reason

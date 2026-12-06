@@ -1,5 +1,6 @@
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 
 const CREDIT_REWARD_FOR_VERIFICATION = 5;
 
@@ -33,8 +34,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(403).json({ error: 'Insufficient credits.' });
       }
 
-      // Spend 1 credit by calling the atomic RPC function
-      const { data, error } = await supabase.rpc('handle_credit_transaction', {
+      // Spend 1 credit with the atomic RPC. The database only lets the server run it (browsers can't),
+      // and the balance and user id come from the signed-in session above, never from the request.
+      const { data, error } = await createSupabaseAdminClient().rpc('handle_credit_transaction', {
         p_user_id: session.user.id,
         p_amount: -1,
         p_reason: 'premium_feature',
@@ -46,13 +48,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (action === 'earn_verification') {
+      // Only admins may award this reward; otherwise any signed-in user could mint credits.
+      const { data: caller } = await supabase.from('profiles').select('role').eq('id', session.user.id).single();
+      if (caller?.role !== 'admin') {
+        return res.status(403).json({ error: 'Only admins can record a verification reward.' });
+      }
+
       // The user performing the verification (the one logged in) gets the reward.
       const verifierId = session.user.id;
 
-      // In a real app, you might add checks here to see if the verifier is a recruiter
-      // and if they are under their monthly verification earning cap.
-
-      const { data, error } = await supabase.rpc('handle_credit_transaction', {
+      const { data, error } = await createSupabaseAdminClient().rpc('handle_credit_transaction', {
         p_user_id: verifierId,
         p_amount: CREDIT_REWARD_FOR_VERIFICATION,
         p_reason: 'verification_reward',
