@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MessageSquare } from 'lucide-react';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
@@ -7,7 +7,6 @@ import { useRouter } from 'next/router';
 
 import { ConversationList } from '@/components/messaging/ConversationList';
 import { ChatWindow } from '@/components/messaging/ChatWindow';
-import { ProfileSidebar } from '../components/ProfileSidebar';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 
 // Import the simplified Conversation type
@@ -34,6 +33,19 @@ export default function MessagesPage({ user, profile, initialConversations, init
   useEffect(() => {
     if (conversationId) setMobileChatOpen(true);
   }, [conversationId]);
+
+  // A conversation that was just created (e.g. from a profile's Message button) is not in the list
+  // the page was loaded with, so fetch the list again once for that id.
+  const refreshedFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (!conversationId || !supabase) return;
+    const id = Number(conversationId);
+    if (conversations.some((c) => c.id === id) || refreshedFor.current === id) return;
+    refreshedFor.current = id;
+    supabase.rpc('get_my_conversations_list').then(({ data }) => {
+      if (data) setConversations(data as Conversation[]);
+    });
+  }, [conversationId, conversations, supabase]);
 
   const handleSelect = (conversation: Conversation) => {
     setSelectedConversation(conversation);
@@ -66,10 +78,7 @@ export default function MessagesPage({ user, profile, initialConversations, init
 
   return (
     <div className="flex bg-background max-w-screen-2xl mx-auto">
-      <aside className="w-1/5 xl:w-1/4 sticky top-14 h-[calc(100vh-3.5rem)] hidden md:block p-6">
-        <ProfileSidebar profile={profile} onOpenLinkedInPost={() => {}} />
-      </aside>
-      <main className="w-full md:w-4/5 xl:w-3/4 h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-3.5rem)] md:p-4">
+      <main className="w-full h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-3.5rem)] md:p-4">
        <div className="flex h-full overflow-hidden bg-card md:rounded-2xl md:border md:border-border/60 md:shadow-sm">
         <div className={`${mobileChatOpen ? 'hidden' : 'flex'} md:flex w-full md:w-80 lg:w-96 md:shrink-0 md:border-r md:border-border/60 flex-col`}>
           <ConversationList 

@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useToast } from '@/components/ui/use-toast';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
-import { useChat } from '@/contexts/ChatContext';
 
 import { ProfileFeed } from '@/components/ProfileFeed';
 import { TrustReportCard } from '@/components/TrustReportCard';
@@ -39,7 +38,6 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
   const user = useUser();
   const router = useRouter();
   const { toast } = useToast();
-  const { openChat } = useChat();
 
   useEffect(() => {
     // Client-side redirect as a fallback to the server-side one.
@@ -171,7 +169,8 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
       if (error) throw error;
       if (!data) throw new Error("Could not get or create conversation.");
 
-      openChat(data as any);
+      // Open the full messages page on this conversation (not the small floating window).
+      router.push(`/messages?conversationId=${(data as { id: number | string }).id}`);
     } catch (error: any) {
       toast({ title: "Error starting conversation", description: error.message, variant: "destructive" });
     } finally {
