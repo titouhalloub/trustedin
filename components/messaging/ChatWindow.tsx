@@ -263,25 +263,25 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
 
   return (
     <div className="flex flex-col h-full bg-card">
-      <div className="p-4 border-b flex items-center gap-3">
+      <div className="flex items-center gap-3 border-b border-border/60 px-4 py-3">
         {onBack && (
           <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ml-2 rounded-full p-2 hover:bg-muted md:hidden">
             <ArrowLeft className="h-5 w-5" />
           </button>
         )}
-        <Avatar>
+        <Avatar className="h-10 w-10">
           <AvatarImage src={participant.avatar_url ?? undefined} alt={participant.full_name} />
           <AvatarFallback>{getInitials(participant.full_name)}</AvatarFallback>
         </Avatar>
         <p className="font-semibold">{participant.full_name}</p>
       </div>
-      <div className="flex-grow p-4 overflow-y-auto space-y-4">
+      <div className="flex-grow space-y-1 overflow-y-auto bg-muted/40 px-4 py-4">
         {messages.map(msg => (
           <Message key={msg.id} message={msg} isCurrentUser={msg.sender_id === currentUser.id} onForward={setForwardMsg} />
         ))}
         <div ref={messagesEndRef} />
       </div>
-      <div className="p-4 border-t bg-background flex flex-col gap-2">
+      <div className="flex flex-col gap-2 border-t border-border/60 bg-card p-3 md:p-4">
         {mediaPreview && (
           <div className="relative w-fit p-2 border rounded-md bg-muted">
             {mediaPreview === 'file' ? (
@@ -323,7 +323,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
             onChange={handleFileSelect}
             className="hidden"
           />
-          <Button type="button" variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()}>
+          <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" aria-label="Attach a file" onClick={() => fileInputRef.current?.click()}>
             <Paperclip className="h-4 w-4" />
           </Button>
           <Input
@@ -331,9 +331,10 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
             onChange={(e) => setNewMessage(e.target.value)}
             placeholder="Type a message..."
             autoComplete="off"
+            className="h-10 rounded-full border-transparent bg-muted px-4 focus-visible:ring-1"
           />
           <EmojiPicker placement="above" align="right" onSelect={(emoji) => setNewMessage((prev) => prev + emoji)} />
-          <Button type="submit" size="icon">
+          <Button type="submit" size="icon" className="shrink-0 rounded-full" aria-label="Send message">
             <Send className="h-4 w-4" />
           </Button>
         </form>

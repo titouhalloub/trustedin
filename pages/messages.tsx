@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { MessageSquare } from 'lucide-react';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { User } from '@supabase/supabase-js';
@@ -68,15 +69,16 @@ export default function MessagesPage({ user, profile, initialConversations, init
       <aside className="w-1/5 xl:w-1/4 sticky top-14 h-[calc(100vh-3.5rem)] hidden md:block p-6">
         <ProfileSidebar profile={profile} onOpenLinkedInPost={() => {}} />
       </aside>
-      <main className="w-full md:w-4/5 xl:w-3/4 flex h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-3.5rem)]">
-        <div className={`${mobileChatOpen ? 'hidden' : 'flex'} md:flex w-full md:w-1/3 border-r border-border flex-col`}>
+      <main className="w-full md:w-4/5 xl:w-3/4 h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-3.5rem)] md:p-4">
+       <div className="flex h-full overflow-hidden bg-card md:rounded-2xl md:border md:border-border/60 md:shadow-sm">
+        <div className={`${mobileChatOpen ? 'hidden' : 'flex'} md:flex w-full md:w-80 lg:w-96 md:shrink-0 md:border-r md:border-border/60 flex-col`}>
           <ConversationList 
             conversations={conversations} 
             onSelectConversation={handleSelect}
             selectedConversationId={selectedConversation?.id}
           />
         </div>
-        <div className={`${mobileChatOpen ? 'flex' : 'hidden'} md:flex w-full md:w-2/3 flex-col`}>
+        <div className={`${mobileChatOpen ? 'flex' : 'hidden'} md:flex min-w-0 flex-1 flex-col`}>
           {selectedConversation ? (
             <ChatWindow 
               key={selectedConversation.id}
@@ -85,11 +87,13 @@ export default function MessagesPage({ user, profile, initialConversations, init
               onBack={handleBack}
             />
           ) : (
-            <div className="flex items-center justify-center h-full text-muted-foreground">
-              <p>Select a conversation to start messaging.</p>
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
+              <MessageSquare className="h-10 w-10 opacity-40" />
+              <p className="text-sm">Select a conversation to start messaging.</p>
             </div>
           )}
         </div>
+       </div>
       </main>
     </div>
   );

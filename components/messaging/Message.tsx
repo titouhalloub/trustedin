@@ -51,7 +51,7 @@ const LinkPreview = ({ preview }: LinkPreviewProps) => {
       href={preview.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="block mt-2 border rounded-lg overflow-hidden bg-white hover:bg-gray-50 transition"
+      className="mt-2 block overflow-hidden rounded-xl border border-border/60 bg-card text-card-foreground transition hover:bg-muted"
     >
       {preview.image && (
         <div className="relative w-full aspect-video bg-muted">
@@ -66,11 +66,11 @@ const LinkPreview = ({ preview }: LinkPreviewProps) => {
       <div className="p-3">
         <p className="font-semibold text-sm truncate">{preview.title}</p>
         {preview.description && (
-          <p className="text-xs text-gray-600 line-clamp-2">
+          <p className="text-xs text-muted-foreground line-clamp-2">
             {preview.description}
           </p>
         )}
-        <p className="text-xs text-blue-500 mt-1 truncate">{preview.url}</p>
+        <p className="text-xs text-primary mt-1 truncate">{preview.url}</p>
       </div>
     </a>
   );
@@ -111,13 +111,13 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
           <AvatarFallback>{getInitials(sender.full_name)}</AvatarFallback>
         </Avatar>
       )}
-      <div className={`max-w-xs rounded-lg ${isCurrentUser ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
-        <div className="p-2">
+      <div className={`max-w-[80%] sm:max-w-md rounded-2xl ${isCurrentUser ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-card shadow-sm"}`}>
+        <div className="px-3.5 py-2">
           {!isCurrentUser && sender?.full_name && (
             <div className="flex items-center gap-2 mb-1">
               <p className="text-xs font-semibold">{sender.full_name}</p>
               {sender.badge_level && sender.badge_level !== 'Newcomer' && (
-                <span className="text-xs px-1.5 py-0.5 rounded-full bg-background/50">{sender.badge_level}</span>
+                <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted">{sender.badge_level}</span>
               )}
             </div>
           )}
@@ -136,7 +136,7 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
               target="_blank"
               rel="noopener noreferrer"
               aria-disabled={!mediaUrl}
-              className="block mt-2 bg-blue-500 text-white px-3 py-2 rounded flex items-center gap-2"
+              className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${isCurrentUser ? "bg-primary-foreground/15" : "bg-muted"}`}
             >
               {mediaUrl ? "📎 View Attached File" : "📎 Loading attachment..."}
             </a>
