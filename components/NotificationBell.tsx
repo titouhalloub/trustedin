@@ -76,13 +76,13 @@ export function NotificationBell() {
         return {
           icon: <Heart className="h-5 w-5 text-red-500 mt-1" />,
           text: <><b>{actorName}</b> started following you.</>,
-          href: `/profile/${notification.actor.id}`
+          href: `/${notification.actor.id}`
         };
       case 'connection_accepted':
         return {
           icon: <UserCheck className="h-5 w-5 text-green-500 mt-1" />,
           text: <><b>{actorName}</b> accepted your connection request.</>,
-          href: `/profile/${notification.actor.id}`
+          href: `/${notification.actor.id}`
         };
       case 'connection_request':
         return {

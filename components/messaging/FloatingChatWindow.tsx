@@ -39,7 +39,9 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
   const participant = conversation.other_participant;
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll only the message list. scrollIntoView would also scroll the whole page up and down.
+    const list = messagesEndRef.current?.parentElement;
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   };
 
   useEffect(() => {
