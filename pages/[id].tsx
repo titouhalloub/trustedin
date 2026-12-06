@@ -345,7 +345,7 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   ]);
 
   // Fetch posts for the viewed profile, with all the same details as on the main profile page.
-  const { data: rawPosts } = await supabase
+  const { data: rawPosts, error: postsError } = await supabase
     .from('posts')
     .select(`      id,
       content,
@@ -364,13 +364,16 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
       user_likes:post_likes(user_id),
       post_comments(
         id,
-        content, media_url, media_type,
+        content,
         created_at,
         profiles!post_comments_user_id_fkey(username, avatar_url)
       )
     `)
     .eq('author_id', viewedProfileId)
     .order('created_at', { ascending: false });
+
+  // A failed query used to look exactly like "no posts"; at least leave a trace in the server logs.
+  if (postsError) console.error('[profile] could not load posts:', postsError);
 
   const posts: Post[] = rawPosts?.map(p => transformRawPost(p, session.user.id)) || [];
 

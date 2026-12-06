@@ -239,7 +239,7 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
     interests: profile.interests || [],
   };
 
-  const { data: rawPosts } = await supabase
+  const { data: rawPosts, error: postsError } = await supabase
     .from('posts')
     .select(`
       id,
@@ -266,6 +266,8 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
     `)
     .eq('author_id', session.user.id)
     .order('created_at', { ascending: false });
+
+  if (postsError) console.error('[profile] could not load posts:', postsError);
 
   const posts: Post[] = rawPosts?.map(p => transformRawPost(p, session.user.id)) || [];
 
