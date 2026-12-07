@@ -12,7 +12,8 @@ import { ProfileSidebar } from '../components/ProfileSidebar';
 import { ProfileNavigation } from '@/components/ProfileNavigation';
 import { PublicProfileHeader } from '@/components/PublicProfileHeader';
 import { Button } from '@/components/ui/button';
-import { UserPlus, Clock, UserCheck, UserX, MessageSquare, Check, Plus } from 'lucide-react';
+import { UserPlus, Clock, UserCheck, UserX, MessageSquare, Check, Plus, MoreVertical } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Profile, Post, Follow, Connection, Conversation as ConversationType } from '@/lib/types';
 import { transformRawPost } from '@/lib/utils';
 
@@ -233,20 +234,73 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
       }
     }
 
+    // Phones: the labelled buttons do not fit next to the avatar, so only Message stays visible
+    // (as an icon) and everything else moves into a three-dot menu.
+    let connectLabel = 'Connect';
+    let ConnectIcon = UserPlus;
+    let onConnectClick: () => void = handleConnect;
+    if (connection?.status === 'pending') {
+      if (connection.requester_id === user.id) {
+        connectLabel = 'Withdraw request';
+        ConnectIcon = Clock;
+        onConnectClick = handleRemoveOrWithdraw;
+      } else {
+        connectLabel = 'Accept request';
+        ConnectIcon = UserCheck;
+        onConnectClick = handleAccept;
+      }
+    } else if (connection?.status === 'accepted') {
+      connectLabel = 'Remove connection';
+      ConnectIcon = UserX;
+      onConnectClick = handleRemoveOrWithdraw;
+    }
+
     return (
-      <div className="flex items-center gap-2">
-        {/* Show message button only if connected */}
-        {connection?.status === 'accepted' && (
-          <Button onClick={handleMessage} disabled={loading || !hasCredits} title={!hasCredits ? "You are out of outreach credits" : ""}>
-            <MessageSquare className="mr-2 h-4 w-4" /> Message
+      <>
+        <div className="flex items-center gap-2 sm:hidden">
+          {connection?.status === 'accepted' && (
+            <Button
+              size="icon"
+              onClick={handleMessage}
+              disabled={loading || !hasCredits}
+              aria-label="Message"
+              title={!hasCredits ? "You are out of outreach credits" : "Message"}
+            >
+              <MessageSquare className="h-4 w-4" />
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon" variant="outline" aria-label="More actions">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={loading} onSelect={onConnectClick}>
+                <ConnectIcon className="mr-2 h-4 w-4" /> {connectLabel}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={loading} onSelect={() => handleFollow(isFollowing)}>
+                {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
+                {isFollowing ? 'Unfollow' : 'Follow'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        <div className="hidden items-center gap-2 sm:flex">
+          {/* Show message button only if connected */}
+          {connection?.status === 'accepted' && (
+            <Button onClick={handleMessage} disabled={loading || !hasCredits} title={!hasCredits ? "You are out of outreach credits" : ""}>
+              <MessageSquare className="mr-2 h-4 w-4" /> Message
+            </Button>
+          )}
+          {connectButton}
+          <Button onClick={() => handleFollow(isFollowing)} disabled={loading} variant="outline">
+            {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
+            {isFollowing ? 'Following' : 'Follow'}
           </Button>
-        )}
-        {connectButton}
-        <Button onClick={() => handleFollow(isFollowing)} disabled={loading} variant="outline">
-          {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
-          {isFollowing ? 'Following' : 'Follow'}
-        </Button>
-      </div>
+        </div>
+      </>
     );
   };
 
