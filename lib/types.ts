@@ -35,6 +35,7 @@ export interface Profile {
   headline: string | null;
   bio: string | null;
   location: string | null;
+  years_experience?: number | null;
   website: string | null;
   github_username: string | null;
   interests?: string[];

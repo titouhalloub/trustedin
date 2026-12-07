@@ -37,6 +37,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
   const [headline, setHeadline] = useState(profile.headline || "");
   const [bio, setBio] = useState(profile.bio || "");
   const [location, setLocation] = useState(profile.location || "");
+  const [yearsExperience, setYearsExperience] = useState<string>(profile.years_experience != null ? String(profile.years_experience) : "");
   const [experiences, setExperiences] = useState<Experience[]>(profile.experiences || []);
   const [education, setEducation] = useState<Education[]>(profile.education || []);
   const [skills, setSkills] = useState<Skill[]>(profile.skills || []);
@@ -80,6 +81,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
         headline: headline,
         bio: bio,
         location: location,
+        years_experience: yearsExperience === "" ? null : Math.max(0, Math.min(60, parseInt(yearsExperience, 10) || 0)),
         interests: interests, // Save the interests array directly
       })
       .eq("id", user?.id);
@@ -276,6 +278,19 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
               value={headline}
               onChange={(e) => setHeadline(e.target.value)}
               placeholder="e.g., Senior Software Engineer at Acme Inc."
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="years_experience">Years of experience</Label>
+            <Input
+              id="years_experience"
+              type="number"
+              min={0}
+              max={60}
+              value={yearsExperience}
+              onChange={(e) => setYearsExperience(e.target.value)}
+              placeholder="e.g., 5"
             />
           </div>
 
