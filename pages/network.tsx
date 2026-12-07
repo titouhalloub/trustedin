@@ -9,7 +9,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { UserCheck, UserX, MessageSquare } from 'lucide-react';
+import { UserCheck, UserX, MessageSquare, MoreVertical } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/components/ui/use-toast';
 
 interface Profile {
@@ -65,18 +66,45 @@ const ConnectionCard = ({ connection, type, onAction }: { connection: Connection
   };
 
   return (
-    <Card className="flex items-center justify-between p-4">
-      <Link href={`/${profile.id}`} className="flex items-center gap-3">
+    <Card className="flex items-center justify-between gap-3 p-4">
+      <Link href={`/${profile.id}`} className="flex min-w-0 items-center gap-3">
         <Avatar>
           <AvatarImage src={profile.avatar_url ?? undefined} alt={profile.full_name} />
           <AvatarFallback>{getInitials(profile.full_name)}</AvatarFallback>
         </Avatar>
-        <div>
-          <p className="font-semibold">{profile.full_name}</p>
-          <p className="text-sm text-muted-foreground">@{profile.username}</p>
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{profile.full_name}</p>
+          <p className="truncate text-sm text-muted-foreground">@{profile.username}</p>
         </div>
       </Link>
-      <div className="flex gap-2">
+
+      {/* Phones: icons only, so the card never overflows. */}
+      <div className="flex shrink-0 items-center gap-2 sm:hidden">
+        {type === 'received' && (
+          <>
+            <Button size="icon" onClick={handleAccept} aria-label="Accept request"><UserCheck className="h-4 w-4" /></Button>
+            <Button size="icon" variant="outline" onClick={handleDeclineOrRemove} aria-label="Decline request"><UserX className="h-4 w-4" /></Button>
+          </>
+        )}
+        {type === 'sent' && ( <Button size="sm" variant="outline" disabled>Pending</Button> )}
+        {type === 'connection' && (
+          <>
+            <Button size="icon" onClick={() => router.push(`/messages`)} aria-label="Message" title="Message"><MessageSquare className="h-4 w-4" /></Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="outline" aria-label="More actions"><MoreVertical className="h-4 w-4" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={handleDeclineOrRemove} className="text-destructive focus:text-destructive">
+                  <UserX className="mr-2 h-4 w-4" /> Remove connection
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
+      </div>
+
+      <div className="hidden shrink-0 gap-2 sm:flex">
         {type === 'received' && (
           <>
             <Button size="sm" onClick={handleAccept}><UserCheck className="mr-2 h-4 w-4" /> Accept</Button>
