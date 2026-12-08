@@ -22,6 +22,8 @@ import { CreatePostCard } from '@/components/CreatePostCard';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { PlansCard } from '@/components/PlansCard';
 import { TrustBreakdownCard } from '@/components/TrustBreakdownCard';
+import { EndorsementsCard } from '@/components/EndorsementsCard';
+import { ProfileLinksCard } from '@/components/ProfileLinksCard';
 import ExperienceSection from '@/components/profile/ExperienceSection';
 import { EducationSection } from '@/components/profile/EducationSection';
 import { SkillsSection } from '@/components/profile/SkillsSection';
@@ -152,7 +154,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
 
             {isWide === false && (
               <div className="mt-4">
-                <><TrustReportCard userId={profile.id} /><TrustBreakdownCard userId={profile.id} /></>
+                <><TrustReportCard userId={profile.id} /><TrustBreakdownCard userId={profile.id} /><EndorsementsCard profileId={profile.id} viewerId={profile.id} /><ProfileLinksCard profileId={profile.id} isOwner /></>
               </div>
             )}
 
@@ -185,7 +187,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
 
           <aside className="hidden lg:block lg:col-span-4">
             <div className="sticky top-0 space-y-6 p-4 sm:p-6 lg:p-8">
-              {isWide && <><TrustReportCard userId={profile.id} /><TrustBreakdownCard userId={profile.id} /></>}
+              {isWide && <><TrustReportCard userId={profile.id} /><TrustBreakdownCard userId={profile.id} /><EndorsementsCard profileId={profile.id} viewerId={profile.id} /><ProfileLinksCard profileId={profile.id} isOwner /></>}
               <ProfileSuggestions suggestions={suggestions} />
             </div>
           </aside>

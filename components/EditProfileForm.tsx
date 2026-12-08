@@ -37,6 +37,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
   const [headline, setHeadline] = useState(profile.headline || "");
   const [bio, setBio] = useState(profile.bio || "");
   const [location, setLocation] = useState(profile.location || "");
+  const [persona, setPersona] = useState<string>(profile.persona || "general");
   const [yearsExperience, setYearsExperience] = useState<string>(profile.years_experience != null ? String(profile.years_experience) : "");
   const [experiences, setExperiences] = useState<Experience[]>(profile.experiences || []);
   const [education, setEducation] = useState<Education[]>(profile.education || []);
@@ -81,6 +82,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
         headline: headline,
         bio: bio,
         location: location,
+        persona,
         years_experience: yearsExperience === "" ? null : Math.max(0, Math.min(60, parseInt(yearsExperience, 10) || 0)),
         interests: interests, // Save the interests array directly
       })
@@ -279,6 +281,23 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
               onChange={(e) => setHeadline(e.target.value)}
               placeholder="e.g., Senior Software Engineer at Acme Inc."
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="persona">What best describes your work?</Label>
+            <select
+              id="persona"
+              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              value={persona}
+              onChange={(e) => setPersona(e.target.value)}
+            >
+              <option value="general">General</option>
+              <option value="developer">Developer / engineer</option>
+              <option value="business_development">Business development / sales</option>
+              <option value="marketer">Marketing / content</option>
+              <option value="operations">Administration / operations</option>
+            </select>
+            <p className="text-xs text-muted-foreground">Your Trust Score weighs the signals that matter most for your kind of work.</p>
           </div>
 
           <div className="space-y-2">
