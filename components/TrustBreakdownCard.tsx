@@ -3,7 +3,7 @@ import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 
-type Block = { score: number; max: number; tips: string[] };
+type Block = { score: number; max: number; tips: string[]; label?: string };
 type Breakdown = { total: number; capped: boolean; blocks: Record<string, Block> };
 
 const LABELS: Record<string, string> = {
@@ -57,7 +57,7 @@ export function TrustBreakdownCard({ userId, showTips = true }: { userId: string
         {entries.map(([key, b]) => (
           <div key={key}>
             <div className="mb-1 flex justify-between text-sm">
-              <span>{LABELS[key] || key}</span>
+              <span>{b.label || LABELS[key] || key}</span>
               <span className="text-muted-foreground">{b.score} / {b.max}</span>
             </div>
             <Progress value={(b.score / b.max) * 100} />

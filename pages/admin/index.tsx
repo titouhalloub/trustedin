@@ -25,6 +25,7 @@ export default function AdminDashboard() {
         <TabsContent value="subscriptions">
           <h2 className="text-xl font-semibold mb-2">Subscription Management</h2>
           <p>Manually activate user subscriptions. <Link href="/admin/subscriptions" className="text-blue-600 hover:underline">Manage Subscriptions</Link></p>
+          <p>Tune how the Trust Score is computed per professional type. <Link href="/admin/scoring" className="text-blue-600 hover:underline">Trust Score configuration</Link></p>
         </TabsContent>
 
         <TabsContent value="verifications">

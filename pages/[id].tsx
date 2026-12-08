@@ -12,6 +12,8 @@ import { ProfileSidebar } from '../components/ProfileSidebar';
 import { ProfileNavigation } from '@/components/ProfileNavigation';
 import { PublicProfileHeader } from '@/components/PublicProfileHeader';
 import { ConnectNoteDialog } from '@/components/ConnectNoteDialog';
+import { EndorsementsCard } from '@/components/EndorsementsCard';
+import { ProfileLinksCard } from '@/components/ProfileLinksCard';
 import { Button } from '@/components/ui/button';
 import { UserPlus, Clock, UserCheck, UserX, MessageSquare, Check, Plus, MoreVertical } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -335,6 +337,10 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
               actionButtons={renderActionButtons()}
             />
             <ProfileNavigation stats={stats} />
+            <div className="mt-6 space-y-6 lg:hidden">
+              <EndorsementsCard profileId={viewedProfile.id} viewerId={user?.id} canEndorse={connection?.status === 'accepted' && user?.id !== viewedProfile.id} name={viewedProfile.full_name} />
+              <ProfileLinksCard profileId={viewedProfile.id} />
+            </div>
             <div className="space-y-6 mt-6">
               {/* No CreatePostCard on public profiles */}
               {/* The feed shows posts from the user being viewed, passing it as the 'profile' prop */}
@@ -345,6 +351,8 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
             <div className="sticky top-0 space-y-6 p-4 sm:p-6 lg:p-8">
               {/* The Trust Report card is for the user being viewed */}
               <TrustReportCard userId={viewedProfile.id} />
+              <EndorsementsCard profileId={viewedProfile.id} viewerId={user?.id} canEndorse={connection?.status === 'accepted' && user?.id !== viewedProfile.id} name={viewedProfile.full_name} />
+              <ProfileLinksCard profileId={viewedProfile.id} />
               <ProfileSuggestions />
             </div>
           </aside>
