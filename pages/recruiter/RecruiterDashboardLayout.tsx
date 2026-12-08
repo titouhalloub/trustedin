@@ -33,7 +33,27 @@ const RecruiterDashboardLayout = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <div className="flex min-h-screen bg-muted/40">
+    <div className="flex min-h-screen flex-col bg-muted/40 sm:flex-row">
+      <nav
+        aria-label="Recruiter sections"
+        className="sticky top-0 z-30 flex gap-1 overflow-x-auto border-b bg-background px-2 py-2 sm:hidden"
+      >
+        {navigation
+          .filter((item) => !item.comingSoon)
+          .map((item) => (
+            <Link
+              key={item.name}
+              href={item.href}
+              className={cn(
+                'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm text-muted-foreground transition-all',
+                router.pathname === item.href && 'bg-muted font-medium text-primary'
+              )}
+            >
+              <item.icon className="h-4 w-4" />
+              {item.name}
+            </Link>
+          ))}
+      </nav>
       <aside className="hidden w-72 flex-col border-r bg-background sm:flex">
         <nav className="flex flex-col gap-2 p-4">
           {navigation.map((item) =>
@@ -66,7 +86,7 @@ const RecruiterDashboardLayout = ({ children }: { children: ReactNode }) => {
           )}
         </nav>
       </aside>
-      <main className="flex-1 p-4 sm:p-6">{children}</main>
+      <main className="min-w-0 flex-1 p-4 sm:p-6">{children}</main>
     </div>
   );
 };
