@@ -89,6 +89,8 @@ const CandidateSearchPage = () => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [sortBy, setSortBy] = useState('relevance'); // 'relevance', 'score_desc', 'score_asc'
   const [loading, setLoading] = useState(false);
+  const [activeModelId, setActiveModelId] = useState<string | null>(null);
+  const [fitMap, setFitMap] = useState<Record<string, number>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCandidates, setTotalCandidates] = useState(0);
   const candidatesPerPage = 12;
@@ -120,6 +122,27 @@ const CandidateSearchPage = () => {
     };
     fetchSavedSearches();
   }, [selectedProjectId, supabase]);
+
+  // The active scoring model of the selected role (project), if any.
+  useEffect(() => {
+    setActiveModelId(null);
+    setFitMap({});
+    if (!selectedProjectId) return;
+    supabase.from('scoring_profiles').select('id').eq('kind', 'recruiter').eq('status', 'active')
+      .eq('project_id', selectedProjectId).maybeSingle()
+      .then(({ data }) => setActiveModelId((data as any)?.id || null));
+  }, [selectedProjectId, supabase]);
+
+  // Score the visible candidates with that model.
+  useEffect(() => {
+    if (!activeModelId || candidates.length === 0) { setFitMap({}); return; }
+    supabase.rpc('recruiter_score_candidates', { p_model_id: activeModelId, p_candidates: candidates.map((c) => c.id).slice(0, 50) })
+      .then(({ data }) => {
+        const m: Record<string, number> = {};
+        (data as any[] | null)?.forEach((r) => { m[r.candidate_id] = r.fit; });
+        setFitMap(m);
+      });
+  }, [activeModelId, candidates, supabase]);
 
   // Reset page on filter change
   useEffect(() => {
@@ -332,6 +355,7 @@ const CandidateSearchPage = () => {
                       <SelectItem value="relevance">Relevance</SelectItem>
                       <SelectItem value="score_desc">Score: High to Low</SelectItem>
                       <SelectItem value="score_asc">Score: Low to High</SelectItem>
+                      {activeModelId && <SelectItem value="fit_desc">Role fit: High to Low</SelectItem>}
                     </SelectContent>
                   </Select>
                 </div>
@@ -345,8 +369,8 @@ const CandidateSearchPage = () => {
         <p>Loading...</p>
       ) : candidates.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {candidates.map((candidate) => (
-            <CandidateCard key={candidate.id} candidate={candidate} />
+          {[...candidates].sort((a, b) => (sortBy === 'fit_desc' ? (fitMap[b.id] ?? -1) - (fitMap[a.id] ?? -1) : 0)).map((candidate) => (
+            <CandidateCard key={candidate.id} candidate={candidate} fit={fitMap[candidate.id] ?? null} />
           ))}
         </div>
       ) : Object.values(debouncedFilters).some(v => typeof v === 'string' && v.length > 0) ? (

@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
+import RecruiterDashboardLayout from './RecruiterDashboardLayout';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/components/ui/use-toast';
+import { EMPTY_REQUIREMENTS, Priority, RoleRequirements, buildModel, splitList } from '@/lib/recruiterModel';
+
+interface Project { id: number; name: string }
+interface Model { id: string; project_id: number; version: number; status: string; role_title: string | null; notes: string | null; config: any; created_at: string }
+interface Template { id: string; persona: string | null; notes: string | null; config: any }
+
+const PRIORITIES: Priority[] = ['off', 'low', 'normal', 'high'];
+
+export default function RecruiterScoringPage() {
+  const supabase = useSupabaseClient();
+  const user = useUser();
+  const { toast } = useToast();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectId, setProjectId] = useState<number | null>(null);
+  const [models, setModels] = useState<Model[]>([]);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [general, setGeneral] = useState<any>(null);
+  const [baseId, setBaseId] = useState('general');
+  const [req, setReq] = useState<RoleRequirements>(EMPTY_REQUIREMENTS);
+  const [lists, setLists] = useState({ skills: '', preferred: '', locations: '', industries: '', keywords: '' });
+  const [priorities, setPriorities] = useState<Record<string, Priority>>({});
+  const [description, setDescription] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<Model | null>(null);
+
+  const base = useMemo(() => (baseId === 'general' ? general : templates.find((t) => t.id === baseId)?.config) || null, [baseId, general, templates]);
+  const blockKeys = useMemo(() => [...Object.keys(base?.blocks || {}), 'role_fit'], [base]);
+
+  const loadModels = useCallback(async (pid: number) => {
+    const { data } = await supabase.from('scoring_profiles').select('id, project_id, version, status, role_title, notes, config, created_at')
+      .eq('kind', 'recruiter').eq('project_id', pid).order('version', { ascending: false });
+    setModels((data as Model[]) || []);
+  }, [supabase]);
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const [p, t] = await Promise.all([
+        supabase.from('recruiter_projects').select('id, name').eq('recruiter_id', user.id).eq('status', 'active'),
+        supabase.from('scoring_profiles').select('id, persona, notes, config').eq('kind', 'template'),
+      ]);
+      setProjects((p.data as Project[]) || []);
+      setTemplates((t.data as Template[]) || []);
+    })();
+  }, [supabase, user]);
+
+  // The general profile is the starting point when no template is chosen.
+  useEffect(() => {
+    supabase.from('scoring_profiles').select('config').eq('kind', 'platform').eq('status', 'active').eq('persona', 'general').maybeSingle()
+      .then(({ data }) => { if (data) setGeneral((data as any).config); });
+  }, [supabase]);
+
+  useEffect(() => { if (projectId) loadModels(projectId); else setModels([]); }, [projectId, loadModels]);
+
+  const currentReq = (): RoleRequirements => ({
+    ...req,
+    skills: splitList(lists.skills), preferredSkills: splitList(lists.preferred),
+    locations: splitList(lists.locations), industries: splitList(lists.industries), keywords: splitList(lists.keywords),
+  });
+
+  const save = async (activate: boolean) => {
+    if (!projectId || !base) return;
+    const project = projects.find((p) => p.id === projectId);
+    setBusy(true);
+    const config = buildModel(base, currentReq(), priorities);
+    const { error } = await supabase.rpc('recruiter_save_model', {
+      p_project_id: projectId, p_role_title: project?.name || 'Role', p_config: config, p_notes: 'Built in the model builder', p_activate: activate, p_source: 'manual',
+    });
+    setBusy(false);
+    if (error) { toast({ title: 'Could not save', description: error.message, variant: 'destructive' }); return; }
+    toast({ title: activate ? 'Model saved and active' : 'Draft saved' });
+    loadModels(projectId);
+  };
+
+  const activate = async (id: string) => {
+    setBusy(true);
+    const { error } = await supabase.rpc('recruiter_activate_model', { p_id: id });
+    setBusy(false);
+    if (error) toast({ title: 'Could not activate', description: error.message, variant: 'destructive' });
+    else if (projectId) loadModels(projectId);
+  };
+
+  const askAssistant = async () => {
+    if (!projectId) return;
+    setBusy(true);
+    const r = await fetch('/api/recruiter/scoring-assistant', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId, description }),
+    });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    toast({ title: r.ok ? 'Draft ready' : 'Assistant could not help', description: j.message || j.error, variant: r.ok ? undefined : 'destructive' });
+    if (r.ok) loadModels(projectId);
+  };
+
+  return (
+    <RecruiterDashboardLayout>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold">Scoring models</h1>
+          <p className="text-sm text-muted-foreground">Build a model for each role you hire for. It scores candidates in your search, out of 1000, on what matters for that role.</p>
+        </div>
+
+        <Card>
+          <CardHeader><CardTitle>1. Choose the role</CardTitle><CardDescription>Roles are your projects.</CardDescription></CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {projects.length === 0 && <p className="text-sm text-muted-foreground">Create a project first in Projects.</p>}
+            {projects.map((p) => (
+              <Button key={p.id} size="sm" variant={p.id === projectId ? 'default' : 'outline'} onClick={() => { setProjectId(p.id); setView(null); }}>{p.name}</Button>
+            ))}
+          </CardContent>
+        </Card>
+
+        {projectId && (
+          <>
+            <Card>
+              <CardHeader><CardTitle>2. Describe the role (assistant)</CardTitle><CardDescription>Paste the job description. The assistant drafts a model for you to review; nothing is applied until you activate it.</CardDescription></CardHeader>
+              <CardContent className="space-y-3">
+                <Textarea rows={6} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Senior backend engineer, 5+ years, Go and PostgreSQL, remote in Europe..." />
+                <Button disabled={busy || description.trim().length < 30} onClick={askAssistant}>Draft a model with the assistant</Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle>Or build it yourself</CardTitle><CardDescription>Pick a starting point, add the role requirements, and set how much each area matters.</CardDescription></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-1">
+                  <Label>Starting point</Label>
+                  <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={baseId} onChange={(e) => setBaseId(e.target.value)}>
+                    <option value="general">General (Trust Score weights)</option>
+                    {templates.map((t) => <option key={t.id} value={t.id}>{(t.persona || 'template').replace('_', ' ')} template</option>)}
+                  </select>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1"><Label>Required skills (comma-separated)</Label><Input value={lists.skills} onChange={(e) => setLists({ ...lists, skills: e.target.value })} placeholder="Go, PostgreSQL" /></div>
+                  <div className="space-y-1"><Label>Nice-to-have skills</Label><Input value={lists.preferred} onChange={(e) => setLists({ ...lists, preferred: e.target.value })} placeholder="Kubernetes" /></div>
+                  <div className="space-y-1"><Label>Min years of experience</Label><Input type="number" min={0} value={req.minYears} onChange={(e) => setReq({ ...req, minYears: e.target.value })} /></div>
+                  <div className="space-y-1"><Label>Max years of experience</Label><Input type="number" min={0} value={req.maxYears} onChange={(e) => setReq({ ...req, maxYears: e.target.value })} /></div>
+                  <div className="space-y-1"><Label>Locations</Label><Input value={lists.locations} onChange={(e) => setLists({ ...lists, locations: e.target.value })} placeholder="Berlin, Remote" /></div>
+                  <div className="space-y-1"><Label>Industries</Label><Input value={lists.industries} onChange={(e) => setLists({ ...lists, industries: e.target.value })} placeholder="Fintech" /></div>
+                  <div className="space-y-1 sm:col-span-2"><Label>Keywords in headline, bio or job titles</Label><Input value={lists.keywords} onChange={(e) => setLists({ ...lists, keywords: e.target.value })} placeholder="backend, platform" /></div>
+                </div>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={req.openToWork} onChange={(e) => setReq({ ...req, openToWork: e.target.checked })} /> Reward candidates who are open to work</label>
+                <div className="space-y-2">
+                  <Label>How much each area matters</Label>
+                  {blockKeys.map((k) => (
+                    <div key={k} className="flex items-center justify-between gap-2 text-sm">
+                      <span>{k === 'role_fit' ? 'Role fit (your requirements)' : base?.blocks?.[k]?.label || k}</span>
+                      <div className="flex gap-1">
+                        {PRIORITIES.map((p) => {
+                          const cur = priorities[k] ?? (k === 'role_fit' ? 'high' : 'normal');
+                          return <Button key={p} size="sm" variant={cur === p ? 'default' : 'outline'} onClick={() => setPriorities({ ...priorities, [k]: p })}>{p}</Button>;
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" disabled={busy || !base} onClick={() => save(false)}>Save as draft</Button>
+                  <Button disabled={busy || !base} onClick={() => save(true)}>Save and activate</Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle>Versions</CardTitle><CardDescription>Only one version is active per role. Activating another switches instantly and keeps history.</CardDescription></CardHeader>
+              <CardContent className="space-y-3">
+                {models.length === 0 && <p className="text-sm text-muted-foreground">No model for this role yet.</p>}
+                {models.map((m) => (
+                  <div key={m.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
+                    <span className="font-medium">v{m.version}</span>
+                    <Badge variant={m.status === 'active' ? 'default' : 'secondary'}>{m.status}</Badge>
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground">{m.notes}</span>
+                    <Button size="sm" variant="ghost" onClick={() => setView(view?.id === m.id ? null : m)}>Details</Button>
+                    {m.status !== 'active' && <Button size="sm" disabled={busy} onClick={() => activate(m.id)}>Activate</Button>}
+                  </div>
+                ))}
+                {view && (
+                  <div className="space-y-1 text-sm">
+                    {Object.entries<any>(view.config.blocks || {}).map(([k, b]) => (
+                      <div key={k} className="flex justify-between border-b py-1"><span>{b.label || k}</span><span className="text-muted-foreground">{b.max} points</span></div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </div>
+    </RecruiterDashboardLayout>
+  );
+}

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 
-const PERSONAS = ['general', 'developer', 'business_development', 'marketer', 'operations'];
+const PERSONAS = ['general'];
 
 interface SP { id: string; persona: string; version: number; status: string; config: any; notes: string | null; created_at: string }
 interface Proposal { id: string; persona: string; rationale: string; backtest: any; status: string; created_by: string; created_at: string }
@@ -88,7 +88,7 @@ export default function ScoringAdminPage() {
   if (isAdmin === null) return <main className="p-6">Loading...</main>;
   if (!isAdmin) return <main className="p-6">This page is for administrators.</main>;
 
-  const mine = profiles.filter((p) => p.persona === persona);
+  const mine = profiles.filter((p) => p.persona === persona && (p as any).kind === 'platform');
   const pending = proposals.filter((p) => p.status === 'pending');
 
   return (
