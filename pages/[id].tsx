@@ -11,6 +11,7 @@ import { ProfileSuggestions } from '@/components/ProfileSuggestions';
 import { ProfileSidebar } from '../components/ProfileSidebar';
 import { ProfileNavigation } from '@/components/ProfileNavigation';
 import { PublicProfileHeader } from '@/components/PublicProfileHeader';
+import { ConnectNoteDialog } from '@/components/ConnectNoteDialog';
 import { Button } from '@/components/ui/button';
 import { UserPlus, Clock, UserCheck, UserX, MessageSquare, Check, Plus, MoreVertical } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -35,6 +36,7 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
   const [follow, setFollow] = useState(initialFollow);
   const [connection, setConnection] = useState(initialConnection);
   const [loading, setLoading] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const supabase = useSupabaseClient();
   const user = useUser();
   const router = useRouter();
@@ -81,12 +83,15 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
     router.replace(router.asPath); // Refresh counts
   };
 
-  const handleConnect = async () => {
+  const handleConnect = () => setNoteOpen(true);
+
+  const sendConnect = async (note: string) => {
     if (!supabase) return;
+    setNoteOpen(false);
     setLoading(true);
     const { data, error } = await supabase
       .from('connections')
-      .upsert({ requester_id: user.id, addressee_id: viewedProfile.id, status: 'pending' }, { onConflict: 'requester_id, addressee_id' })
+      .upsert({ requester_id: user.id, addressee_id: viewedProfile.id, status: 'pending', note: note || null }, { onConflict: 'requester_id, addressee_id' })
       .select()
       .limit(1);
 
@@ -257,6 +262,13 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
 
     return (
       <>
+        <ConnectNoteDialog
+          open={noteOpen}
+          onOpenChange={setNoteOpen}
+          name={viewedProfile.full_name}
+          loading={loading}
+          onSend={sendConnect}
+        />
         <div className="flex items-center gap-2 sm:hidden">
           {connection?.status === 'accepted' && (
             <Button

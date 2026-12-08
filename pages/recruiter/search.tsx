@@ -52,6 +52,7 @@ interface SearchFilters {
   graduationYear: string;
   isVeteran: '' | 'true' | 'false' | 'any';
   openToWork: '' | 'on-site' | 'remote' | 'hybrid' | 'any';
+  minTrustScore: string;
 }
 
 const CandidateSearchPage = () => {
@@ -79,6 +80,7 @@ const CandidateSearchPage = () => {
     graduationYear: '',
     isVeteran: '',
     openToWork: '',
+    minTrustScore: '',
   };
   const [filters, setFilters] = useState<SearchFilters>(initialFilters);
   const [debouncedFilters] = useDebounce(filters, 500);
@@ -161,6 +163,8 @@ const CandidateSearchPage = () => {
       console.log('[DEBUG] RPC Parameters:', searchParams);
 
       let query = supabase.rpc('search_candidates_advanced', searchParams);
+      const minTrust = debouncedFilters.minTrustScore ? parseInt(debouncedFilters.minTrustScore, 10) : 0;
+      if (minTrust > 0) query = query.gte('trust_score', minTrust);
 
       // --- NEW SORTING LOGIC ---
       if (sortBy === 'score_desc') {
@@ -298,6 +302,7 @@ const CandidateSearchPage = () => {
                 <div className="space-y-2"><Label>Languages (comma-separated)</Label><Input placeholder="English, Spanish" value={filters.languages} onChange={e => handleFilterChange('languages', e.target.value)} /></div>
                 <div className="space-y-2"><Label>Min Years Experience</Label><Input type="number" placeholder="e.g., 5" value={filters.minExperience} onChange={e => handleFilterChange('minExperience', e.target.value)} /></div>
                 <div className="space-y-2"><Label>Max Years Experience</Label><Input type="number" placeholder="e.g., 10" value={filters.maxExperience} onChange={e => handleFilterChange('maxExperience', e.target.value)} /></div>
+                <div className="space-y-2"><Label>Min Trust Score</Label><Input type="number" min={0} max={1000} placeholder="e.g., 400" value={filters.minTrustScore} onChange={e => handleFilterChange('minTrustScore', e.target.value)} /></div>
                 <div className="space-y-2"><Label>Graduation Year</Label><Input type="number" placeholder="e.g., 2020" value={filters.graduationYear} onChange={e => handleFilterChange('graduationYear', e.target.value)} /></div>
                 <div className="space-y-2"><Label>Open to Work</Label>
                   <Select value={filters.openToWork} onValueChange={(v) => handleFilterChange('openToWork', v)}>
