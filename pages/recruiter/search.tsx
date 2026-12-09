@@ -91,6 +91,7 @@ const CandidateSearchPage = () => {
   const [loading, setLoading] = useState(false);
   const [activeModelId, setActiveModelId] = useState<string | null>(null);
   const [fitMap, setFitMap] = useState<Record<string, number>>({});
+  const [verdicts, setVerdicts] = useState<Record<string, 'fit' | 'no_fit'>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCandidates, setTotalCandidates] = useState(0);
   const candidatesPerPage = 12;
@@ -132,6 +133,26 @@ const CandidateSearchPage = () => {
       .eq('project_id', selectedProjectId).maybeSingle()
       .then(({ data }) => setActiveModelId((data as any)?.id || null));
   }, [selectedProjectId, supabase]);
+
+  // Fit / no-fit labels this recruiter gave for the selected role.
+  useEffect(() => {
+    setVerdicts({});
+    if (!selectedProjectId) return;
+    supabase.from('recruiter_candidate_feedback').select('candidate_id, verdict').eq('project_id', selectedProjectId)
+      .then(({ data }) => {
+        const m: Record<string, 'fit' | 'no_fit'> = {};
+        (data as any[] | null)?.forEach((r) => { m[r.candidate_id] = r.verdict; });
+        setVerdicts(m);
+      });
+  }, [selectedProjectId, supabase]);
+
+  const giveVerdict = async (candidateId: string, verdict: 'fit' | 'no_fit' | null) => {
+    if (!selectedProjectId) return;
+    const prev = verdicts;
+    setVerdicts((v) => { const n = { ...v }; if (verdict) n[candidateId] = verdict; else delete n[candidateId]; return n; });
+    const { error } = await supabase.rpc('recruiter_set_feedback', { p_project_id: selectedProjectId, p_candidate: candidateId, p_verdict: verdict });
+    if (error) setVerdicts(prev);
+  };
 
   // Score the visible candidates with that model.
   useEffect(() => {
@@ -370,7 +391,13 @@ const CandidateSearchPage = () => {
       ) : candidates.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[...candidates].sort((a, b) => (sortBy === 'fit_desc' ? (fitMap[b.id] ?? -1) - (fitMap[a.id] ?? -1) : 0)).map((candidate) => (
-            <CandidateCard key={candidate.id} candidate={candidate} fit={fitMap[candidate.id] ?? null} />
+            <CandidateCard
+              key={candidate.id}
+              candidate={candidate}
+              fit={fitMap[candidate.id] ?? null}
+              verdict={selectedProjectId ? verdicts[candidate.id] ?? null : undefined}
+              onVerdict={selectedProjectId ? (v) => giveVerdict(candidate.id, v) : undefined}
+            />
           ))}
         </div>
       ) : Object.values(debouncedFilters).some(v => typeof v === 'string' && v.length > 0) ? (
