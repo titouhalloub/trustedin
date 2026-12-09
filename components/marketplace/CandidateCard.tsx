@@ -2,7 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ShieldCheck, Star } from 'lucide-react';
+import { ShieldCheck, Star, ThumbsDown, ThumbsUp } from 'lucide-react';
 import Link from 'next/link';
 
 interface Candidate {
@@ -26,7 +26,15 @@ const getInitials = (name?: string | null) => {
     .slice(0, 2);
 };
 
-export const CandidateCard = ({ candidate, fit }: { candidate: Candidate; fit?: number | null }) => {
+interface CandidateCardProps {
+  candidate: Candidate;
+  fit?: number | null;
+  // Passed only when a role is selected; lets the recruiter label the candidate for that role.
+  verdict?: 'fit' | 'no_fit' | null;
+  onVerdict?: (v: 'fit' | 'no_fit' | null) => void;
+}
+
+export const CandidateCard = ({ candidate, fit, verdict, onVerdict }: CandidateCardProps) => {
   return (
     <Card className="flex flex-col">
       <CardHeader className="flex-row items-center gap-4">
@@ -57,7 +65,29 @@ export const CandidateCard = ({ candidate, fit }: { candidate: Candidate; fit?: 
           </Badge>
         </div>
       </CardContent>
-      <CardFooter>
+      <CardFooter className="flex-col gap-2">
+        {onVerdict && (
+          <div className="flex w-full gap-2">
+            <Button
+              size="sm"
+              variant={verdict === 'fit' ? 'default' : 'outline'}
+              className="flex-1"
+              aria-pressed={verdict === 'fit'}
+              onClick={() => onVerdict(verdict === 'fit' ? null : 'fit')}
+            >
+              <ThumbsUp className="mr-1 h-4 w-4" /> Good fit
+            </Button>
+            <Button
+              size="sm"
+              variant={verdict === 'no_fit' ? 'destructive' : 'outline'}
+              className="flex-1"
+              aria-pressed={verdict === 'no_fit'}
+              onClick={() => onVerdict(verdict === 'no_fit' ? null : 'no_fit')}
+            >
+              <ThumbsDown className="mr-1 h-4 w-4" /> Not a fit
+            </Button>
+          </div>
+        )}
         <Button asChild className="w-full">
           <Link href={`/${candidate.id}`}>View Profile</Link>
         </Button>

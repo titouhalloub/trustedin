@@ -32,6 +32,8 @@ export default function RecruiterScoringPage() {
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<Model | null>(null);
+  const [backtest, setBacktest] = useState<any>(null);
+  const [suggestion, setSuggestion] = useState<any>(null);
 
   const base = useMemo(() => (baseId === 'general' ? general : templates.find((t) => t.id === baseId)?.config) || null, [baseId, general, templates]);
   const blockKeys = useMemo(() => [...Object.keys(base?.blocks || {}), 'role_fit'], [base]);
@@ -90,6 +92,39 @@ export default function RecruiterScoringPage() {
     else if (projectId) loadModels(projectId);
   };
 
+  const runBacktest = async (id: string) => {
+    setBusy(true);
+    const { data, error } = await supabase.rpc('recruiter_backtest', { p_model_id: id, p_compare_id: null });
+    setBusy(false);
+    if (error) { toast({ title: 'Backtest failed', description: error.message, variant: 'destructive' }); return; }
+    setBacktest(data);
+  };
+
+  const suggest = async (id: string) => {
+    setBusy(true);
+    const { data, error } = await supabase.rpc('recruiter_suggest_weights', { p_model_id: id });
+    setBusy(false);
+    if (error) { toast({ title: 'Could not suggest changes', description: error.message, variant: 'destructive' }); return; }
+    setSuggestion(data);
+  };
+
+  const saveSuggestion = async () => {
+    if (!projectId || !suggestion?.config) return;
+    const project = projects.find((p) => p.id === projectId);
+    setBusy(true);
+    const { error } = await supabase.rpc('recruiter_save_model', {
+      p_project_id: projectId, p_role_title: project?.name || 'Role', p_config: suggestion.config,
+      p_notes: `Weights suggested from ${suggestion.fit} fit / ${suggestion.no_fit} not-a-fit labels`, p_activate: false, p_source: 'manual',
+    });
+    setBusy(false);
+    if (error) { toast({ title: 'Could not save', description: error.message, variant: 'destructive' }); return; }
+    toast({ title: 'Saved as a draft', description: 'Backtest it, then activate it if you like the ranking.' });
+    setSuggestion(null);
+    loadModels(projectId);
+  };
+
+  const activeModel = models.find((m) => m.status === 'active') || null;
+
   const askAssistant = async () => {
     if (!projectId) return;
     setBusy(true);
@@ -115,7 +150,7 @@ export default function RecruiterScoringPage() {
           <CardContent className="flex flex-wrap gap-2">
             {projects.length === 0 && <p className="text-sm text-muted-foreground">Create a project first in Projects.</p>}
             {projects.map((p) => (
-              <Button key={p.id} size="sm" variant={p.id === projectId ? 'default' : 'outline'} onClick={() => { setProjectId(p.id); setView(null); }}>{p.name}</Button>
+              <Button key={p.id} size="sm" variant={p.id === projectId ? 'default' : 'outline'} onClick={() => { setProjectId(p.id); setView(null); setBacktest(null); setSuggestion(null); }}>{p.name}</Button>
             ))}
           </CardContent>
         </Card>
@@ -181,6 +216,7 @@ export default function RecruiterScoringPage() {
                     <Badge variant={m.status === 'active' ? 'default' : 'secondary'}>{m.status}</Badge>
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">{m.notes}</span>
                     <Button size="sm" variant="ghost" onClick={() => setView(view?.id === m.id ? null : m)}>Details</Button>
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => runBacktest(m.id)}>Backtest</Button>
                     {m.status !== 'active' && <Button size="sm" disabled={busy} onClick={() => activate(m.id)}>Activate</Button>}
                   </div>
                 ))}
@@ -189,6 +225,71 @@ export default function RecruiterScoringPage() {
                     {Object.entries<any>(view.config.blocks || {}).map(([k, b]) => (
                       <div key={k} className="flex justify-between border-b py-1"><span>{b.label || k}</span><span className="text-muted-foreground">{b.max} points</span></div>
                     ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {backtest && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Backtest: v{backtest.model_version}{backtest.compare_version ? ` vs active v${backtest.compare_version}` : ''}</CardTitle>
+                  <CardDescription>
+                    Ranks your labelled candidates plus the top profiles by Trust Score. Nothing here changes any model.
+                    {backtest.summary?.fit_avg_rank_a != null && backtest.summary?.no_fit_avg_rank_a != null &&
+                      ` On your labels, good fits sit at average rank ${backtest.summary.fit_avg_rank_a} and not-a-fits at ${backtest.summary.no_fit_avg_rank_a} (lower is better).`}
+                    {backtest.compare_version && ` ${backtest.summary?.top10_overlap ?? 0} of the top 10 are the same; ${backtest.summary?.moved_5_plus ?? 0} candidates move 5 places or more.`}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b text-left text-muted-foreground">
+                      <th className="py-1 pr-2">Candidate</th><th className="pr-2">Your label</th><th className="pr-2">v{backtest.model_version}</th>
+                      {backtest.compare_version && <th className="pr-2">v{backtest.compare_version}</th>}
+                    </tr></thead>
+                    <tbody>
+                      {(backtest.rows || []).map((r: any) => (
+                        <tr key={r.id} className="border-b">
+                          <td className="py-1 pr-2">{r.full_name || 'Unnamed'}</td>
+                          <td className="pr-2">{r.verdict === 'fit' ? 'Good fit' : r.verdict === 'no_fit' ? 'Not a fit' : '-'}</td>
+                          <td className="pr-2">#{r.rank_a} ({r.score_a})</td>
+                          {backtest.compare_version && <td className="pr-2">#{r.rank_b} ({r.score_b})</td>}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+            )}
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Learn from your labels</CardTitle>
+                <CardDescription>
+                  Mark candidates as Good fit or Not a fit in Candidate Search. With at least 3 of each, we can suggest small weight changes (up to 20% per signal)
+                  based on what your good fits have in common. It only shows a pattern in your labels, not a cause, and it is saved as a draft you review and backtest.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button variant="outline" disabled={busy || !activeModel} onClick={() => activeModel && suggest(activeModel.id)}>
+                  {activeModel ? `Suggest changes to active v${activeModel.version}` : 'Activate a model first'}
+                </Button>
+                {suggestion && !suggestion.ready && (
+                  <p className="text-sm text-muted-foreground">
+                    Not enough labels yet: {suggestion.fit} good fit and {suggestion.no_fit} not a fit. Need at least {suggestion.needed} of each.
+                  </p>
+                )}
+                {suggestion?.ready && (
+                  <div className="space-y-2 text-sm">
+                    <p>Based on {suggestion.fit} good fits and {suggestion.no_fit} not-a-fits.</p>
+                    {(suggestion.changes || []).length === 0 && <p className="text-muted-foreground">Your labels do not clearly favour any change, so the weights stay as they are.</p>}
+                    {(suggestion.changes || []).map((c: any) => (
+                      <div key={`${c.block}-${c.signal}`} className="flex justify-between border-b py-1">
+                        <span>{c.signal.replace(/_/g, ' ')}</span>
+                        <span className="text-muted-foreground">{c.from} to {c.to} (good fits {Math.round(c.fit_avg * 100)}%, not-a-fits {Math.round(c.no_fit_avg * 100)}%)</span>
+                      </div>
+                    ))}
+                    {(suggestion.changes || []).length > 0 && <Button disabled={busy} onClick={saveSuggestion}>Save as a draft version</Button>}
                   </div>
                 )}
               </CardContent>
