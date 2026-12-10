@@ -9,7 +9,7 @@ export interface ToolDef { name: string; description: string; input_schema: Reco
 export interface ToolCall { id: string; name: string; input: any }
 export interface ToolResult { id: string; content: string; isError?: boolean }
 export interface Provider { kind: 'openrouter' | 'openai' | 'anthropic' | 'custom'; apiKey: string; baseUrl: string; model: string }
-export interface Step { ok: boolean; status?: number; text: string; toolCalls: ToolCall[] }
+export interface Step { ok: boolean; status?: number; error?: string; text: string; toolCalls: ToolCall[] }
 
 const DEFAULT_MODEL: Record<Provider['kind'], string> = {
   anthropic: 'claude-sonnet-5-5',
@@ -72,9 +72,16 @@ export class Conversation {
     }
 
     const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
-    if (!res.ok) return { ok: false, status: res.status, text: '', toolCalls: [] };
+    if (!res.ok) {
+      // The provider's own message (e.g. "No auth credentials found", "model not found") is safe to show: it never contains the key.
+      const raw = await res.text().catch(() => '');
+      let error = raw.slice(0, 160);
+      try { const j = JSON.parse(raw); error = String(j?.error?.message || j?.message || error).slice(0, 160); } catch { /* not JSON */ }
+      console.error(`[llm] ${p.kind} model=${p.model} status=${res.status} error=${error}`);
+      return { ok: false, status: res.status, error, text: '', toolCalls: [] };
+    }
     const json = await res.json().catch(() => null);
-    if (!json) return { ok: false, status: 502, text: '', toolCalls: [] };
+    if (!json) return { ok: false, status: 502, error: 'Unreadable response from the provider.', text: '', toolCalls: [] };
 
     let text = '';
     let calls: ToolCall[] = [];
@@ -85,7 +92,7 @@ export class Conversation {
       calls = blocks.filter((b) => b.type === 'tool_use').map((b) => ({ id: b.id, name: b.name, input: b.input || {} }));
     } else {
       const msg = json.choices?.[0]?.message;
-      if (!msg) return { ok: false, status: 502, text: '', toolCalls: [] };
+      if (!msg) return { ok: false, status: 502, error: String(json.error?.message || 'The provider returned no message.').slice(0, 160), text: '', toolCalls: [] };
       this.messages.push(msg);
       text = typeof msg.content === 'string' ? msg.content : '';
       calls = (msg.tool_calls || []).map((c: any) => {

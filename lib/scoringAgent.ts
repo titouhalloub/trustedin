@@ -68,7 +68,7 @@ export async function runScoringAgent(): Promise<{ ok: boolean; message: string;
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const step = await convo.step();
-    if (!step.ok) return { ok: false, message: `Model call failed (${step.status}).`, proposals, reportId };
+    if (!step.ok) return { ok: false, message: `Model call failed (${step.status}): ${step.error || 'no details'}`, proposals, reportId };
     if (step.toolCalls.length === 0) break;
     const results = [];
     for (const c of step.toolCalls) results.push({ id: c.id, content: await callTool(c.name, c.input || {}) });

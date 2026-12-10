@@ -35,7 +35,7 @@ export async function draftModelWithAssistant(
   const convo = new Conversation(provider, SYSTEM, TOOLS, `Job description:\n${description.slice(0, 6000)}`);
   for (let turn = 0; turn < 3; turn++) {
     const step = await convo.step();
-    if (!step.ok) return { ok: false, message: `The assistant is unavailable (${step.status}).` };
+    if (!step.ok) return { ok: false, message: `The assistant is unavailable (${step.status}): ${step.error || 'no details'}` };
     const use = step.toolCalls[0];
     if (!use) break;
     const input = use.input || {};
