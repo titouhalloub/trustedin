@@ -4,6 +4,7 @@
 //   OPENROUTER_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY
 //   LLM_BASE_URL + LLM_API_KEY   any OpenAI-compatible endpoint ("custom")
 //   LLM_MODEL         optional model id (falls back to SCORING_AGENT_MODEL, then a per-provider default)
+//   LLM_MAX_TOKENS    optional cap on tokens per reply (default 4096; lower it if your credit balance is small)
 
 export interface ToolDef { name: string; description: string; input_schema: Record<string, unknown> }
 export interface ToolCall { id: string; name: string; input: any }
@@ -36,6 +37,12 @@ export function resolveProvider(): Provider | null {
   return pick('openrouter') || pick('openai') || pick('anthropic') || pick('custom');
 }
 
+// Reply-size cap. Providers such as OpenRouter reject a request whose maximum cost exceeds the account's remaining credit.
+const maxTokens = (): number => {
+  const n = Number(process.env.LLM_MAX_TOKENS);
+  return Number.isFinite(n) && n > 0 ? Math.min(8192, Math.max(256, Math.round(n))) : 4096;
+};
+
 export const providerHint = 'No AI provider is configured. Set OPENROUTER_API_KEY (or OPENAI_API_KEY, ANTHROPIC_API_KEY, or LLM_BASE_URL with LLM_API_KEY) on the server.';
 
 export class Conversation {
@@ -56,7 +63,7 @@ export class Conversation {
     if (anthropic) {
       headers['x-api-key'] = p.apiKey;
       headers['anthropic-version'] = '2023-06-01';
-      body = { model: p.model, max_tokens: 4096, system: this.system, tools: this.tools, messages: this.messages };
+      body = { model: p.model, max_tokens: maxTokens(), system: this.system, tools: this.tools, messages: this.messages };
     } else {
       headers.authorization = `Bearer ${p.apiKey}`;
       if (p.kind === 'openrouter') {
@@ -65,7 +72,7 @@ export class Conversation {
       }
       body = {
         model: p.model,
-        max_tokens: 4096,
+        max_tokens: maxTokens(),
         messages: [{ role: 'system', content: this.system }, ...this.messages],
         tools: this.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } })),
       };
