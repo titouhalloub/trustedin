@@ -18,7 +18,7 @@ export interface Step { ok: boolean; status?: number; error?: string; text: stri
 const DEFAULT_MODEL: Record<Provider['kind'], string> = {
   anthropic: 'claude-sonnet-5-5',
   // Free models with native tool calling, then OpenRouter's free router (it picks a free model that supports tools).
-  openrouter: 'google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,openrouter/free',
+  openrouter: 'google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-super-vl:free,openrouter/free',
   openai: 'gpt-4o',
   custom: 'gpt-4o',
 };
@@ -53,6 +53,9 @@ export class Conversation {
   private messages: any[] = [];
   private pending: ToolCall[] = [];
 
+  // Total time this conversation may spend waiting on models (Vercel stops the function at 60 s).
+  private deadline = Date.now() + (Number(process.env.LLM_BUDGET_MS) || 50000);
+
   constructor(private provider: Provider, private system: string, private tools: ToolDef[], firstUserMessage: string) {
     this.messages.push({ role: 'user', content: firstUserMessage });
   }
@@ -62,8 +65,18 @@ export class Conversation {
   async step(): Promise<Step> {
     let last: Step = { ok: false, status: 500, error: 'No model configured.', text: '', toolCalls: [] };
     const attempts: Attempt[] = [];
-    for (const model of this.provider.models) {
-      last = await this.run(model);
+    const models = this.provider.models;
+    for (let i = 0; i < models.length; i++) {
+      const model = models[i];
+      const remaining = this.deadline - Date.now();
+      if (remaining < 3000) {
+        last = { ok: false, status: 408, error: 'Out of time.', text: '', toolCalls: [] };
+        attempts.push({ model, status: 408, error: 'Skipped: out of time' });
+        break;
+      }
+      // Each model gets a slice so a slow one cannot eat the whole budget; the last one gets what is left.
+      const slice = i === models.length - 1 ? remaining : Math.min(remaining, Number(process.env.LLM_MODEL_TIMEOUT_MS) || 20000);
+      last = await this.run(model, slice);
       if (!last.ok) attempts.push({ model, status: last.status, error: last.error });
       last.model = model;
       last.attempts = attempts;
@@ -72,7 +85,7 @@ export class Conversation {
     return last;
   }
 
-  private async run(model: string): Promise<Step> {
+  private async run(model: string, timeoutMs: number): Promise<Step> {
     const p = this.provider;
     const anthropic = p.kind === 'anthropic';
     const url = anthropic ? `${p.baseUrl}/v1/messages` : `${p.baseUrl}/chat/completions`;
@@ -96,7 +109,16 @@ export class Conversation {
       };
     }
 
-    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+    const signal = AbortSignal.timeout(timeoutMs);
+    let res: Response;
+    try {
+      res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal });
+    } catch (e: any) {
+      const timedOut = e?.name === 'TimeoutError' || e?.name === 'AbortError';
+      const error = timedOut ? `No answer after ${Math.round(timeoutMs / 1000)}s` : `Network error: ${String(e?.message || e).slice(0, 100)}`;
+      console.error(`[llm] ${p.kind} model=${model} status=${timedOut ? 408 : 502} error=${error}`);
+      return { ok: false, status: timedOut ? 408 : 502, error, text: '', toolCalls: [] };
+    }
     if (!res.ok) {
       // The provider's own message (e.g. "No auth credentials found", "model not found") is safe to show: it never contains the key.
       const raw = await res.text().catch(() => '');
@@ -105,7 +127,7 @@ export class Conversation {
       console.error(`[llm] ${p.kind} model=${model} status=${res.status} error=${error}`);
       return { ok: false, status: res.status, error, text: '', toolCalls: [] };
     }
-    const json = await res.json().catch(() => null);
+    const json = await res.json().catch(() => null); // body read is covered by the same timeout signal
     if (!json) return { ok: false, status: 502, error: 'Unreadable response from the provider.', text: '', toolCalls: [] };
 
     let text = '';

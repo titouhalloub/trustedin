@@ -35,7 +35,8 @@ export function explainFailure(status: number | undefined, error: string | undef
   const models = tried.length ? ` Tried: ${tried.map((t) => `${t.model} (${t.status ?? '?'})`).join(', ')}.` : '';
   if (code === 401 || code === 403) return { reason: 'The AI provider rejected the API key.', hint: 'Check OPENROUTER_API_KEY (or your provider key) in Vercel and redeploy.' };
   if (code === 402) return { reason: 'The AI provider account is out of credit for the models tried.' + models, hint: 'Free models are tried first; if they are all busy, add credit or try again in a minute.' };
-  if (code === 429) return { reason: 'The free AI models are rate limited right now.' + models, hint: 'Wait a minute and try again, or add credit to your OpenRouter account.' };
+  if (code === 429) return { reason: 'The free AI models are rate limited right now (their provider is refusing requests).' + models, hint: 'Wait a minute and try again, or add a few dollars of credit to OpenRouter, which lifts the free-model limits.' };
+  if (code === 408) return { reason: 'The AI models were too slow to answer in time.' + models, hint: 'Try again in a minute; free models are slow at busy times.' };
   if (code === 404) return { reason: 'None of the configured AI models is available.' + models, hint: 'Set LLM_MODEL in Vercel to a model that exists on your provider.' };
   if (code >= 500 || code === 408) return { reason: 'The AI provider is temporarily failing.' + models, hint: 'Try again in a minute.' };
   return { reason: `The AI provider returned an error (${code || 'no status'}): ${error || 'no details'}.` + models, hint: 'Try again; if it keeps failing, the provider logs in Vercel show the same error.' };
