@@ -29,12 +29,13 @@ const getInitials = (name?: string | null) => {
 interface CandidateCardProps {
   candidate: Candidate;
   fit?: number | null;
+  semantic?: number | null;
   // Passed only when a role is selected; lets the recruiter label the candidate for that role.
   verdict?: 'fit' | 'no_fit' | null;
   onVerdict?: (v: 'fit' | 'no_fit' | null) => void;
 }
 
-export const CandidateCard = ({ candidate, fit, verdict, onVerdict }: CandidateCardProps) => {
+export const CandidateCard = ({ candidate, fit, semantic, verdict, onVerdict }: CandidateCardProps) => {
   return (
     <Card className="flex flex-col">
       <CardHeader className="flex-row items-center gap-4">
@@ -56,6 +57,9 @@ export const CandidateCard = ({ candidate, fit, verdict, onVerdict }: CandidateC
         <div className="flex flex-wrap gap-2 mt-4">
           {fit != null && (
             <Badge className="flex items-center gap-1">Role fit: {fit}</Badge>
+          )}
+          {semantic != null && (
+            <Badge className="flex items-center gap-1">Meaning match: {semantic}%</Badge>
           )}
           <Badge variant="secondary" className="flex items-center gap-1">
             <ShieldCheck className="h-4 w-4 text-green-500" /> Trust Score: {candidate.trust_score}
