@@ -175,6 +175,11 @@ export default function RecruiterScoringPage() {
               <CardContent className="space-y-3">
                 <Textarea rows={6} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Senior backend engineer, 5+ years, Go and PostgreSQL, remote in Europe..." />
                 <Button disabled={busy || description.trim().length < 30} onClick={askAssistant}>Draft a model with the assistant</Button>
+                <p className="text-xs text-muted-foreground">
+                  {description.trim().length < 30
+                    ? `${description.trim().length}/30 characters. Add a sentence or two (skills, experience, domain) so the assistant has enough to work with.`
+                    : 'Ready.'}
+                </p>
               </CardContent>
             </Card>
 
