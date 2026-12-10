@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
+import { embedQuery, ensureEmbeddings } from '@/lib/semantic';
 import { EMPTY_REQUIREMENTS, Priority, RoleRequirements, buildModel, splitList } from '@/lib/recruiterModel';
 
 interface Project { id: number; name: string }
@@ -74,7 +75,13 @@ export default function RecruiterScoringPage() {
     if (!projectId || !base) return;
     const project = projects.find((p) => p.id === projectId);
     setBusy(true);
-    const config = buildModel(base, currentReq(), priorities);
+    const requirements = currentReq();
+    if (requirements.roleDescription.trim().length >= 20 && !(await embedQuery(supabase, requirements.roleDescription.trim()))) {
+      setBusy(false);
+      toast({ title: 'Could not embed the description', description: 'Semantic matching is unavailable right now. Try again, or clear that field.', variant: 'destructive' });
+      return;
+    }
+    const config = buildModel(base, requirements, priorities);
     const { error } = await supabase.rpc('recruiter_save_model', {
       p_project_id: projectId, p_role_title: project?.name || 'Role', p_config: config, p_notes: 'Built in the model builder', p_activate: activate, p_source: 'manual',
     });
@@ -93,7 +100,13 @@ export default function RecruiterScoringPage() {
   };
 
   const runBacktest = async (id: string) => {
+    if (!projectId) return;
     setBusy(true);
+    const sample = [
+      ...(((await supabase.from('recruiter_candidate_feedback').select('candidate_id').eq('project_id', projectId)).data as any[]) || []).map((r) => r.candidate_id),
+      ...(((await supabase.from('profiles').select('id').order('trust_score', { ascending: false }).limit(30)).data as any[]) || []).map((r) => r.id),
+    ];
+    await ensureEmbeddings(supabase, Array.from(new Set<string>(sample)));
     const { data, error } = await supabase.rpc('recruiter_backtest', { p_model_id: id, p_compare_id: null });
     setBusy(false);
     if (error) { toast({ title: 'Backtest failed', description: error.message, variant: 'destructive' }); return; }
@@ -183,6 +196,12 @@ export default function RecruiterScoringPage() {
                   <div className="space-y-1"><Label>Locations</Label><Input value={lists.locations} onChange={(e) => setLists({ ...lists, locations: e.target.value })} placeholder="Berlin, Remote" /></div>
                   <div className="space-y-1"><Label>Industries</Label><Input value={lists.industries} onChange={(e) => setLists({ ...lists, industries: e.target.value })} placeholder="Fintech" /></div>
                   <div className="space-y-1 sm:col-span-2"><Label>Keywords in headline, bio or job titles</Label><Input value={lists.keywords} onChange={(e) => setLists({ ...lists, keywords: e.target.value })} placeholder="backend, platform" /></div>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <Label>Describe the ideal candidate (matched by meaning)</Label>
+                  <Textarea rows={3} value={req.roleDescription} onChange={(e) => setReq({ ...req, roleDescription: e.target.value })}
+                    placeholder="Backend engineer who has built payment APIs and cares about reliability" />
+                  <p className="text-xs text-muted-foreground">Compared with each profile's headline, bio, skills and job titles. English only for now. Leave empty to skip.</p>
                 </div>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={req.openToWork} onChange={(e) => setReq({ ...req, openToWork: e.target.checked })} /> Reward candidates who are open to work</label>
                 <div className="space-y-2">

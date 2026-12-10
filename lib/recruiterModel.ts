@@ -13,10 +13,12 @@ export interface RoleRequirements {
   industries: string[];
   keywords: string[];
   openToWork: boolean;
+  // Free-text ideal-candidate description, matched by meaning (embeddings) rather than by words.
+  roleDescription: string;
 }
 
 export const EMPTY_REQUIREMENTS: RoleRequirements = {
-  skills: [], preferredSkills: [], minYears: '', maxYears: '', locations: [], industries: [], keywords: [], openToWork: false,
+  skills: [], preferredSkills: [], minYears: '', maxYears: '', locations: [], industries: [], keywords: [], openToWork: false, roleDescription: '',
 };
 
 export const splitList = (s: string): string[] =>
@@ -34,6 +36,9 @@ export function roleFitBlock(r: RoleRequirements) {
   if (r.locations.length) signals.push({ k: 'location_match', w: 60, c: 'binary', args: { locations: r.locations } });
   if (r.industries.length) signals.push({ k: 'industry_match', w: 40, c: 'binary', args: { industries: r.industries } });
   if (r.keywords.length) signals.push({ k: 'keyword_match', w: 100, cap: 100, args: { keywords: r.keywords } });
+  if (r.roleDescription.trim().length >= 20) {
+    signals.push({ k: 'semantic_match', w: 150, cap: 150, args: { query: r.roleDescription.trim().slice(0, 1000) }, tip: 'Profile text closer to the role description' });
+  }
   if (r.openToWork) signals.push({ k: 'open_to_work_flag', w: 40, c: 'binary' });
   if (!signals.length) return null;
   const max = signals.reduce((n, s) => n + (s.cap ?? s.w), 0);

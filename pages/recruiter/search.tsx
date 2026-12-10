@@ -12,6 +12,7 @@ import { Save, SlidersHorizontal, X } from 'lucide-react';
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { useDebounce } from 'use-debounce';
 import { useToast } from '@/components/ui/use-toast';
+import { embedQuery, ensureEmbeddings, semanticPercent } from '@/lib/semantic';
 
 interface Project {
   id: number;
@@ -91,6 +92,10 @@ const CandidateSearchPage = () => {
   const [loading, setLoading] = useState(false);
   const [activeModelId, setActiveModelId] = useState<string | null>(null);
   const [fitMap, setFitMap] = useState<Record<string, number>>({});
+  const [semanticText, setSemanticText] = useState('');
+  const [semanticHash, setSemanticHash] = useState<string | null>(null);
+  const [semanticMap, setSemanticMap] = useState<Record<string, number>>({});
+  const [semanticBusy, setSemanticBusy] = useState(false);
   const [verdicts, setVerdicts] = useState<Record<string, 'fit' | 'no_fit'>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCandidates, setTotalCandidates] = useState(0);
@@ -153,6 +158,33 @@ const CandidateSearchPage = () => {
     const { error } = await supabase.rpc('recruiter_set_feedback', { p_project_id: selectedProjectId, p_candidate: candidateId, p_verdict: verdict });
     if (error) setVerdicts(prev);
   };
+
+  const runSemantic = async () => {
+    const text = semanticText.trim();
+    if (text.length < 3) { setSemanticHash(null); setSemanticMap({}); return; }
+    setSemanticBusy(true);
+    const hash = await embedQuery(supabase, text);
+    setSemanticBusy(false);
+    if (!hash) { toast({ title: 'Meaning search is unavailable right now', variant: 'destructive' }); return; }
+    setSemanticHash(hash);
+    setSortBy('semantic_desc');
+  };
+
+  // Score the visible candidates by meaning against the description.
+  useEffect(() => {
+    if (!semanticHash || candidates.length === 0) { setSemanticMap({}); return; }
+    let cancelled = false;
+    (async () => {
+      const ids = candidates.map((c) => c.id).slice(0, 50);
+      await ensureEmbeddings(supabase, ids);
+      const { data } = await supabase.rpc('recruiter_semantic_scores', { p_hash: semanticHash, p_candidates: ids });
+      if (cancelled) return;
+      const m: Record<string, number> = {};
+      (data as any[] | null)?.forEach((r) => { m[r.candidate_id] = semanticPercent(Number(r.similarity)); });
+      setSemanticMap(m);
+    })();
+    return () => { cancelled = true; };
+  }, [semanticHash, candidates, supabase]);
 
   // Score the visible candidates with that model.
   useEffect(() => {
@@ -330,6 +362,16 @@ const CandidateSearchPage = () => {
           </div>
         </div>
 
+        <div className="mb-4 space-y-2 rounded-md border bg-background p-3">
+          <Label htmlFor="semantic-q">Describe the ideal candidate (matched by meaning)</Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input id="semantic-q" value={semanticText} onChange={(e) => setSemanticText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') runSemantic(); }}
+              placeholder="e.g. built payment APIs for a fintech, backend, reliability-minded" />
+            <Button onClick={runSemantic} disabled={semanticBusy}>{semanticBusy ? 'Matching...' : 'Match by meaning'}</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Ranks the candidates on this page by how close their headline, bio, skills and job titles are in meaning. English only for now.</p>
+        </div>
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="advanced-filters">
             <AccordionTrigger>
@@ -377,6 +419,7 @@ const CandidateSearchPage = () => {
                       <SelectItem value="score_desc">Score: High to Low</SelectItem>
                       <SelectItem value="score_asc">Score: Low to High</SelectItem>
                       {activeModelId && <SelectItem value="fit_desc">Role fit: High to Low</SelectItem>}
+                      {semanticHash && <SelectItem value="semantic_desc">Meaning match: High to Low</SelectItem>}
                     </SelectContent>
                   </Select>
                 </div>
@@ -390,11 +433,14 @@ const CandidateSearchPage = () => {
         <p>Loading...</p>
       ) : candidates.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...candidates].sort((a, b) => (sortBy === 'fit_desc' ? (fitMap[b.id] ?? -1) - (fitMap[a.id] ?? -1) : 0)).map((candidate) => (
+          {[...candidates].sort((a, b) =>
+            sortBy === 'fit_desc' ? (fitMap[b.id] ?? -1) - (fitMap[a.id] ?? -1)
+            : sortBy === 'semantic_desc' ? (semanticMap[b.id] ?? -1) - (semanticMap[a.id] ?? -1) : 0).map((candidate) => (
             <CandidateCard
               key={candidate.id}
               candidate={candidate}
               fit={fitMap[candidate.id] ?? null}
+              semantic={semanticMap[candidate.id] ?? null}
               verdict={selectedProjectId ? verdicts[candidate.id] ?? null : undefined}
               onVerdict={selectedProjectId ? (v) => giveVerdict(candidate.id, v) : undefined}
             />
