@@ -3,18 +3,21 @@
 //   LLM_PROVIDER      optional: openrouter | openai | anthropic | custom (default: first key found, in that order)
 //   OPENROUTER_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY
 //   LLM_BASE_URL + LLM_API_KEY   any OpenAI-compatible endpoint ("custom")
-//   LLM_MODEL         optional model id (falls back to SCORING_AGENT_MODEL, then a per-provider default)
+//   LLM_MODEL         optional model id, or several separated by commas (tried in order when one is unavailable,
+//                     out of credit or rate limited). Falls back to SCORING_AGENT_MODEL, then a per-provider default.
+//                     OpenRouter default: free models, so it works without credit.
 //   LLM_MAX_TOKENS    optional cap on tokens per reply (default 4096; lower it if your credit balance is small)
 
 export interface ToolDef { name: string; description: string; input_schema: Record<string, unknown> }
 export interface ToolCall { id: string; name: string; input: any }
 export interface ToolResult { id: string; content: string; isError?: boolean }
-export interface Provider { kind: 'openrouter' | 'openai' | 'anthropic' | 'custom'; apiKey: string; baseUrl: string; model: string }
+export interface Provider { kind: 'openrouter' | 'openai' | 'anthropic' | 'custom'; apiKey: string; baseUrl: string; models: string[] }
 export interface Step { ok: boolean; status?: number; error?: string; text: string; toolCalls: ToolCall[] }
 
 const DEFAULT_MODEL: Record<Provider['kind'], string> = {
   anthropic: 'claude-sonnet-5-5',
-  openrouter: 'anthropic/claude-sonnet-4.6',
+  // Free models with native tool calling, then OpenRouter's free router (it picks a free model that supports tools).
+  openrouter: 'google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,openrouter/free',
   openai: 'gpt-4o',
   custom: 'gpt-4o',
 };
@@ -31,7 +34,7 @@ export function resolveProvider(): Provider | null {
       : kind === 'anthropic' ? 'https://api.anthropic.com'
       : (env.LLM_BASE_URL || '').replace(/\/+$/, '');
     if (!baseUrl.startsWith('https://')) return null;
-    return { kind, apiKey, baseUrl, model: env.LLM_MODEL || env.SCORING_AGENT_MODEL || DEFAULT_MODEL[kind] };
+    return { kind, apiKey, baseUrl, models: (env.LLM_MODEL || env.SCORING_AGENT_MODEL || DEFAULT_MODEL[kind]).split(',').map((m) => m.trim()).filter(Boolean) };
   };
   if (wanted === 'openrouter' || wanted === 'openai' || wanted === 'anthropic' || wanted === 'custom') return pick(wanted);
   return pick('openrouter') || pick('openai') || pick('anthropic') || pick('custom');
@@ -54,7 +57,17 @@ export class Conversation {
   }
 
   // One model call over the history so far. The assistant reply is added to the history.
+  // If a model is unavailable, out of credit, rate limited or erroring, the next configured model is tried.
   async step(): Promise<Step> {
+    let last: Step = { ok: false, status: 500, error: 'No model configured.', text: '', toolCalls: [] };
+    for (const model of this.provider.models) {
+      last = await this.run(model);
+      if (last.ok || ![402, 404, 408, 429, 500, 502, 503, 504].includes(last.status ?? 0)) return last;
+    }
+    return last;
+  }
+
+  private async run(model: string): Promise<Step> {
     const p = this.provider;
     const anthropic = p.kind === 'anthropic';
     const url = anthropic ? `${p.baseUrl}/v1/messages` : `${p.baseUrl}/chat/completions`;
@@ -63,7 +76,7 @@ export class Conversation {
     if (anthropic) {
       headers['x-api-key'] = p.apiKey;
       headers['anthropic-version'] = '2023-06-01';
-      body = { model: p.model, max_tokens: maxTokens(), system: this.system, tools: this.tools, messages: this.messages };
+      body = { model, max_tokens: maxTokens(), system: this.system, tools: this.tools, messages: this.messages };
     } else {
       headers.authorization = `Bearer ${p.apiKey}`;
       if (p.kind === 'openrouter') {
@@ -71,7 +84,7 @@ export class Conversation {
         if (process.env.NEXT_PUBLIC_SITE_URL) headers['HTTP-Referer'] = process.env.NEXT_PUBLIC_SITE_URL;
       }
       body = {
-        model: p.model,
+        model,
         max_tokens: maxTokens(),
         messages: [{ role: 'system', content: this.system }, ...this.messages],
         tools: this.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } })),
@@ -84,7 +97,7 @@ export class Conversation {
       const raw = await res.text().catch(() => '');
       let error = raw.slice(0, 160);
       try { const j = JSON.parse(raw); error = String(j?.error?.message || j?.message || error).slice(0, 160); } catch { /* not JSON */ }
-      console.error(`[llm] ${p.kind} model=${p.model} status=${res.status} error=${error}`);
+      console.error(`[llm] ${p.kind} model=${model} status=${res.status} error=${error}`);
       return { ok: false, status: res.status, error, text: '', toolCalls: [] };
     }
     const json = await res.json().catch(() => null);
