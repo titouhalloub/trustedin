@@ -1,11 +1,11 @@
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
+import { Conversation, providerHint, resolveProvider } from '@/lib/llm';
 
 // The scoring agent analyses aggregate statistics and PROPOSES configuration changes.
 // Safety is enforced in the database, not in this prompt: the agent only has these four tools,
 // proposals are validated against hard bounds (agent_create_proposal), it can never publish,
 // and it never sees user-written text, only numbers and aggregates.
 
-const MODEL = process.env.SCORING_AGENT_MODEL || 'claude-sonnet-5-5';
 const MAX_TURNS = 8;
 
 const SYSTEM = `You maintain the configuration of TrustedIn's Trust Score. You see only aggregate statistics.
@@ -26,13 +26,13 @@ const TOOLS = [
 ];
 
 export async function runScoringAgent(): Promise<{ ok: boolean; message: string; proposals: string[]; reportId?: string }> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return { ok: false, message: 'ANTHROPIC_API_KEY is not configured.', proposals: [] };
+  const provider = resolveProvider();
+  if (!provider) return { ok: false, message: providerHint, proposals: [] };
 
   const db = createSupabaseAdminClient();
   const proposals: string[] = [];
   let reportId: string | undefined;
-  const messages: any[] = [{ role: 'user', content: 'Run the weekly Trust Score calibration.' }];
+  const convo = new Conversation(provider, SYSTEM, TOOLS, 'Run the weekly Trust Score calibration.');
 
   const callTool = async (name: string, input: any): Promise<string> => {
     try {
@@ -67,21 +67,12 @@ export async function runScoringAgent(): Promise<{ ok: boolean; message: string;
   };
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 4096, system: SYSTEM, tools: TOOLS, messages }),
-    });
-    if (!res.ok) return { ok: false, message: `Model call failed (${res.status}).`, proposals, reportId };
-    const json = await res.json();
-    messages.push({ role: 'assistant', content: json.content });
-    const uses = (json.content || []).filter((b: any) => b.type === 'tool_use');
-    if (uses.length === 0) break;
+    const step = await convo.step();
+    if (!step.ok) return { ok: false, message: `Model call failed (${step.status}).`, proposals, reportId };
+    if (step.toolCalls.length === 0) break;
     const results = [];
-    for (const u of uses) {
-      results.push({ type: 'tool_result', tool_use_id: u.id, content: await callTool(u.name, u.input || {}) });
-    }
-    messages.push({ role: 'user', content: results });
+    for (const c of step.toolCalls) results.push({ id: c.id, content: await callTool(c.name, c.input || {}) });
+    convo.addToolResults(results);
     if (reportId) break;
   }
   return { ok: !!reportId, message: reportId ? 'Report saved.' : 'The agent finished without saving a report.', proposals, reportId };

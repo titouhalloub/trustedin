@@ -1,9 +1,9 @@
+import { Conversation, resolveProvider } from '@/lib/llm';
+
 // AI assistant that drafts a recruiter's scoring model from a job description.
 // It runs with the RECRUITER'S OWN session: the database checks that the project is theirs,
 // validates the model, and rate-limits drafts. The assistant can only save a DRAFT; the
 // recruiter reviews and activates it.
-
-const MODEL = process.env.SCORING_AGENT_MODEL || 'claude-sonnet-5-5';
 
 const SIGNALS = `Signals (k) you may use. Each: {"k","w" (points),"c" ("binary"|"linear"|"log", default linear),"cap" (max points),"args","tip"}.
 Role-specific (need args): skills_match {skills:[..]} fraction of listed skills the candidate has; preferred_skills_match {skills:[..]}; years_in_range {min,max} 1 if years of experience in range; location_match {locations:[..]}; industry_match {industries:[..]}; keyword_match {keywords:[..]} fraction found in headline, bio and job titles; open_to_work_flag.
@@ -29,20 +29,14 @@ export async function draftModelWithAssistant(
   projectId: number,
   description: string,
 ): Promise<{ ok: boolean; message: string; modelId?: string }> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return { ok: false, message: 'The assistant is not configured yet.' };
+  const provider = resolveProvider();
+  if (!provider) return { ok: false, message: 'The assistant is not configured yet.' };
 
-  const messages: any[] = [{ role: 'user', content: `Job description:\n${description.slice(0, 6000)}` }];
+  const convo = new Conversation(provider, SYSTEM, TOOLS, `Job description:\n${description.slice(0, 6000)}`);
   for (let turn = 0; turn < 3; turn++) {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 4096, system: SYSTEM, tools: TOOLS, messages }),
-    });
-    if (!res.ok) return { ok: false, message: `The assistant is unavailable (${res.status}).` };
-    const json = await res.json();
-    messages.push({ role: 'assistant', content: json.content });
-    const use = (json.content || []).find((b: any) => b.type === 'tool_use');
+    const step = await convo.step();
+    if (!step.ok) return { ok: false, message: `The assistant is unavailable (${step.status}).` };
+    const use = step.toolCalls[0];
     if (!use) break;
     const input = use.input || {};
     const { data, error } = await supabase.rpc('recruiter_save_model', {
@@ -55,7 +49,7 @@ export async function draftModelWithAssistant(
     });
     if (!error) return { ok: true, message: 'Draft saved. Review it, then activate it.', modelId: String(data) };
     if (/limit|not your project|recruiters only/i.test(error.message)) return { ok: false, message: error.message };
-    messages.push({ role: 'user', content: [{ type: 'tool_result', tool_use_id: use.id, is_error: true, content: error.message }] });
+    convo.addToolResults([{ id: use.id, content: error.message, isError: true }]);
   }
   return { ok: false, message: 'The assistant could not produce a valid model. Try adding more detail.' };
 }
