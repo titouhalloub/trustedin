@@ -12,7 +12,8 @@ export interface ToolDef { name: string; description: string; input_schema: Reco
 export interface ToolCall { id: string; name: string; input: any }
 export interface ToolResult { id: string; content: string; isError?: boolean }
 export interface Provider { kind: 'openrouter' | 'openai' | 'anthropic' | 'custom'; apiKey: string; baseUrl: string; models: string[] }
-export interface Step { ok: boolean; status?: number; error?: string; text: string; toolCalls: ToolCall[] }
+export interface Attempt { model: string; status?: number; error?: string }
+export interface Step { ok: boolean; status?: number; error?: string; text: string; toolCalls: ToolCall[]; model?: string; attempts?: Attempt[] }
 
 const DEFAULT_MODEL: Record<Provider['kind'], string> = {
   anthropic: 'claude-sonnet-5-5',
@@ -60,8 +61,12 @@ export class Conversation {
   // If a model is unavailable, out of credit, rate limited or erroring, the next configured model is tried.
   async step(): Promise<Step> {
     let last: Step = { ok: false, status: 500, error: 'No model configured.', text: '', toolCalls: [] };
+    const attempts: Attempt[] = [];
     for (const model of this.provider.models) {
       last = await this.run(model);
+      if (!last.ok) attempts.push({ model, status: last.status, error: last.error });
+      last.model = model;
+      last.attempts = attempts;
       if (last.ok || ![402, 404, 408, 429, 500, 502, 503, 504].includes(last.status ?? 0)) return last;
     }
     return last;

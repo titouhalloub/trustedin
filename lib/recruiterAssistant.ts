@@ -24,20 +24,58 @@ const TOOLS = [{
   },
 }];
 
+// Progress events streamed to the page so the recruiter can follow the work step by step.
+export type StepStatus = 'running' | 'done' | 'failed';
+export interface ProgressEvent { id: string; label: string; status: StepStatus; detail?: string }
+export interface AssistantResult { ok: boolean; message: string; hint?: string; modelId?: string }
+
+// Turns a provider failure into something a person can act on.
+export function explainFailure(status: number | undefined, error: string | undefined, tried: { model: string; status?: number }[] = []) {
+  const code = status ?? 0;
+  const models = tried.length ? ` Tried: ${tried.map((t) => `${t.model} (${t.status ?? '?'})`).join(', ')}.` : '';
+  if (code === 401 || code === 403) return { reason: 'The AI provider rejected the API key.', hint: 'Check OPENROUTER_API_KEY (or your provider key) in Vercel and redeploy.' };
+  if (code === 402) return { reason: 'The AI provider account is out of credit for the models tried.' + models, hint: 'Free models are tried first; if they are all busy, add credit or try again in a minute.' };
+  if (code === 429) return { reason: 'The free AI models are rate limited right now.' + models, hint: 'Wait a minute and try again, or add credit to your OpenRouter account.' };
+  if (code === 404) return { reason: 'None of the configured AI models is available.' + models, hint: 'Set LLM_MODEL in Vercel to a model that exists on your provider.' };
+  if (code >= 500 || code === 408) return { reason: 'The AI provider is temporarily failing.' + models, hint: 'Try again in a minute.' };
+  return { reason: `The AI provider returned an error (${code || 'no status'}): ${error || 'no details'}.` + models, hint: 'Try again; if it keeps failing, the provider logs in Vercel show the same error.' };
+}
+
 export async function draftModelWithAssistant(
   supabase: any,
   projectId: number,
   description: string,
-): Promise<{ ok: boolean; message: string; modelId?: string }> {
+  emit: (e: ProgressEvent) => void = () => {},
+): Promise<AssistantResult> {
+  emit({ id: 'read', label: 'Reading the job description', status: 'running' });
   const provider = resolveProvider();
-  if (!provider) return { ok: false, message: 'The assistant is not configured yet.' };
+  if (!provider) {
+    emit({ id: 'read', label: 'Reading the job description', status: 'failed', detail: 'No AI key is configured.' });
+    return { ok: false, message: 'The assistant is not configured: no AI API key is set on the server.', hint: 'Add OPENROUTER_API_KEY (or OPENAI_API_KEY / ANTHROPIC_API_KEY) in Vercel and redeploy.' };
+  }
+  emit({ id: 'read', label: 'Reading the job description', status: 'done', detail: `${description.length} characters` });
 
   const convo = new Conversation(provider, SYSTEM, TOOLS, `Job description:\n${description.slice(0, 6000)}`);
+  let lastProblem = '';
   for (let turn = 0; turn < 3; turn++) {
+    const askId = `ask${turn}`;
+    emit({ id: askId, label: turn === 0 ? 'Choosing signals and weights' : 'Fixing the model', status: 'running', detail: lastProblem || undefined });
     const step = await convo.step();
-    if (!step.ok) return { ok: false, message: `The assistant is unavailable (${step.status}): ${step.error || 'no details'}` };
+    if (!step.ok) {
+      const f = explainFailure(step.status, step.error, step.attempts);
+      emit({ id: askId, label: 'Choosing signals and weights', status: 'failed', detail: f.reason });
+      return { ok: false, message: f.reason, hint: f.hint };
+    }
     const use = step.toolCalls[0];
-    if (!use) break;
+    if (!use) {
+      const said = step.text.trim().slice(0, 200);
+      const reason = `The model (${step.model}) answered in text instead of building a model.${said ? ` It said: "${said}"` : ''}`;
+      emit({ id: askId, label: 'Choosing signals and weights', status: 'failed', detail: reason });
+      return { ok: false, message: reason, hint: 'Free models are weaker at structured output. Try again, add more detail to the description, or set LLM_MODEL to a stronger model.' };
+    }
+    emit({ id: askId, label: turn === 0 ? 'Choosing signals and weights' : 'Fixing the model', status: 'done', detail: step.model });
+
+    emit({ id: `check${turn}`, label: 'Checking the model and saving a draft', status: 'running' });
     const input = use.input || {};
     const { data, error } = await supabase.rpc('recruiter_save_model', {
       p_project_id: projectId,
@@ -47,9 +85,19 @@ export async function draftModelWithAssistant(
       p_activate: false,
       p_source: 'assistant',
     });
-    if (!error) return { ok: true, message: 'Draft saved. Review it, then activate it.', modelId: String(data) };
+    if (!error) {
+      emit({ id: `check${turn}`, label: 'Checking the model and saving a draft', status: 'done' });
+      emit({ id: 'done', label: 'Draft ready to review', status: 'done' });
+      return { ok: true, message: 'Draft saved. Review it, then activate it.', modelId: String(data) };
+    }
+    emit({ id: `check${turn}`, label: 'Checking the model and saving a draft', status: 'failed', detail: error.message });
     if (/limit|not your project|recruiters only/i.test(error.message)) return { ok: false, message: error.message };
+    lastProblem = error.message;
     convo.addToolResults([{ id: use.id, content: error.message, isError: true }]);
   }
-  return { ok: false, message: 'The assistant could not produce a valid model. Try adding more detail.' };
+  return {
+    ok: false,
+    message: `The model could not produce a valid scoring model after 3 tries. Last problem: ${lastProblem || 'unknown'}`,
+    hint: 'Add more detail (skills, years, location) to the description, or try again.',
+  };
 }

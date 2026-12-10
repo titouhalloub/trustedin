@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
+import AssistantProgress, { ProgressStep } from '@/components/recruiter/AssistantProgress';
 import { embedQuery, ensureEmbeddings } from '@/lib/semantic';
 import { EMPTY_REQUIREMENTS, Priority, RoleRequirements, buildModel, splitList } from '@/lib/recruiterModel';
 
@@ -32,6 +33,8 @@ export default function RecruiterScoringPage() {
   const [priorities, setPriorities] = useState<Record<string, Priority>>({});
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
+  const [steps, setSteps] = useState<ProgressStep[]>([]);
+  const [failure, setFailure] = useState<{ message: string; hint?: string } | null>(null);
   const [view, setView] = useState<Model | null>(null);
   const [backtest, setBacktest] = useState<any>(null);
   const [suggestion, setSuggestion] = useState<any>(null);
@@ -140,14 +143,37 @@ export default function RecruiterScoringPage() {
 
   const askAssistant = async () => {
     if (!projectId) return;
-    setBusy(true);
-    const r = await fetch('/api/recruiter/scoring-assistant', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId, description }),
-    });
-    const j = await r.json().catch(() => ({}));
+    setBusy(true); setSteps([]); setFailure(null);
+    const upsert = (e: ProgressStep) => setSteps((cur) => (cur.some((x) => x.id === e.id) ? cur.map((x) => (x.id === e.id ? e : x)) : [...cur, e]));
+    let result: any = null;
+    try {
+      const r = await fetch('/api/recruiter/scoring-assistant', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId, description }),
+      });
+      if (!r.body || !(r.headers.get('content-type') || '').includes('ndjson')) {
+        const j = await r.json().catch(() => ({}));
+        result = { ok: false, message: j.error || j.message || `The server answered ${r.status}.` };
+      } else {
+        const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let nl: number;
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+            if (!line) continue;
+            try { const ev = JSON.parse(line); if (ev.type === 'step') upsert(ev); else if (ev.type === 'result') result = ev; } catch { /* ignore partial line */ }
+          }
+        }
+      }
+    } catch (e: any) {
+      result = { ok: false, message: 'Could not reach the server.', hint: e?.message };
+    }
     setBusy(false);
-    toast({ title: r.ok ? 'Draft ready' : 'Assistant could not help', description: j.message || j.error, variant: r.ok ? undefined : 'destructive' });
-    if (r.ok) loadModels(projectId);
+    if (!result) result = { ok: false, message: 'The connection closed before the assistant finished (the request may have timed out after 60 seconds).', hint: 'Try again; free models can be slow.' };
+    if (result.ok) { toast({ title: 'Draft ready', description: result.message }); loadModels(projectId); }
+    else setFailure({ message: result.message, hint: result.hint });
   };
 
   return (
@@ -175,6 +201,14 @@ export default function RecruiterScoringPage() {
               <CardContent className="space-y-3">
                 <Textarea rows={6} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Senior backend engineer, 5+ years, Go and PostgreSQL, remote in Europe..." />
                 <Button disabled={busy || description.trim().length < 30} onClick={askAssistant}>Draft a model with the assistant</Button>
+                {steps.length > 0 && <div className="rounded-md border p-4"><AssistantProgress steps={steps} /></div>}
+                {failure && (
+                  <div className="rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm" role="alert">
+                    <p className="font-medium text-destructive">Assistant could not help</p>
+                    <p>{failure.message}</p>
+                    {failure.hint && <p className="mt-1 text-muted-foreground">What to do: {failure.hint}</p>}
+                  </div>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {description.trim().length < 30
                     ? `${description.trim().length}/30 characters. Add a sentence or two (skills, experience, domain) so the assistant has enough to work with.`
