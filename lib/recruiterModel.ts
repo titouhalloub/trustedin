@@ -28,6 +28,8 @@ export const splitList = (s: string): string[] =>
   s.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 25);
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+// Block maxima round DOWN so their sum can never end up above 1000 (the database rejects that).
+const floor1 = (n: number) => Math.floor(n * 10 + 1e-9) / 10;
 
 export function roleFitBlock(r: RoleRequirements) {
   const signals: any[] = [];
@@ -79,7 +81,7 @@ export function buildModel(base: any, req: RoleRequirements, priorities: Record<
   const sum = Object.values<any>(blocks).reduce((n, b) => n + b.max, 0) || 1;
   const k = 1000 / sum;
   for (const b of Object.values<any>(blocks)) {
-    b.max = round1(b.max * k);
+    b.max = floor1(b.max * k);
     if (b.base != null) b.base = round1(b.base * k);
     b.signals = b.signals.map((s: any) => ({
       ...s,
