@@ -114,7 +114,9 @@ export class Conversation {
         messages: [{ role: 'system', content: this.system }, ...this.messages],
         tools: this.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } })),
       };
-      const effort = reasoningEffort();
+      // Gemini thinks for a long time by default (~50s per draft). Its docs list reasoning_effort low|medium|high, so
+      // default to low on Gemini's endpoint; LLM_REASONING_EFFORT overrides it.
+      const effort = reasoningEffort() ?? (p.baseUrl.includes('generativelanguage.googleapis.com') ? 'low' : null);
       if (effort) {
         // OpenRouter uses a `reasoning` object; OpenAI-compatible APIs (OpenAI, Gemini) use `reasoning_effort`.
         if (p.kind === 'openrouter') { if (effort !== 'none') body.reasoning = { effort }; }
