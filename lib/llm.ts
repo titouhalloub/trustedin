@@ -54,7 +54,7 @@ export class Conversation {
   private pending: ToolCall[] = [];
 
   // Total time this conversation may spend waiting on models (Vercel stops the function at 60 s).
-  private deadline = Date.now() + (Number(process.env.LLM_BUDGET_MS) || 50000);
+  private deadline = Date.now() + (Number(process.env.LLM_BUDGET_MS) || 55000);
 
   constructor(private provider: Provider, private system: string, private tools: ToolDef[], firstUserMessage: string) {
     this.messages.push({ role: 'user', content: firstUserMessage });
