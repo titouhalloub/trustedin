@@ -29,7 +29,7 @@ export default function RecruiterScoringPage() {
   const [general, setGeneral] = useState<any>(null);
   const [baseId, setBaseId] = useState('general');
   const [req, setReq] = useState<RoleRequirements>(EMPTY_REQUIREMENTS);
-  const [lists, setLists] = useState({ skills: '', preferred: '', locations: '', industries: '', keywords: '' });
+  const [lists, setLists] = useState({ skills: '', preferred: '', locations: '', industries: '', keywords: '', githubLanguages: '', repoKeywords: '' });
   const [priorities, setPriorities] = useState<Record<string, Priority>>({});
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
@@ -72,6 +72,7 @@ export default function RecruiterScoringPage() {
     ...req,
     skills: splitList(lists.skills), preferredSkills: splitList(lists.preferred),
     locations: splitList(lists.locations), industries: splitList(lists.industries), keywords: splitList(lists.keywords),
+    githubLanguages: splitList(lists.githubLanguages), repoKeywords: splitList(lists.repoKeywords),
   });
 
   const save = async (activate: boolean) => {
@@ -235,6 +236,9 @@ export default function RecruiterScoringPage() {
                   <div className="space-y-1"><Label>Locations</Label><Input value={lists.locations} onChange={(e) => setLists({ ...lists, locations: e.target.value })} placeholder="Berlin, Remote" /></div>
                   <div className="space-y-1"><Label>Industries</Label><Input value={lists.industries} onChange={(e) => setLists({ ...lists, industries: e.target.value })} placeholder="Fintech" /></div>
                   <div className="space-y-1 sm:col-span-2"><Label>Keywords in headline, bio or job titles</Label><Input value={lists.keywords} onChange={(e) => setLists({ ...lists, keywords: e.target.value })} placeholder="backend, platform" /></div>
+                  <div className="space-y-1"><Label>GitHub languages (public repos)</Label><Input value={lists.githubLanguages} onChange={(e) => setLists({ ...lists, githubLanguages: e.target.value })} placeholder="Go, TypeScript" /></div>
+                  <div className="space-y-1"><Label>Keywords in repo names, descriptions or topics</Label><Input value={lists.repoKeywords} onChange={(e) => setLists({ ...lists, repoKeywords: e.target.value })} placeholder="payments, api" /></div>
+                  <p className="text-xs text-muted-foreground sm:col-span-2">GitHub signals also reward recently maintained repos and the best repo's stars. Only candidates who connected GitHub (and synced since this feature) have repository data.</p>
                 </div>
                 <div className="space-y-1 sm:col-span-2">
                   <Label>Describe the ideal candidate (matched by meaning)</Label>

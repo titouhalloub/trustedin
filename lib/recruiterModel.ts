@@ -15,10 +15,13 @@ export interface RoleRequirements {
   openToWork: boolean;
   // Free-text ideal-candidate description, matched by meaning (embeddings) rather than by words.
   roleDescription: string;
+  // GitHub: languages the candidate should ship in public repos, and words expected in repo names/descriptions/topics.
+  githubLanguages: string[];
+  repoKeywords: string[];
 }
 
 export const EMPTY_REQUIREMENTS: RoleRequirements = {
-  skills: [], preferredSkills: [], minYears: '', maxYears: '', locations: [], industries: [], keywords: [], openToWork: false, roleDescription: '',
+  skills: [], preferredSkills: [], minYears: '', maxYears: '', locations: [], industries: [], keywords: [], openToWork: false, roleDescription: '', githubLanguages: [], repoKeywords: [],
 };
 
 export const splitList = (s: string): string[] =>
@@ -38,6 +41,13 @@ export function roleFitBlock(r: RoleRequirements) {
   if (r.keywords.length) signals.push({ k: 'keyword_match', w: 100, cap: 100, args: { keywords: r.keywords } });
   if (r.roleDescription.trim().length >= 20) {
     signals.push({ k: 'semantic_match', w: 150, cap: 150, args: { query: r.roleDescription.trim().slice(0, 1000) }, tip: 'Profile text closer to the role description' });
+  }
+  if (r.githubLanguages.length) signals.push({ k: 'github_language_match', w: 80, cap: 80, args: { languages: r.githubLanguages }, tip: 'Ship more of the required languages in public repos' });
+  if (r.repoKeywords.length) signals.push({ k: 'github_repo_keyword_match', w: 60, cap: 60, args: { keywords: r.repoKeywords } });
+  if (r.githubLanguages.length || r.repoKeywords.length) {
+    // Repository quality: recent maintenance and the best project's reach (log curve so one strong repo counts).
+    signals.push({ k: 'github_active_repos', w: 10, cap: 40, tip: 'Keep public repos maintained' });
+    signals.push({ k: 'github_top_repo_stars', w: 25, c: 'log', cap: 100, tip: 'Build a public project others use' });
   }
   if (r.openToWork) signals.push({ k: 'open_to_work_flag', w: 40, c: 'binary' });
   if (!signals.length) return null;

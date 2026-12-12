@@ -72,6 +72,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       synced_at: new Date().toISOString(),
     });
     if (upsertError) throw upsertError;
+
+    // Repository quality for recruiter scoring. Only PUBLIC original repos are stored (never private ones, never forks).
+    // Best effort: a failure here must not fail the sync.
+    const publicOriginals = originals.filter((r: any) => r.private === false).slice(0, 100);
+    const { error: delErr } = await admin.from('github_repos').delete().eq('user_id', user.id);
+    if (!delErr && publicOriginals.length) {
+      const { error: repoErr } = await admin.from('github_repos').insert(publicOriginals.map((r: any) => ({
+        user_id: user.id,
+        repo_id: r.id,
+        name: String(r.name || '').slice(0, 120),
+        description: r.description ? String(r.description).slice(0, 300) : null,
+        language: r.language || null,
+        stars: r.stargazers_count || 0,
+        forks: r.forks_count || 0,
+        pushed_at: r.pushed_at || null,
+        topics: Array.isArray(r.topics) ? r.topics.slice(0, 20).map((t: any) => String(t).slice(0, 50)) : [],
+      })));
+      if (repoErr) console.error('[sync-github] repo insert failed:', repoErr.message);
+    }
     // A database trigger recomputes the Trust Score after this write.
 
     return res.status(200).json({ message: `GitHub data for ${username} synced successfully.` });
