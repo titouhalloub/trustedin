@@ -312,7 +312,7 @@ export default function RecruiterScoringPage() {
                     <tbody>
                       {(backtest.rows || []).map((r: any) => (
                         <tr key={r.id} className="border-b">
-                          <td className="py-1 pr-2">{r.full_name || 'Unnamed'}</td>
+                          <td className="py-1 pr-2">{r.full_name || 'Unnamed'}{r.is_me && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}</td>
                           <td className="pr-2">{r.verdict === 'fit' ? 'Good fit' : r.verdict === 'no_fit' ? 'Not a fit' : '-'}</td>
                           <td className="pr-2">#{r.rank_a} ({r.score_a})</td>
                           {backtest.compare_version && <td className="pr-2">#{r.rank_b} ({r.score_b})</td>}
