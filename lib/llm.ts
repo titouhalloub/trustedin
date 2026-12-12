@@ -42,6 +42,13 @@ export function resolveProvider(): Provider | null {
 }
 
 // Reply-size cap. Providers such as OpenRouter reject a request whose maximum cost exceeds the account's remaining credit.
+// Optional LLM_REASONING_EFFORT = low | medium | high | none. Lower effort makes "thinking" models (e.g. Gemini 3)
+// answer faster. Unset = the provider's default. 'none' only works on models that allow thinking to be turned off.
+const reasoningEffort = (): string | null => {
+  const v = (process.env.LLM_REASONING_EFFORT || '').trim().toLowerCase();
+  return ['none', 'low', 'medium', 'high'].includes(v) ? v : null;
+};
+
 const maxTokens = (): number => {
   const n = Number(process.env.LLM_MAX_TOKENS);
   return Number.isFinite(n) && n > 0 ? Math.min(8192, Math.max(256, Math.round(n))) : 4096;
@@ -107,6 +114,12 @@ export class Conversation {
         messages: [{ role: 'system', content: this.system }, ...this.messages],
         tools: this.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } })),
       };
+      const effort = reasoningEffort();
+      if (effort) {
+        // OpenRouter uses a `reasoning` object; OpenAI-compatible APIs (OpenAI, Gemini) use `reasoning_effort`.
+        if (p.kind === 'openrouter') { if (effort !== 'none') body.reasoning = { effort }; }
+        else body.reasoning_effort = effort;
+      }
     }
 
     const signal = AbortSignal.timeout(timeoutMs);
