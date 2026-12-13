@@ -99,7 +99,8 @@ const CandidateSearchPage = () => {
   const [verdicts, setVerdicts] = useState<Record<string, 'fit' | 'no_fit'>>({});
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCandidates, setTotalCandidates] = useState(0);
-  const candidatesPerPage = 12;
+  const candidatesPerPage = 50; // search pool; ranked by role fit on the client
+  const [showBest, setShowBest] = useState(false);
 
 
   // Fetch recruiter's projects
@@ -136,7 +137,11 @@ const CandidateSearchPage = () => {
     if (!selectedProjectId) return;
     supabase.from('scoring_profiles').select('id').eq('kind', 'recruiter').eq('status', 'active')
       .eq('project_id', selectedProjectId).maybeSingle()
-      .then(({ data }) => setActiveModelId((data as any)?.id || null));
+      .then(({ data }) => {
+        const id = (data as any)?.id || null;
+        setActiveModelId(id);
+        if (id) setSortBy((cur) => (cur === 'relevance' ? 'fit_desc' : cur));
+      });
   }, [selectedProjectId, supabase]);
 
   // Fit / no-fit labels this recruiter gave for the selected role.
@@ -265,8 +270,14 @@ const CandidateSearchPage = () => {
       setLoading(false);
     };
 
-    runSearch(); // no filters = list everyone, so the page is never blank
-  }, [debouncedFilters, supabase, sortBy, currentPage]);
+    // Smart search: only search when there are terms, a meaning description, or "best matches".
+    const hasTerms = Object.values(debouncedFilters).some(v => v && v !== 'any');
+    if (hasTerms || showBest || semanticHash) {
+      runSearch();
+    } else {
+      setCandidates([]);
+    }
+  }, [debouncedFilters, supabase, sortBy, currentPage, showBest, semanticHash]);
 
   const totalPages = Math.ceil(totalCandidates / candidatesPerPage);
 
@@ -350,7 +361,7 @@ const CandidateSearchPage = () => {
             />
           </div>
           <div className="flex items-end gap-2">
-            <Button onClick={() => setFilters(initialFilters)} variant="outline">Clear All</Button>
+            <Button onClick={() => { setFilters(initialFilters); setShowBest(false); }} variant="outline">Clear All</Button>
             <Button onClick={handleSaveSearch} disabled={!selectedProjectId}><Save className="mr-2 h-4 w-4" /> Save</Button>
           </div>
         </div>
@@ -442,7 +453,12 @@ const CandidateSearchPage = () => {
       ) : Object.values(debouncedFilters).some(v => typeof v === 'string' && v.length > 0) ? (
         <p>No candidates found.</p>
       ) : (
-        <p>Start typing to search candidates.</p>
+        <div className="space-y-3">
+          <p>Type keywords, describe the ideal candidate, or let the role model pick the best matches.</p>
+          {activeModelId
+            ? <Button onClick={() => { setShowBest(true); setSortBy('fit_desc'); }}>Show best matches for this role</Button>
+            : <p className="text-sm text-muted-foreground">Build a scoring model for this role in Scoring to rank candidates by fit.</p>}
+        </div>
       )}
     </RecruiterDashboardLayout>
   );
