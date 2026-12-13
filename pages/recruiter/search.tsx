@@ -232,8 +232,6 @@ const CandidateSearchPage = () => {
         p_graduation_year: debouncedFilters.graduationYear ? parseInt(debouncedFilters.graduationYear, 10) : null,
         p_is_veteran: debouncedFilters.isVeteran === '' || debouncedFilters.isVeteran === 'any' ? null : debouncedFilters.isVeteran === 'true',
         p_open_to_work: debouncedFilters.openToWork === '' || debouncedFilters.openToWork === 'any' ? null : debouncedFilters.openToWork,
-        p_limit: candidatesPerPage,
-        p_offset: (currentPage - 1) * candidatesPerPage,
       };
 
       console.log('[DEBUG] RPC Parameters:', searchParams);
@@ -267,12 +265,7 @@ const CandidateSearchPage = () => {
       setLoading(false);
     };
 
-    // Only run search if there's some filter criteria
-    if (Object.values(debouncedFilters).some(v => v && v !== 'any')) {
-      runSearch();
-    } else {
-      setCandidates([]); // Clear results if no filters
-    }
+    runSearch(); // no filters = list everyone, so the page is never blank
   }, [debouncedFilters, supabase, sortBy, currentPage]);
 
   const totalPages = Math.ceil(totalCandidates / candidatesPerPage);
