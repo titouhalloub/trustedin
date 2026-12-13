@@ -103,6 +103,14 @@ export default function RecruiterScoringPage() {
     else if (projectId) loadModels(projectId);
   };
 
+  // Label a candidate from the backtest table (same per-role labels as Candidate Search).
+  const labelCandidate = async (candidateId: string, verdict: 'fit' | 'no_fit' | null) => {
+    if (!projectId) return;
+    const { error } = await supabase.rpc('recruiter_set_feedback', { p_project_id: projectId, p_candidate: candidateId, p_verdict: verdict });
+    if (error) { toast({ title: 'Could not save the label', description: error.message, variant: 'destructive' }); return; }
+    setBacktest((cur: any) => cur && { ...cur, rows: (cur.rows || []).map((r: any) => (r.id === candidateId ? { ...r, verdict } : r)) });
+  };
+
   const runBacktest = async (id: string) => {
     if (!projectId) return;
     setBusy(true);
@@ -313,7 +321,14 @@ export default function RecruiterScoringPage() {
                       {(backtest.rows || []).map((r: any) => (
                         <tr key={r.id} className="border-b">
                           <td className="py-1 pr-2">{r.full_name || 'Unnamed'}{r.is_me && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}</td>
-                          <td className="pr-2">{r.verdict === 'fit' ? 'Good fit' : r.verdict === 'no_fit' ? 'Not a fit' : '-'}</td>
+                          <td className="pr-2">
+                            <div className="flex flex-wrap gap-1">
+                              <Button size="sm" className="h-7 px-2 text-xs" variant={r.verdict === 'fit' ? 'default' : 'outline'} aria-pressed={r.verdict === 'fit'}
+                                onClick={() => labelCandidate(r.id, r.verdict === 'fit' ? null : 'fit')}>Good fit</Button>
+                              <Button size="sm" className="h-7 px-2 text-xs" variant={r.verdict === 'no_fit' ? 'destructive' : 'outline'} aria-pressed={r.verdict === 'no_fit'}
+                                onClick={() => labelCandidate(r.id, r.verdict === 'no_fit' ? null : 'no_fit')}>Not a fit</Button>
+                            </div>
+                          </td>
                           <td className="pr-2">#{r.rank_a} ({r.score_a})</td>
                           {backtest.compare_version && <td className="pr-2">#{r.rank_b} ({r.score_b})</td>}
                         </tr>
