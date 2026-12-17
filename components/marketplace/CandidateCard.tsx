@@ -30,12 +30,14 @@ interface CandidateCardProps {
   candidate: Candidate;
   fit?: number | null;
   semantic?: number | null;
+  relevance?: number | null;
+  reasons?: string[];
   // Passed only when a role is selected; lets the recruiter label the candidate for that role.
   verdict?: 'fit' | 'no_fit' | null;
   onVerdict?: (v: 'fit' | 'no_fit' | null) => void;
 }
 
-export const CandidateCard = ({ candidate, fit, semantic, verdict, onVerdict }: CandidateCardProps) => {
+export const CandidateCard = ({ candidate, fit, semantic, relevance, reasons, verdict, onVerdict }: CandidateCardProps) => {
   return (
     <Card className="flex flex-col">
       <CardHeader className="flex-row items-center gap-4">
@@ -54,7 +56,15 @@ export const CandidateCard = ({ candidate, fit, semantic, verdict, onVerdict }: 
         <p className="text-sm text-muted-foreground line-clamp-3">
           {candidate.bio || 'No bio available.'}
         </p>
+        {reasons && reasons.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm">
+            {reasons.map((r) => <li key={r} className="text-foreground">✓ {r.replace(/^1 years/, '1 year')}</li>)}
+          </ul>
+        )}
         <div className="flex flex-wrap gap-2 mt-4">
+          {relevance != null && (
+            <Badge className="flex items-center gap-1">Match: {relevance}%</Badge>
+          )}
           {fit != null && (
             <Badge className="flex items-center gap-1">Role fit: {fit}</Badge>
           )}

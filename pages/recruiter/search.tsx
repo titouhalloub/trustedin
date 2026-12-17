@@ -101,6 +101,12 @@ const CandidateSearchPage = () => {
   const [totalCandidates, setTotalCandidates] = useState(0);
   const candidatesPerPage = 50; // search pool; ranked by role fit on the client
   const [showBest, setShowBest] = useState(false);
+  const [visible, setVisible] = useState(10); // shortlist size; "Show more" adds 10
+  const [smartText, setSmartText] = useState('');
+  const [smartBusy, setSmartBusy] = useState(false);
+  const [smartCriteria, setSmartCriteria] = useState<any | null>(null);
+  const [smartResults, setSmartResults] = useState<any[] | null>(null);
+  const [smartNote, setSmartNote] = useState('');
 
 
   // Fetch recruiter's projects
@@ -164,6 +170,36 @@ const CandidateSearchPage = () => {
     if (error) setVerdicts(prev);
   };
 
+  const runSmart = async () => {
+    const q = smartText.trim();
+    if (q.length < 3) return;
+    setSmartBusy(true); setSmartNote(''); setVisible(10);
+    try {
+      const r = await fetch('/api/recruiter/smart-search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Search failed');
+      setSmartCriteria(j.criteria);
+      if (j.note) setSmartNote(j.note);
+      const { data, error } = await supabase.rpc('smart_search_candidates', { p_criteria: j.criteria, p_limit: 50, p_min: 35 });
+      if (error) throw new Error(error.message);
+      setSmartResults(data || []);
+    } catch (e: any) {
+      toast({ title: 'Smart search failed', description: e.message, variant: 'destructive' });
+    }
+    setSmartBusy(false);
+  };
+
+  // Role fit for the smart results (when this role has a scoring model).
+  useEffect(() => {
+    if (!activeModelId || !smartResults || smartResults.length === 0) return;
+    supabase.rpc('recruiter_score_candidates', { p_model_id: activeModelId, p_candidates: smartResults.map((c) => c.id).slice(0, 50) })
+      .then(({ data }) => {
+        const m: Record<string, number> = {};
+        (data as any[] | null)?.forEach((x) => { m[x.candidate_id] = x.fit; });
+        setFitMap((cur) => ({ ...cur, ...m }));
+      });
+  }, [smartResults, activeModelId, supabase]);
+
   const runSemantic = async () => {
     const text = semanticText.trim();
     if (text.length < 3) { setSemanticHash(null); setSemanticMap({}); return; }
@@ -205,6 +241,7 @@ const CandidateSearchPage = () => {
   // Reset page on filter change
   useEffect(() => {
     setCurrentPage(1);
+    setVisible(10);
   }, [debouncedFilters, sortBy]);
 
   useEffect(() => {
@@ -361,9 +398,20 @@ const CandidateSearchPage = () => {
             />
           </div>
           <div className="flex items-end gap-2">
-            <Button onClick={() => { setFilters(initialFilters); setShowBest(false); }} variant="outline">Clear All</Button>
+            <Button onClick={() => { setFilters(initialFilters); setShowBest(false); setSmartResults(null); setSmartCriteria(null); setSmartText(''); }} variant="outline">Clear All</Button>
             <Button onClick={handleSaveSearch} disabled={!selectedProjectId}><Save className="mr-2 h-4 w-4" /> Save</Button>
           </div>
+        </div>
+
+        <div className="mb-4 space-y-2 rounded-md border bg-background p-3">
+          <Label htmlFor="smart-q">Smart search: describe who you need</Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input id="smart-q" value={smartText} onChange={(e) => setSmartText(e.target.value)}
+              placeholder="e.g. Senior React developer in Algeria, 3+ years, open to remote"
+              onKeyDown={(e) => { if (e.key === 'Enter') runSmart(); }} />
+            <Button onClick={runSmart} disabled={smartBusy || smartText.trim().length < 3}>{smartBusy ? 'Searching...' : 'Find candidates'}</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Understands skills, location, years and remote work, then shows only the strongest matches and why.</p>
         </div>
 
         <div className="mb-4 space-y-2 rounded-md border bg-background p-3">
@@ -433,13 +481,43 @@ const CandidateSearchPage = () => {
         </Accordion>
       </div>
 
-      {loading ? (
+      {smartResults ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-medium">{smartResults.length === 0 ? 'No strong matches' : `${smartResults.length} strong match${smartResults.length === 1 ? '' : 'es'}`} for:</span>
+            {smartCriteria && [
+              ...(smartCriteria.skills || []), ...(smartCriteria.keywords || []).filter((k: string) => !(smartCriteria.skills || []).includes(k)),
+              ...(smartCriteria.locations || []),
+              ...(smartCriteria.min_years != null || smartCriteria.max_years != null ? [`${smartCriteria.min_years ?? 0}${smartCriteria.max_years != null ? '-' + smartCriteria.max_years : '+'} years`] : []),
+              ...(smartCriteria.open_to_work ? [smartCriteria.open_to_work] : []), ...(smartCriteria.languages || []),
+            ].map((c: string) => <span key={c} className="rounded-full bg-muted px-2 py-0.5">{c}</span>)}
+            <Button size="sm" variant="ghost" onClick={() => { setSmartResults(null); setSmartCriteria(null); }}><X className="mr-1 h-3 w-3" /> Close</Button>
+          </div>
+          {smartNote && <p className="text-xs text-muted-foreground">{smartNote}</p>}
+          {smartResults.length === 0 && <p>No candidate reaches the match threshold. Try fewer or broader requirements.</p>}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {smartResults.slice(0, visible).map((c) => (
+              <CandidateCard
+                key={c.id}
+                candidate={c}
+                relevance={c.relevance}
+                reasons={c.reasons}
+                fit={fitMap[c.id] ?? null}
+                verdict={selectedProjectId ? verdicts[c.id] ?? null : undefined}
+                onVerdict={selectedProjectId ? (v) => giveVerdict(c.id, v) : undefined}
+              />
+            ))}
+          </div>
+          {smartResults.length > visible && <Button variant="outline" onClick={() => setVisible((v) => v + 10)}>Show more ({smartResults.length - visible} left)</Button>}
+        </div>
+      ) : loading ? (
         <p>Loading...</p>
       ) : candidates.length > 0 ? (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[...candidates].sort((a, b) =>
             sortBy === 'fit_desc' ? (fitMap[b.id] ?? -1) - (fitMap[a.id] ?? -1)
-            : sortBy === 'semantic_desc' ? (semanticMap[b.id] ?? -1) - (semanticMap[a.id] ?? -1) : 0).map((candidate) => (
+            : sortBy === 'semantic_desc' ? (semanticMap[b.id] ?? -1) - (semanticMap[a.id] ?? -1) : 0).slice(0, visible).map((candidate) => (
             <CandidateCard
               key={candidate.id}
               candidate={candidate}
@@ -450,6 +528,8 @@ const CandidateSearchPage = () => {
             />
           ))}
         </div>
+        {candidates.length > visible && <Button className="mt-4" variant="outline" onClick={() => setVisible((v) => v + 10)}>Show more ({candidates.length - visible} left)</Button>}
+        </>
       ) : Object.values(debouncedFilters).some(v => typeof v === 'string' && v.length > 0) ? (
         <p>No candidates found.</p>
       ) : (
