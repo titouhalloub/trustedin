@@ -96,6 +96,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       claimDetails = education.field_of_study || '';
     }
 
+    // An address that belongs to a TrustedIn member is verified in-app (inbox), not by the marketing email.
+    const { data: memberId } = await admin.rpc('find_member_by_email', { p_email: email });
+    if (memberId && memberId !== candidate.id) {
+      const { error: requestError } = await admin.from('verification_requests').insert({
+        candidate_id: candidate.id, verifier_id: memberId, related_entity_id: relatedEntityId, entity_type: entityType,
+      });
+      if (requestError && requestError.code !== '23505') throw requestError;
+      return res.status(201).json({ message: 'Verification request sent.', email, emailSent: false, inApp: true });
+    }
+
     const { count, error: rateLimitError } = await admin
       .from('professional_verification_invitations')
       .select('id', { count: 'exact', head: true })
