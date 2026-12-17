@@ -175,12 +175,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       '<p style="padding:16px;background:#f5f7fb;border-radius:8px"><strong>' + claimLine + '</strong></p>' +
       '<p>TrustedIn helps professionals build credible, evidence-backed profiles. Review the details and confirm only if you can genuinely verify this experience or education.</p>' +
       '<p><a href="' + inviteUrl + '" style="display:inline-block;padding:12px 20px;background:#2457d6;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold">Review verification request</a></p>' +
-      '<p>If you do not have a TrustedIn account, you can create one through this link and then respond to the request. Opening the link does not verify the claim by itself.</p>' +
+      '<p><strong>No account needed.</strong> You can confirm in under a minute. Creating a free TrustedIn account afterwards is optional and gives you full verifier status. Opening the link does not verify the claim by itself.</p>' +
       '<p style="font-size:12px;color:#667085">This invitation expires in ' + INVITATION_VALID_DAYS + ' days. If you were not expecting it, you can ignore this email.</p>' +
       '<p>— The TrustedIn team</p></div>';
     const textBody = candidateName + ' has asked you to verify: ' + claimLine + '\n\n' +
       'Review the request and confirm only if you can genuinely verify this experience or education: ' + inviteUrl + '\n\n' +
-      'You can create a TrustedIn account through this link. Opening it does not verify the claim by itself. The invitation expires in ' + INVITATION_VALID_DAYS + ' days.';
+      'No account is needed to confirm. Creating a free TrustedIn account afterwards is optional and gives you full verifier status. Opening the link does not verify the claim by itself. The invitation expires in ' + INVITATION_VALID_DAYS + ' days.';
 
     let emailResponse: Response | null = null;
     let emailDeliveryError = '';

@@ -14,6 +14,8 @@ type Invitation = {
   expiresAt: string;
 };
 
+type Outcome = { decision: 'approve' | 'decline'; credit: number; creditPaid: boolean; hasAccount: boolean };
+
 export default function AcceptProfessionalVerificationPage() {
   const router = useRouter();
   const supabase = useSupabaseClient();
@@ -24,10 +26,12 @@ export default function AcceptProfessionalVerificationPage() {
   const [notice, setNotice] = useState('');
   const [authMode, setAuthMode] = useState<'signup' | 'login'>('signup');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [title, setTitle] = useState('');
   const [loadingInvitation, setLoadingInvitation] = useState(true);
   const [authLoading, setAuthLoading] = useState(false);
   const [decisionLoading, setDecisionLoading] = useState(false);
-  const [completed, setCompleted] = useState<'approve' | 'decline' | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -50,37 +54,16 @@ export default function AcceptProfessionalVerificationPage() {
     return () => { cancelled = true; };
   }, [router.isReady, token]);
 
-  const authenticate = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!invitation || !token) return;
-    setAuthLoading(true);
-    setPageError('');
-    setNotice('');
-    try {
-      if (authMode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: invitation.email,
-          password,
-        });
-        if (error) throw error;
-      } else {
-        const redirectUrl = window.location.origin + '/professional-verification/accept?token=' + encodeURIComponent(token);
-        const { data, error } = await supabase.auth.signUp({
-          email: invitation.email,
-          password,
-          options: { emailRedirectTo: redirectUrl },
-        });
-        if (error) throw error;
-        if (!data.session) {
-          setNotice('Check your email to confirm your TrustedIn account. After confirming, you will return here to respond to the verification request.');
-        }
-      }
-    } catch (error: any) {
-      setPageError(error.message || 'Could not authenticate.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
+  // A verifier who now has a confirmed account takes ownership of confirmations given by email.
+  useEffect(() => {
+    if (!user?.email || !user.email_confirmed_at) return;
+    fetch('/api/verifications/professional/claim', { method: 'POST' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.claimed > 0) setNotice(`Your ${d.claimed} confirmation${d.claimed === 1 ? '' : 's'} ${d.claimed === 1 ? 'is' : 'are'} now linked to your account${d.credits ? ` and ${d.credits} credits were added` : ''}.`);
+      })
+      .catch(() => {});
+  }, [user?.id, user?.email, user?.email_confirmed_at]);
 
   const respond = useCallback(async (decision: 'approve' | 'decline') => {
     if (!token) return;
@@ -90,32 +73,47 @@ export default function AcceptProfessionalVerificationPage() {
       const response = await fetch('/api/verifications/professional/accept', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, decision }),
+        body: JSON.stringify({ token, decision, name, title }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not submit your response.');
-      setCompleted(decision);
-      setNotice(data.message);
+      setOutcome({ decision, credit: data.credit || 0, creditPaid: !!data.creditPaid, hasAccount: !!data.hasAccount });
     } catch (error: any) {
       setPageError(error.message || 'Could not submit your response.');
     } finally {
       setDecisionLoading(false);
     }
-  }, [token]);
+  }, [token, name, title]);
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
+  // Optional: create (or sign in to) an account with the invited email to get full verifier status.
+  const authenticate = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!invitation || !token) return;
+    setAuthLoading(true);
     setPageError('');
     setNotice('');
+    try {
+      if (authMode === 'login') {
+        const { error } = await supabase.auth.signInWithPassword({ email: invitation.email, password });
+        if (error) throw error;
+      } else {
+        const redirectUrl = window.location.origin + '/professional-verification/accept?token=' + encodeURIComponent(token);
+        const { data, error } = await supabase.auth.signUp({ email: invitation.email, password, options: { emailRedirectTo: redirectUrl } });
+        if (error) throw error;
+        if (!data.session) setNotice('Check your email to confirm your account. Your confirmation will be linked to it automatically.');
+      }
+    } catch (error: any) {
+      setPageError(error.message || 'Could not authenticate.');
+    } finally {
+      setAuthLoading(false);
+    }
   };
 
   if (loadingInvitation) {
     return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 
-  const signedInEmail = user?.email?.toLowerCase() || '';
-  const invitationEmail = invitation?.email?.toLowerCase() || '';
-  const emailMatches = !!signedInEmail && signedInEmail === invitationEmail;
+  const credit = outcome?.credit || 2;
 
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-12">
@@ -128,13 +126,13 @@ export default function AcceptProfessionalVerificationPage() {
               Professional verification request
             </CardTitle>
             <CardDescription>
-              Review the claim below. Creating an account or opening this link does not verify the claim; you must explicitly confirm it.
+              No account needed. Review the claim and confirm it only if you can genuinely vouch for it. Opening this link does not verify anything by itself.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             {pageError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{pageError}</p>}
             {notice && <p role="status" className="rounded-md bg-blue-50 p-3 text-sm text-blue-800">{notice}</p>}
-            {!invitation && !pageError ? null : invitation && (
+            {invitation && (
               <>
                 <div className="rounded-lg border bg-white p-4 space-y-2">
                   <p className="text-sm text-muted-foreground">{invitation.candidateName} asks you to verify:</p>
@@ -144,52 +142,56 @@ export default function AcceptProfessionalVerificationPage() {
                   <p className="text-xs text-muted-foreground">Invitation sent to {invitation.email}</p>
                 </div>
 
-                {completed ? (
-                  <div className="space-y-3 text-center py-3">
-                    <ShieldCheck className="mx-auto h-10 w-10 text-green-600" />
-                    <p className="font-semibold">{completed === 'approve' ? 'Verification confirmed' : 'Request declined'}</p>
-                    <p className="text-sm text-muted-foreground">Thank you for helping make professional claims more trustworthy.</p>
-                    <Button className="w-full" onClick={() => router.push('/')}>Continue to TrustedIn</Button>
+                {outcome ? (
+                  <div className="space-y-4">
+                    <div className="space-y-2 text-center py-2">
+                      <ShieldCheck className="mx-auto h-10 w-10 text-green-600" />
+                      <p className="font-semibold">{outcome.decision === 'approve' ? 'Verification confirmed' : 'Request declined'}</p>
+                      <p className="text-sm text-muted-foreground">Thank you for helping make professional claims more trustworthy.</p>
+                      {outcome.creditPaid && <p className="text-sm text-green-700">You earned {outcome.credit} credits.</p>}
+                    </div>
+                    {outcome.decision === 'approve' && !outcome.hasAccount && !user && (
+                      <form onSubmit={authenticate} className="space-y-3 rounded-lg border bg-white p-4">
+                        <p className="font-medium">Want full verifier status? (optional)</p>
+                        <p className="text-sm text-muted-foreground">
+                          Create a free TrustedIn account with {invitation.email}. Your confirmation is linked to it, you collect {credit} credits, and your own confirmations carry more weight.
+                        </p>
+                        <div className="space-y-2">
+                          <Label htmlFor="password">Password</Label>
+                          <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} />
+                        </div>
+                        <Button className="w-full" type="submit" disabled={authLoading}>
+                          {authLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          {authMode === 'signup' ? 'Create free account' : 'Sign in'}
+                        </Button>
+                        <p className="text-center text-sm text-muted-foreground">
+                          {authMode === 'signup' ? 'Already a member?' : 'New to TrustedIn?'}{' '}
+                          <button type="button" className="font-medium text-blue-600 underline" onClick={() => { setAuthMode(authMode === 'signup' ? 'login' : 'signup'); setPageError(''); setNotice(''); }}>
+                            {authMode === 'signup' ? 'Sign in' : 'Create an account'}
+                          </button>
+                        </p>
+                      </form>
+                    )}
+                    <Button className="w-full" variant="outline" onClick={() => router.push('/')}>Continue to TrustedIn</Button>
                   </div>
-                ) : emailMatches ? (
-                  <div className="space-y-3">
-                    <p className="text-sm">Signed in as <strong>{user?.email}</strong></p>
-                    <Button className="w-full" disabled={decisionLoading} onClick={() => respond('approve')}>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="verifier-name">Your full name</Label>
+                      <Input id="verifier-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="name" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="verifier-title">Your role and how you know {invitation.candidateName} (optional)</Label>
+                      <Input id="verifier-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="e.g. HR manager at the company; direct manager" />
+                    </div>
+                    <Button className="w-full" disabled={decisionLoading || name.trim().length < 2} onClick={() => respond('approve')}>
                       {decisionLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
                       I confirm this claim
                     </Button>
                     <Button className="w-full" variant="outline" disabled={decisionLoading} onClick={() => respond('decline')}>
                       <ShieldQuestion className="mr-2 h-4 w-4" /> I can't verify this claim
                     </Button>
-                    <Button className="w-full" variant="ghost" onClick={signOut}>Use a different account</Button>
                   </div>
-                ) : user ? (
-                  <div className="space-y-3">
-                    <p className="text-sm">This invitation was sent to <strong>{invitation.email}</strong>, but you are signed in as <strong>{user.email}</strong>.</p>
-                    <Button className="w-full" onClick={signOut}>Sign out and continue with the invited email</Button>
-                  </div>
-                ) : (
-                  <form onSubmit={authenticate} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label>Email address</Label>
-                      <Input value={invitation.email} readOnly type="email" />
-                      <p className="text-xs text-muted-foreground">For security, you must use the email address that received this invitation.</p>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="password">Password</Label>
-                      <Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} />
-                    </div>
-                    <Button className="w-full" type="submit" disabled={authLoading}>
-                      {authLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      {authMode === 'signup' ? 'Create TrustedIn account' : 'Sign in and verify'}
-                    </Button>
-                    <p className="text-center text-sm text-muted-foreground">
-                      {authMode === 'signup' ? 'Already have a TrustedIn account?' : 'New to TrustedIn?'}{' '}
-                      <button type="button" className="font-medium text-blue-600 underline" onClick={() => { setAuthMode(authMode === 'signup' ? 'login' : 'signup'); setPageError(''); setNotice(''); }}>
-                        {authMode === 'signup' ? 'Sign in' : 'Create an account'}
-                      </button>
-                    </p>
-                  </form>
                 )}
               </>
             )}
