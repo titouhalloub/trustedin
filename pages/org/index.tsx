@@ -5,6 +5,7 @@ import OrgNav from '@/components/org/OrgNav';
 type Org = { id: number; name: string; role: string };
 
 const CARDS = [
+  { href: '/org/members', title: 'Team', text: 'Add colleagues by @username and choose recruiter (can edit) or viewer (read-only).' },
   { href: '/org/import', title: 'Import candidates', text: 'Upload a CSV. Each person gets an invitation and stays private to your team until they accept.' },
   { href: '/org/board', title: 'Hiring board', text: 'Shortlist, interview and placed columns for each project, with notes.' },
   { href: '/org/credentials', title: 'Partner credentials', text: 'Request partner approval, then issue assessed-by credentials and confirm placements.' },
@@ -38,7 +39,7 @@ export default function OrgHome() {
       ) : (
         <>
           <p className="mb-4 text-sm text-gray-600">{orgs.map((o) => `${o.name} (${o.role})`).join(', ')}</p>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             {CARDS.map((c) => (
               <Link key={c.href} href={c.href} className="rounded-lg border bg-white p-4 hover:border-blue-400">
                 <h2 className="mb-1 font-semibold">{c.title}</h2>

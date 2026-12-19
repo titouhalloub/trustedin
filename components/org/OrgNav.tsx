@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 
 const TABS = [
   { href: '/org', label: 'Overview' },
+  { href: '/org/members', label: 'Team' },
   { href: '/org/import', label: 'Import candidates' },
   { href: '/org/board', label: 'Hiring board' },
   { href: '/org/credentials', label: 'Partner credentials' },
