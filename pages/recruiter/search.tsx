@@ -1,3 +1,4 @@
+import { ROLE_TEMPLATES, TEMPLATE_LANGUAGES, templateCriteria, type RoleTemplate } from '@/lib/roleTemplates';
 
 import { useEffect, useState } from 'react';
 import RecruiterDashboardLayout from './RecruiterDashboardLayout';
@@ -107,6 +108,7 @@ const CandidateSearchPage = () => {
   const [smartCriteria, setSmartCriteria] = useState<any | null>(null);
   const [smartResults, setSmartResults] = useState<any[] | null>(null);
   const [smartNote, setSmartNote] = useState('');
+  const [tplLang, setTplLang] = useState('French');
 
 
   // Fetch recruiter's projects
@@ -185,6 +187,21 @@ const CandidateSearchPage = () => {
       setSmartResults(data || []);
     } catch (e: any) {
       toast({ title: 'Smart search failed', description: e.message, variant: 'destructive' });
+    }
+    setSmartBusy(false);
+  };
+
+  // Ready-made role search (BPO templates): the chosen language is required and weighs heavily.
+  const runTemplate = async (tpl: RoleTemplate) => {
+    setSmartBusy(true); setSmartNote(`${tpl.label}, ${tplLang} required`); setVisible(10); setSmartText('');
+    try {
+      const criteria = templateCriteria(tpl, tplLang);
+      setSmartCriteria(criteria);
+      const { data, error } = await supabase.rpc('smart_search_candidates', { p_criteria: criteria, p_limit: 50, p_min: 30 });
+      if (error) throw new Error(error.message);
+      setSmartResults(data || []);
+    } catch (e: any) {
+      toast({ title: 'Template search failed', description: e.message, variant: 'destructive' });
     }
     setSmartBusy(false);
   };
@@ -412,6 +429,16 @@ const CandidateSearchPage = () => {
             <Button onClick={runSmart} disabled={smartBusy || smartText.trim().length < 3}>{smartBusy ? 'Searching...' : 'Find candidates'}</Button>
           </div>
           <p className="text-xs text-muted-foreground">Understands skills, location, years and remote work, then shows only the strongest matches and why.</p>
+          <div className="flex flex-wrap items-center gap-2 border-t pt-2">
+            <span className="text-sm font-medium">Role templates:</span>
+            {ROLE_TEMPLATES.map((tpl) => (
+              <Button key={tpl.id} size="sm" variant="outline" title={tpl.blurb} disabled={smartBusy} onClick={() => runTemplate(tpl)}>{tpl.label}</Button>
+            ))}
+            <Label htmlFor="tpl-lang" className="ml-2 text-sm">Required language</Label>
+            <select id="tpl-lang" className="rounded border px-2 py-1 text-sm" value={tplLang} onChange={(e) => setTplLang(e.target.value)}>
+              {TEMPLATE_LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </div>
         </div>
 
         <div className="mb-4 space-y-2 rounded-md border bg-background p-3">
