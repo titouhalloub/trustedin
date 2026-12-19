@@ -3,7 +3,7 @@ import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
 import { useUserRole } from '@/hooks/useUserRole';
 
 // ✅ Define the status type
-export type SubscriptionStatus = 'active' | 'inactive' | 'canceled' | 'past_due';
+export type SubscriptionStatus = 'active' | 'trialing' | 'inactive' | 'canceled' | 'past_due';
 
 // ✅ Define what a subscription looks like
 interface Subscription {
@@ -59,5 +59,5 @@ export function useSubscriptionStatus(userId?: string) {
     return { isActive: true, loading: false };
   }
 
-  return { isActive: status === 'active', loading };
+  return { isActive: status === 'active' || status === 'trialing', loading };
 }
