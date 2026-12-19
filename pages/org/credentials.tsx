@@ -18,6 +18,11 @@ export default function OrgCredentials() {
     const { ok, j } = await call('/api/org/partner-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ organization_id: org!.id }) });
     setMsg(ok ? 'Request sent. A TrustedIn admin will review it.' : j.error); if (ok) load(org!.id);
   };
+  const [contact, setContact] = useState('');
+  const saveContact = async () => {
+    const { ok, j } = await call('/api/org/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ organization_id: org!.id, contact_email: contact }) });
+    setMsg(ok ? 'Contact email saved.' : j.error);
+  };
   const issue = async () => {
     const { ok, j } = await call('/api/org/credentials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ organization_id: org!.id, ...f }) });
     setMsg(ok ? 'Credential issued.' : j.error); if (ok) { setF({ ...f, title: '', level: '', detail: '' }); load(org!.id); }
@@ -28,6 +33,12 @@ export default function OrgCredentials() {
   return (
     <main className="mx-auto max-w-3xl p-6 space-y-5">
       <h1 className="text-2xl font-semibold">Partner credentials: {org.name}</h1>
+      {org.role === 'owner' && (
+        <div className="flex gap-2 items-center text-sm">
+          <input className="border rounded px-2 py-1 flex-1" placeholder="Contact email shown on shared profiles" value={contact} onChange={(e) => setContact(e.target.value)} />
+          <button className="px-3 py-1 rounded border" onClick={saveContact}>Save</button>
+        </div>
+      )}
       {data.partner_status === 'approved' ? (
         <div className="space-y-2">
           <p className="text-sm text-gray-600">Credentials appear as “assessed by {org.name}”. Only people who claimed their profile through your invitation can receive one. A placement also counts as an employer confirmation.</p>
