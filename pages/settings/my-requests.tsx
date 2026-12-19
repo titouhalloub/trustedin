@@ -121,7 +121,7 @@ const SentRequestsList = () => {
 const MyRequestsPage: NextPage = () => {
   return (
     <div className="min-h-screen bg-gray-50/50 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-4xl mx-auto space-y-4"><a href="/settings/verification-inbox" className="text-sm text-blue-600 underline">Verification requests sent to me</a><SentRequestsList /></div>
+      <div className="max-w-4xl mx-auto space-y-4"><a href="/settings" className="block text-sm text-blue-600 underline">← Settings</a><a href="/settings/verification-inbox" className="text-sm text-blue-600 underline">Verification requests sent to me</a><SentRequestsList /></div>
     </div>
   );
 };

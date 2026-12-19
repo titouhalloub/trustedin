@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useUser } from '@supabase/auth-helpers-react';
-import { Home, Search, Briefcase, BarChart2, FolderKanban, Share2, Contact, SlidersHorizontal } from 'lucide-react';
+import { Home, Search, Briefcase, BarChart2, FolderKanban, Share2, Contact, SlidersHorizontal, Users, Upload, BadgeCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
@@ -18,6 +18,9 @@ const RecruiterDashboardLayout = ({ children }: { children: ReactNode }) => {
     { name: 'Candidate Search', href: '/recruiter/search', icon: Search },
     { name: 'Scoring Models', href: '/recruiter/scoring', icon: SlidersHorizontal },
     { name: 'Job Postings', href: '/recruiter/jobs', icon: Briefcase },
+    { name: 'Hiring Board', href: '/org/board', icon: Users },
+    { name: 'Import Candidates', href: '/org/import', icon: Upload },
+    { name: 'Partner Credentials', href: '/org/credentials', icon: BadgeCheck },
     { name: 'Analytics', href: '/recruiter/analytics', icon: BarChart2 },
     { name: 'ATS Integration', href: '#', icon: Share2, comingSoon: true },
     { name: 'CRM Integration', href: '#', icon: Contact, comingSoon: true },

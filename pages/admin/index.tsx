@@ -14,6 +14,7 @@ export default function AdminDashboard() {
           <TabsTrigger value="posts">Posts</TabsTrigger>
           <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
           <TabsTrigger value="verifications">Verifications</TabsTrigger>
+          <TabsTrigger value="partners">Partners</TabsTrigger>
           <TabsTrigger value="logs">Logs</TabsTrigger>
         </TabsList>
 
@@ -26,6 +27,11 @@ export default function AdminDashboard() {
           <h2 className="text-xl font-semibold mb-2">Subscription Management</h2>
           <p>Manually activate user subscriptions. <Link href="/admin/subscriptions" className="text-blue-600 hover:underline">Manage Subscriptions</Link></p>
           <p>Tune how the Trust Score is computed per professional type. <Link href="/admin/scoring" className="text-blue-600 hover:underline">Trust Score configuration</Link></p>
+        </TabsContent>
+
+        <TabsContent value="partners">
+          <h2 className="text-xl font-semibold mb-2">Partner Approvals</h2>
+          <p>Approve organizations that may issue assessed-by credentials and confirm placements. <Link href="/admin/partners" className="text-blue-600 hover:underline">Review partner requests</Link></p>
         </TabsContent>
 
         <TabsContent value="verifications">

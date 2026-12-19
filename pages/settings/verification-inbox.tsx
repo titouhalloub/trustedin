@@ -84,7 +84,7 @@ const VerificationInbox = () => {
 const VerificationInboxPage: NextPage = () => (
   <div className="min-h-screen bg-gray-50/50 p-4 sm:p-6 lg:p-8">
     <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex gap-4 text-sm"><Link href="/settings/my-requests" className="text-blue-600 underline">My sent requests</Link></div>
+      <div className="flex gap-4 text-sm"><Link href="/settings" className="text-blue-600 underline">← Settings</Link><Link href="/settings/my-requests" className="text-blue-600 underline">My sent requests</Link></div>
       <VerificationInbox />
     </div>
   </div>
