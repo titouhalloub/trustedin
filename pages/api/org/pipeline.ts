@@ -27,13 +27,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       memberIds.length ? admin.from('profiles').select('id, full_name, headline').in('id', memberIds) : Promise.resolve({ data: [] as any[] }),
       importedIds.length ? admin.from('org_imported_candidates').select('id, full_name, headline, status').in('id', importedIds) : Promise.resolve({ data: [] as any[] }),
     ]);
+    const { data: links } = memberIds.length ? await admin.from('org_member_links').select('user_id, status').eq('organization_id', orgId).in('user_id', memberIds) : { data: [] as any[] };
+    const lm = new Map((links || []).map((l: any) => [l.user_id, l.status]));
     const pm = new Map((profs.data || []).map((p: any) => [p.id, p]));
     const im = new Map((imps.data || []).map((p: any) => [p.id, p]));
     return res.status(200).json({
       role: ctx.role,
       cards: (rows || []).map((r: any) => {
         const p: any = r.candidate_id ? pm.get(r.candidate_id) : im.get(r.imported_id);
-        return { id: r.id, stage: r.stage, note: r.note, name: p?.full_name || 'Unknown', headline: p?.headline || null, kind: r.candidate_id ? 'member' : 'imported', status: r.imported_id ? p?.status : null };
+        return { id: r.id, stage: r.stage, note: r.note, name: p?.full_name || 'Unknown', headline: p?.headline || null, kind: r.candidate_id ? 'member' : 'imported', candidate_id: r.candidate_id || null, link: r.candidate_id ? (lm.get(r.candidate_id) || 'none') : null, status: r.imported_id ? p?.status : null };
       }),
     });
   }

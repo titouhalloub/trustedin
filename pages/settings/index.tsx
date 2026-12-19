@@ -9,6 +9,7 @@ const CARDS: Card[] = [
   { href: '/settings/verification-inbox', title: 'Verification inbox', text: 'Requests from other members asking you to verify their experience.' },
   { href: '/settings/my-requests', title: 'My verification requests', text: 'Requests you sent and where each one stands.' },
   { href: '/trust-report', title: 'Trust report', text: 'The evidence behind your trust score.' },
+  { href: '/settings/org-requests', title: 'Organization requests', text: 'Accept or decline organizations that want to link with your profile.' },
   { href: '/org', title: 'Organization', text: 'Import candidates, run a hiring board and issue partner credentials.' },
 ];
 
