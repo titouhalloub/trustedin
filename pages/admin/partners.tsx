@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 export default function AdminPartners() {
   const [rows, setRows] = useState<any[]>([]);
@@ -15,6 +16,7 @@ export default function AdminPartners() {
   };
   return (
     <main className="mx-auto max-w-3xl p-6 space-y-4">
+      <Link href="/admin" className="text-sm text-blue-600 hover:underline">← Admin</Link>
       <h1 className="text-2xl font-semibold">Partner approvals</h1>
       {msg && <p className="text-red-600">{msg}</p>}
       <table className="w-full text-sm">

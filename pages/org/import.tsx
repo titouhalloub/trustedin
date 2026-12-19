@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import OrgNav from '@/components/org/OrgNav';
 import Papa from 'papaparse';
 
 type Org = { id: number; name: string; role: string };
@@ -54,6 +55,7 @@ export default function OrgImport() {
   if (orgs === null) return <main className="p-6">Loading…</main>;
   return (
     <main className="mx-auto max-w-4xl p-6 space-y-6">
+      <OrgNav />
       <h1 className="text-2xl font-semibold">Import candidates</h1>
       {orgs.length === 0 ? (
         <div className="space-y-2">

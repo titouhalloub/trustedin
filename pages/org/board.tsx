@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import OrgNav from '@/components/org/OrgNav';
 
 type Org = { id: number; name: string; role: string };
 type Card = { id: string; stage: string; note: string | null; name: string; headline: string | null; kind: string; status: string | null };
@@ -53,6 +54,7 @@ export default function OrgBoard() {
   if (!org) return <main className="p-6">{msg || 'Loading…'}</main>;
   return (
     <main className="mx-auto max-w-5xl p-4 space-y-4">
+      <OrgNav />
       <h1 className="text-2xl font-semibold">{org.name}: hiring board</h1>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <select className="border rounded px-2 py-1" value={project ?? ''} onChange={(e) => setProject(Number(e.target.value))}>

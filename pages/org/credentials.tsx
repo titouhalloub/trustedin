@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import OrgNav from '@/components/org/OrgNav';
 
 type Org = { id: number; name: string; role: string };
 
@@ -32,6 +33,7 @@ export default function OrgCredentials() {
   if (!org || !data) return <main className="p-6">{msg || 'Loading…'}</main>;
   return (
     <main className="mx-auto max-w-3xl p-6 space-y-5">
+      <OrgNav />
       <h1 className="text-2xl font-semibold">Partner credentials: {org.name}</h1>
       {org.role === 'owner' && (
         <div className="flex gap-2 items-center text-sm">

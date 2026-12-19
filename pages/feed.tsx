@@ -15,7 +15,7 @@ import { ProfileFeed } from '@/components/ProfileFeed';
 import { PapoCard } from '@/components/papo/PapoCard';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
-import { Search, Home, Users, Mail, Briefcase, LayoutGrid } from 'lucide-react';
+import { Search, Home, Users, Mail, Briefcase, LayoutGrid, Settings } from 'lucide-react';
 import { NotificationBell } from '@/components/NotificationBell'; // Keep this import
 import { Profile, Post, Papo } from '@/lib/types';
 import { transformRawPost } from '@/lib/utils';
@@ -185,6 +185,9 @@ export default function FeedPage({
     {/* Right Section: Profile */}
     <div className="flex items-center gap-2">
       <NotificationBell />
+      <Link href="/settings" aria-label="Settings" title="Settings" className="rounded-md p-2 text-muted-foreground hover:bg-muted">
+        <Settings className="h-5 w-5" />
+      </Link>
       <Link href="/profile">
         <Avatar className="h-8 w-8 cursor-pointer">
           <AvatarImage src={profile.avatar_url ?? undefined} alt={profile.full_name || 'User'} />

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
-import { Briefcase, Gift, Home, LayoutGrid, Mail, Search, Users } from 'lucide-react';
+import { Briefcase, Gift, Home, LayoutGrid, Mail, Search, Settings, ShieldCheck, Users } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Logo from '@/components/Logo';
@@ -28,14 +28,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const user = useUser();
   const supabase = useSupabaseClient();
   const { pathname } = useRouter();
-  const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null } | null>(null);
+  const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null; role?: string | null } | null>(null);
   const show = !!user && !NO_NAV.includes(pathname);
 
   useEffect(() => {
     if (!show || !user) return;
     supabase
       .from('profiles')
-      .select('full_name, avatar_url')
+      .select('full_name, avatar_url, role')
       .eq('id', user.id)
       .maybeSingle()
       .then(({ data }) => setProfile(data));
@@ -71,6 +71,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Search className="h-5 w-5" />
             </Link>
             <NotificationBell />
+            {profile?.role === 'admin' && (
+              <Link href="/admin" aria-label="Admin" title="Admin" className="rounded-md p-2 text-muted-foreground hover:bg-muted">
+                <ShieldCheck className="h-5 w-5" />
+              </Link>
+            )}
+            <Link href="/settings" aria-label="Settings" title="Settings" className="rounded-md p-2 text-muted-foreground hover:bg-muted">
+              <Settings className="h-5 w-5" />
+            </Link>
             <Link href="/profile" aria-label="Your profile">
               <Avatar className="h-8 w-8">
                 <AvatarImage src={profile?.avatar_url ?? undefined} alt={profile?.full_name || 'You'} />

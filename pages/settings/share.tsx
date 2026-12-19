@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 export default function ShareSettings() {
   const [data, setData] = useState<{ shares: any[]; orgs: { id: number; name: string }[] } | null>(null);
@@ -19,6 +20,7 @@ export default function ShareSettings() {
   if (!data) return <main className="p-6">{msg || 'Loading…'}</main>;
   return (
     <main className="mx-auto max-w-2xl p-6 space-y-4">
+      <Link href="/settings" className="text-sm text-blue-600 hover:underline">← Settings</Link>
       <h1 className="text-2xl font-semibold">Share your verified profile</h1>
       <p className="text-sm text-gray-600">Anyone with the link sees your name, headline, verifications, experience, education and skills. Never your email. Revoke it any time; links expire after 90 days.</p>
       <div className="flex flex-wrap gap-2">
