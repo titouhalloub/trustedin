@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, ShieldCheck, ShieldQuestion } from 'lucide-react';
+import { useLang } from '@/lib/useLang';
+import { acceptT } from '@/lib/pageI18n';
 
 type Invitation = {
   email: string;
@@ -19,6 +21,8 @@ type Outcome = { decision: 'approve' | 'decline'; credit: number; creditPaid: bo
 export default function AcceptProfessionalVerificationPage() {
   const router = useRouter();
   const supabase = useSupabaseClient();
+  const [lang, setLang] = useLang();
+  const L = acceptT(lang);
   const user = useUser();
   const token = typeof router.query.token === 'string' ? router.query.token : '';
   const [invitation, setInvitation] = useState<Invitation | null>(null);
@@ -36,7 +40,7 @@ export default function AcceptProfessionalVerificationPage() {
   useEffect(() => {
     if (!router.isReady) return;
     if (!token) {
-      setPageError('This invitation link is missing its token.');
+      setPageError(L.missingToken);
       setLoadingInvitation(false);
       return;
     }
@@ -45,7 +49,7 @@ export default function AcceptProfessionalVerificationPage() {
     fetch('/api/verifications/professional/accept?token=' + encodeURIComponent(token))
       .then(async (response) => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'This invitation could not be loaded.');
+        if (!response.ok) throw new Error(data.error || L.loadFail);
         return data as Invitation;
       })
       .then((data) => { if (!cancelled) setInvitation(data); })
@@ -60,7 +64,7 @@ export default function AcceptProfessionalVerificationPage() {
     fetch('/api/verifications/professional/claim', { method: 'POST' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d && d.claimed > 0) setNotice(`Your ${d.claimed} confirmation${d.claimed === 1 ? '' : 's'} ${d.claimed === 1 ? 'is' : 'are'} now linked to your account${d.credits ? ` and ${d.credits} credits were added` : ''}.`);
+        if (d && d.claimed > 0) setNotice(L.linked(d.claimed, d.credits || 0));
       })
       .catch(() => {});
   }, [user?.id, user?.email, user?.email_confirmed_at]);
@@ -76,10 +80,10 @@ export default function AcceptProfessionalVerificationPage() {
         body: JSON.stringify({ token, decision, name, title }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not submit your response.');
+      if (!response.ok) throw new Error(data.error || L.submitFail);
       setOutcome({ decision, credit: data.credit || 0, creditPaid: !!data.creditPaid, hasAccount: !!data.hasAccount });
     } catch (error: any) {
-      setPageError(error.message || 'Could not submit your response.');
+      setPageError(error.message || L.submitFail);
     } finally {
       setDecisionLoading(false);
     }
@@ -100,10 +104,10 @@ export default function AcceptProfessionalVerificationPage() {
         const redirectUrl = window.location.origin + '/professional-verification/accept?token=' + encodeURIComponent(token);
         const { data, error } = await supabase.auth.signUp({ email: invitation.email, password, options: { emailRedirectTo: redirectUrl } });
         if (error) throw error;
-        if (!data.session) setNotice('Check your email to confirm your account. Your confirmation will be linked to it automatically.');
+        if (!data.session) setNotice(L.confirmEmail);
       }
     } catch (error: any) {
-      setPageError(error.message || 'Could not authenticate.');
+      setPageError(error.message || L.authFail);
     } finally {
       setAuthLoading(false);
     }
@@ -118,15 +122,19 @@ export default function AcceptProfessionalVerificationPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-12">
       <div className="mx-auto max-w-xl">
+        <div className="mb-2 flex justify-end gap-2 text-sm">
+          <button type="button" className={lang === 'en' ? 'font-semibold underline' : 'text-muted-foreground'} onClick={() => setLang('en')}>EN</button>
+          <button type="button" className={lang === 'fr' ? 'font-semibold underline' : 'text-muted-foreground'} onClick={() => setLang('fr')}>FR</button>
+        </div>
         <a href="/" className="mb-6 block text-center text-3xl font-extrabold text-blue-600">TrustedIn</a>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ShieldCheck className="h-6 w-6 text-blue-600" />
-              Professional verification request
+              {L.title}
             </CardTitle>
             <CardDescription>
-              No account needed. Review the claim and confirm it only if you can genuinely vouch for it. Opening this link does not verify anything by itself.
+              {L.intro}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -135,61 +143,61 @@ export default function AcceptProfessionalVerificationPage() {
             {invitation && (
               <>
                 <div className="rounded-lg border bg-white p-4 space-y-2">
-                  <p className="text-sm text-muted-foreground">{invitation.candidateName} asks you to verify:</p>
-                  <p className="font-semibold">{invitation.claim.title || 'Professional profile entry'}</p>
+                  <p className="text-sm text-muted-foreground">{L.asks(invitation.candidateName)}</p>
+                  <p className="font-semibold">{invitation.claim.title || L.entry}</p>
                   {invitation.claim.organization && <p>{invitation.claim.organization}</p>}
                   {invitation.claim.details && <p className="text-sm text-muted-foreground">{invitation.claim.details}</p>}
-                  <p className="text-xs text-muted-foreground">Invitation sent to {invitation.email}</p>
+                  <p className="text-xs text-muted-foreground">{L.sentTo(invitation.email)}</p>
                 </div>
 
                 {outcome ? (
                   <div className="space-y-4">
                     <div className="space-y-2 text-center py-2">
                       <ShieldCheck className="mx-auto h-10 w-10 text-green-600" />
-                      <p className="font-semibold">{outcome.decision === 'approve' ? 'Verification confirmed' : 'Request declined'}</p>
-                      <p className="text-sm text-muted-foreground">Thank you for helping make professional claims more trustworthy.</p>
-                      {outcome.creditPaid && <p className="text-sm text-green-700">You earned {outcome.credit} credits.</p>}
+                      <p className="font-semibold">{outcome.decision === 'approve' ? L.confirmed : L.declined}</p>
+                      <p className="text-sm text-muted-foreground">{L.thanks}</p>
+                      {outcome.creditPaid && <p className="text-sm text-green-700">{L.earned(outcome.credit)}</p>}
                     </div>
                     {outcome.decision === 'approve' && !outcome.hasAccount && !user && (
                       <form onSubmit={authenticate} className="space-y-3 rounded-lg border bg-white p-4">
-                        <p className="font-medium">Want full verifier status? (optional)</p>
+                        <p className="font-medium">{L.fullStatus}</p>
                         <p className="text-sm text-muted-foreground">
-                          Create a free TrustedIn account with {invitation.email}. Your confirmation is linked to it, you collect {credit} credits, and your own confirmations carry more weight.
+                          {L.createAccountText(invitation.email, credit)}
                         </p>
                         <div className="space-y-2">
-                          <Label htmlFor="password">Password</Label>
+                          <Label htmlFor="password">{L.password}</Label>
                           <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} />
                         </div>
                         <Button className="w-full" type="submit" disabled={authLoading}>
                           {authLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          {authMode === 'signup' ? 'Create free account' : 'Sign in'}
+                          {authMode === 'signup' ? L.createFree : L.signIn}
                         </Button>
                         <p className="text-center text-sm text-muted-foreground">
-                          {authMode === 'signup' ? 'Already a member?' : 'New to TrustedIn?'}{' '}
+                          {authMode === 'signup' ? L.already : L.newTo}{' '}
                           <button type="button" className="font-medium text-blue-600 underline" onClick={() => { setAuthMode(authMode === 'signup' ? 'login' : 'signup'); setPageError(''); setNotice(''); }}>
-                            {authMode === 'signup' ? 'Sign in' : 'Create an account'}
+                            {authMode === 'signup' ? L.signIn : L.createAccount}
                           </button>
                         </p>
                       </form>
                     )}
-                    <Button className="w-full" variant="outline" onClick={() => router.push('/')}>Continue to TrustedIn</Button>
+                    <Button className="w-full" variant="outline" onClick={() => router.push('/')}>{L.continue}</Button>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="verifier-name">Your full name</Label>
+                      <Label htmlFor="verifier-name">{L.yourName}</Label>
                       <Input id="verifier-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="name" />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="verifier-title">Your role and how you know {invitation.candidateName} (optional)</Label>
-                      <Input id="verifier-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="e.g. HR manager at the company; direct manager" />
+                      <Label htmlFor="verifier-title">{L.yourRole(invitation.candidateName)}</Label>
+                      <Input id="verifier-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder={L.rolePlaceholder} />
                     </div>
                     <Button className="w-full" disabled={decisionLoading || name.trim().length < 2} onClick={() => respond('approve')}>
                       {decisionLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
-                      I confirm this claim
+                      {L.confirm}
                     </Button>
                     <Button className="w-full" variant="outline" disabled={decisionLoading} onClick={() => respond('decline')}>
-                      <ShieldQuestion className="mr-2 h-4 w-4" /> I can't verify this claim
+                      <ShieldQuestion className="mr-2 h-4 w-4" /> {L.cannot}
                     </Button>
                   </div>
                 )}
