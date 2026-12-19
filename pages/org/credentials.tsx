@@ -1,0 +1,66 @@
+import { useEffect, useState } from 'react';
+
+type Org = { id: number; name: string; role: string };
+
+export default function OrgCredentials() {
+  const [org, setOrg] = useState<Org | null>(null);
+  const [data, setData] = useState<any>(null);
+  const [msg, setMsg] = useState('');
+  const [f, setF] = useState({ imported_id: '', kind: 'language', title: '', level: '', detail: '' });
+
+  const load = async (id: number) => { const r = await fetch(`/api/org/credentials?org=${id}`); if (r.ok) setData(await r.json()); };
+  useEffect(() => {
+    fetch('/api/org/mine').then((r) => r.json()).then((j: Org[]) => { if (j[0]) { setOrg(j[0]); load(j[0].id); } else setMsg('Create an organization first (Import candidates page).'); });
+  }, []);
+
+  const call = async (url: string, init: RequestInit) => { const r = await fetch(url, init); return { ok: r.ok, j: await r.json() }; };
+  const requestPartner = async () => {
+    const { ok, j } = await call('/api/org/partner-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ organization_id: org!.id }) });
+    setMsg(ok ? 'Request sent. A TrustedIn admin will review it.' : j.error); if (ok) load(org!.id);
+  };
+  const issue = async () => {
+    const { ok, j } = await call('/api/org/credentials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ organization_id: org!.id, ...f }) });
+    setMsg(ok ? 'Credential issued.' : j.error); if (ok) { setF({ ...f, title: '', level: '', detail: '' }); load(org!.id); }
+  };
+  const revoke = async (id: string) => { const { ok, j } = await call(`/api/org/credentials?org=${org!.id}&id=${id}`, { method: 'DELETE' }); setMsg(ok ? 'Revoked.' : j.error); if (ok) load(org!.id); };
+
+  if (!org || !data) return <main className="p-6">{msg || 'Loading…'}</main>;
+  return (
+    <main className="mx-auto max-w-3xl p-6 space-y-5">
+      <h1 className="text-2xl font-semibold">Partner credentials: {org.name}</h1>
+      {data.partner_status === 'approved' ? (
+        <div className="space-y-2">
+          <p className="text-sm text-gray-600">Credentials appear as “assessed by {org.name}”. Only people who claimed their profile through your invitation can receive one. A placement also counts as an employer confirmation.</p>
+          <select className="border rounded px-2 py-1" value={f.imported_id} onChange={(e) => setF({ ...f, imported_id: e.target.value })}>
+            <option value="">Select person…</option>
+            {data.claimed.map((c: any) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
+          </select>{' '}
+          <select className="border rounded px-2 py-1" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+            {['language', 'skill', 'assessment', 'placement'].map((k) => <option key={k}>{k}</option>)}
+          </select>
+          <div className="flex gap-2">
+            <input className="border rounded px-2 py-1 flex-1" placeholder="Title (e.g. French)" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+            <input className="border rounded px-2 py-1 w-24" placeholder="Level" value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} />
+          </div>
+          <input className="border rounded px-2 py-1 w-full" placeholder="Detail (optional)" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} />
+          <button className="px-3 py-1 rounded bg-blue-600 text-white" onClick={issue}>Issue credential</button>
+        </div>
+      ) : data.partner_status === 'requested' ? (
+        <p>Your partner request is pending review.</p>
+      ) : (
+        <div className="space-y-2">
+          <p>Only approved partners can issue credentials.{data.partner_status === 'rejected' ? ' Your last request was declined.' : ''}</p>
+          {org.role === 'owner' && <button className="px-3 py-1 rounded bg-blue-600 text-white" onClick={requestPartner}>Request partner approval</button>}
+        </div>
+      )}
+      {msg && <p className="text-sm">{msg}</p>}
+      <table className="w-full text-sm">
+        <thead><tr className="text-left"><th>Person</th><th>Type</th><th>Credential</th><th /></tr></thead>
+        <tbody>{data.credentials.map((c: any) => (
+          <tr key={c.id} className="border-t"><td>{c.candidate_name}</td><td>{c.kind}</td><td>{c.title}{c.level ? ` (${c.level})` : ''}</td>
+            <td>{data.partner_status === 'approved' && <button className="text-red-600" onClick={() => revoke(c.id)}>Revoke</button>}</td></tr>
+        ))}</tbody>
+      </table>
+    </main>
+  );
+}
