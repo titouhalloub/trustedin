@@ -47,10 +47,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!imp || imp.status === 'declined') return res.status(404).json({ error: 'Imported person not found.' });
       row.imported_id = imp.id;
     } else if (typeof req.body?.candidate_ref === 'string') {
-      const m = req.body.candidate_ref.match(UUID);
-      if (!m) return res.status(400).json({ error: 'Paste a TrustedIn profile link or id.' });
-      const { data: prof } = await admin.from('profiles').select('id').eq('id', m[0]).maybeSingle();
-      if (!prof) return res.status(404).json({ error: 'No member with this id.' });
+      const raw = req.body.candidate_ref.trim();
+      const m = raw.match(UUID);
+      let prof: { id: string } | null = null;
+      if (m) {
+        ({ data: prof } = await admin.from('profiles').select('id').eq('id', m[0]).maybeSingle());
+      } else {
+        // @username, bare username, or a profile link ending in a username
+        const handle = raw.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop()!.replace(/^@/, '').toLowerCase();
+        if (!/^[a-z0-9._-]{2,64}$/.test(handle)) return res.status(400).json({ error: 'Paste a profile link, an @username or a profile id.' });
+        ({ data: prof } = await admin.from('profiles').select('id').eq('username', handle).maybeSingle());
+      }
+      if (!prof) return res.status(404).json({ error: 'No member found for this link, @username or id.' });
       row.candidate_id = prof.id;
     } else return res.status(400).json({ error: 'Choose a person to add.' });
     const { error } = await admin.from('project_pipeline').insert(row);

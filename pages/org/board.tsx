@@ -74,7 +74,7 @@ export default function OrgBoard() {
             {imported.map((c) => <option key={c.id} value={c.id}>{c.full_name} ({c.status})</option>)}
           </select>
           <button className="px-3 py-1 rounded border" disabled={!importedId} onClick={() => add({ imported_id: importedId })}>Add</button>
-          <input className="border rounded px-2 py-1 w-72" placeholder="Or paste a TrustedIn profile link" value={ref} onChange={(e) => setRef(e.target.value)} />
+          <input className="border rounded px-2 py-1 w-72" placeholder="Profile link, @username or id" value={ref} onChange={(e) => setRef(e.target.value)} />
           <button className="px-3 py-1 rounded border" disabled={!ref} onClick={() => add({ candidate_ref: ref })}>Add member</button>
         </div>
       )}
