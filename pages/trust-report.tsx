@@ -67,7 +67,7 @@ export default function TrustReport() {
   const user = useUser();
   const [lang, setLang] = useLang();
   const L = trustT(lang);
-  const dl = (v?: string | null) => dl(v, L.dateNA, lang);
+  const dl = (v?: string | null) => dateLabel(v, L.dateNA, lang);
   const { isLoading: sessionLoading } = useSessionContext();
   const [data, setData] = useState<DossierData | null>(null);
   const [loading, setLoading] = useState(true);
