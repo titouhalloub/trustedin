@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
-import { Briefcase, Gift, Home, LayoutGrid, Mail, Search, Settings, ShieldCheck, Users } from 'lucide-react';
+import { Briefcase, Building2, Gift, Home, LayoutGrid, Mail, Search, Settings, ShieldCheck, Users } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Logo from '@/components/Logo';
@@ -14,6 +14,7 @@ const LINKS = [
   { href: '/network', label: 'Network', icon: Users, match: '/network' },
   { href: '/messages', label: 'Messages', icon: Mail, match: '/messages' },
   { href: '/jobs', label: 'Jobs', icon: Briefcase, match: '/jobs' },
+  { href: '/org', label: 'Org', icon: Building2, match: '/org' },
   { href: '/profile/referrals', label: 'Referrals', icon: Gift, match: '/profile/referrals' },
   { href: '/papo/dashboard', label: 'Papo', icon: LayoutGrid, match: '/papo' },
 ];
