@@ -43,7 +43,7 @@ export default function OrgCredentials() {
       )}
       {data.partner_status === 'approved' ? (
         <div className="space-y-2">
-          <p className="text-sm text-gray-600">Credentials appear as “assessed by {org.name}”. Only people who claimed their profile through your invitation can receive one. A placement also counts as an employer confirmation.</p>
+          <p className="text-sm text-gray-600">Credentials appear as “assessed by {org.name}”. Only people who claimed their profile through your invitation, or accepted your link request from the hiring board, can receive one. A placement also counts as an employer confirmation.</p>
           <select className="border rounded px-2 py-1" value={f.imported_id} onChange={(e) => setF({ ...f, imported_id: e.target.value })}>
             <option value="">Select person…</option>
             {data.claimed.map((c: any) => <option key={c.id} value={c.id}>{c.full_name}</option>)}

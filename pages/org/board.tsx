@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import OrgNav from '@/components/org/OrgNav';
 
 type Org = { id: number; name: string; role: string };
-type Card = { id: string; stage: string; note: string | null; name: string; headline: string | null; kind: string; status: string | null };
+type Card = { id: string; stage: string; note: string | null; name: string; headline: string | null; kind: string; status: string | null; candidate_id?: string | null; link?: string | null };
 const STAGES = [['shortlist', 'Shortlist'], ['interview', 'Interview'], ['placed', 'Placed']] as const;
 
 export default function OrgBoard() {
@@ -49,6 +49,7 @@ export default function OrgBoard() {
   };
   const patch = async (id: string, body: any) => { const { ok, j } = await call('/api/org/pipeline', 'PATCH', { organization_id: org!.id, id, ...body }); if (!ok) setMsg(j.error); refresh(); };
   const remove = async (id: string) => { await call(`/api/org/pipeline?org=${org!.id}&id=${id}`, 'DELETE'); refresh(); };
+  const requestLink = async (c: Card) => { const { ok, j } = await call('/api/org/links', 'POST', { organization_id: org!.id, candidate_id: c.candidate_id }); setMsg(ok ? 'Request sent. They accept under Settings → Organization requests.' : j.error); refresh(); };
   const editNote = (c: Card) => { const n = window.prompt('Note', c.note || ''); if (n !== null) patch(c.id, { note: n }); };
 
   if (!org) return <main className="p-6">{msg || 'Loading…'}</main>;
@@ -89,6 +90,7 @@ export default function OrgBoard() {
                 <article key={c.id} className="rounded border bg-white p-2 text-sm space-y-1">
                   <div className="font-medium">{c.name}{c.kind === 'imported' && <span className="ml-1 text-xs text-gray-500">({c.status})</span>}</div>
                   {c.headline && <div className="text-gray-600">{c.headline}</div>}
+                  {c.kind === 'member' && <div className="text-xs text-gray-500">Link: {c.link === 'none' ? 'not requested' : c.link}{canEdit && c.link === 'none' && <button className="ml-2 text-blue-600" onClick={() => requestLink(c)}>Ask consent</button>}</div>}
                   {c.note && <div className="text-xs text-gray-700 whitespace-pre-wrap">{c.note}</div>}
                   {canEdit && (
                     <div className="flex gap-2 text-xs pt-1">
