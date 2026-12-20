@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import OrgNav from '@/components/org/OrgNav';
+import { TEMPLATE_LANGUAGES } from '@/lib/roleTemplates';
 
 type Org = { id: number; name: string; role: string };
 
@@ -43,17 +44,32 @@ export default function OrgCredentials() {
       )}
       {data.partner_status === 'approved' ? (
         <div className="space-y-2">
-          <p className="text-sm text-gray-600">Credentials appear as “assessed by {org.name}”. Only people who claimed their profile through your invitation, or accepted your link request from the hiring board, can receive one. A placement also counts as an employer confirmation.</p>
+          <p className="text-sm text-gray-600">Credentials appear as “assessed by {org.name}” and count in recruiter search (language and skill credentials match what recruiters look for). Only people who claimed their profile through your invitation, or accepted your link request from the hiring board, can receive one. A placement also counts as an employer confirmation.</p>
           <select className="border rounded px-2 py-1" value={f.imported_id} onChange={(e) => setF({ ...f, imported_id: e.target.value })}>
             <option value="">Select person…</option>
             {data.claimed.map((c: any) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
           </select>{' '}
-          <select className="border rounded px-2 py-1" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+          <select className="border rounded px-2 py-1" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, title: '', level: '' })}>
             {['language', 'skill', 'assessment', 'placement'].map((k) => <option key={k}>{k}</option>)}
           </select>
           <div className="flex gap-2">
-            <input className="border rounded px-2 py-1 flex-1" placeholder="Title (e.g. French)" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-            <input className="border rounded px-2 py-1 w-24" placeholder="Level" value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} />
+            {f.kind === 'language' ? (
+              <>
+                <select className="border rounded px-2 py-1 flex-1" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} aria-label="Language">
+                  <option value="">Select language…</option>
+                  {TEMPLATE_LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
+                <select className="border rounded px-2 py-1 w-28" value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} aria-label="Level">
+                  <option value="">Level…</option>
+                  {['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'Native'].map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </>
+            ) : (
+              <>
+                <input className="border rounded px-2 py-1 flex-1" placeholder="Title (e.g. Customer support assessment)" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+                <input className="border rounded px-2 py-1 w-24" placeholder="Level" value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })} />
+              </>
+            )}
           </div>
           <input className="border rounded px-2 py-1 w-full" placeholder="Detail (optional)" value={f.detail} onChange={(e) => setF({ ...f, detail: e.target.value })} />
           <button className="px-3 py-1 rounded bg-blue-600 text-white" onClick={issue}>Issue credential</button>
