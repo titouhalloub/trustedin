@@ -38,6 +38,7 @@ interface Candidate {
   bio?: string | null;
   trust_score: number;
   reputation_points: number;
+  assessed?: string[] | null;
 }
 
 interface SearchFilters {
@@ -49,6 +50,7 @@ interface SearchFilters {
   location: string;
   industry: string;
   languages: string;
+  assessedOnly: string;
   minExperience: string;
   maxExperience: string;
   graduationYear: string;
@@ -77,6 +79,7 @@ const CandidateSearchPage = () => {
     location: '',
     industry: '',
     languages: '',
+    assessedOnly: '',
     minExperience: '',
     maxExperience: '',
     graduationYear: '',
@@ -94,6 +97,7 @@ const CandidateSearchPage = () => {
   const [activeModelId, setActiveModelId] = useState<string | null>(null);
   const [fitMap, setFitMap] = useState<Record<string, number>>({});
   const [semanticText, setSemanticText] = useState('');
+  const [smartAssessedOnly, setSmartAssessedOnly] = useState(false);
   const [semanticHash, setSemanticHash] = useState<string | null>(null);
   const [semanticMap, setSemanticMap] = useState<Record<string, number>>({});
   const [semanticBusy, setSemanticBusy] = useState(false);
@@ -182,7 +186,7 @@ const CandidateSearchPage = () => {
       if (!r.ok) throw new Error(j.error || 'Search failed');
       setSmartCriteria(j.criteria);
       if (j.note) setSmartNote(j.note);
-      const { data, error } = await supabase.rpc('smart_search_candidates', { p_criteria: j.criteria, p_limit: 50, p_min: 35 });
+      const { data, error } = await supabase.rpc('smart_search_candidates', { p_criteria: smartAssessedOnly ? { ...j.criteria, require_assessed: true } : j.criteria, p_limit: 50, p_min: 35 });
       if (error) throw new Error(error.message);
       setSmartResults(data || []);
     } catch (e: any) {
@@ -195,7 +199,7 @@ const CandidateSearchPage = () => {
   const runTemplate = async (tpl: RoleTemplate) => {
     setSmartBusy(true); setSmartNote(`${tpl.label}, ${tplLang} required`); setVisible(10); setSmartText('');
     try {
-      const criteria = templateCriteria(tpl, tplLang);
+      const criteria = { ...templateCriteria(tpl, tplLang), ...(smartAssessedOnly ? { require_assessed: true } : {}) };
       setSmartCriteria(criteria);
       const { data, error } = await supabase.rpc('smart_search_candidates', { p_criteria: criteria, p_limit: 50, p_min: 30 });
       if (error) throw new Error(error.message);
@@ -291,6 +295,7 @@ const CandidateSearchPage = () => {
         p_graduation_year: debouncedFilters.graduationYear ? parseInt(debouncedFilters.graduationYear, 10) : null,
         p_is_veteran: debouncedFilters.isVeteran === '' || debouncedFilters.isVeteran === 'any' ? null : debouncedFilters.isVeteran === 'true',
         p_open_to_work: debouncedFilters.openToWork === '' || debouncedFilters.openToWork === 'any' ? null : debouncedFilters.openToWork,
+        p_assessed_only: debouncedFilters.assessedOnly === 'true',
       };
 
       console.log('[DEBUG] RPC Parameters:', searchParams);
@@ -438,6 +443,7 @@ const CandidateSearchPage = () => {
             <select id="tpl-lang" className="rounded border px-2 py-1 text-sm" value={tplLang} onChange={(e) => setTplLang(e.target.value)}>
               {TEMPLATE_LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
+            <label className="ml-2 flex items-center gap-1 text-sm"><input type="checkbox" checked={smartAssessedOnly} onChange={(e) => setSmartAssessedOnly(e.target.checked)} /> Assessed by a partner only</label>
           </div>
         </div>
 
@@ -465,6 +471,7 @@ const CandidateSearchPage = () => {
                 <div className="space-y-2"><Label>Location</Label><Input placeholder="New York, NY" value={filters.location} onChange={e => handleFilterChange('location', e.target.value)} /></div>
                 <div className="space-y-2"><Label>Industry</Label><Input placeholder="SaaS, Fintech" value={filters.industry} onChange={e => handleFilterChange('industry', e.target.value)} /></div>
                 <div className="space-y-2"><Label>Languages (comma-separated)</Label><Input placeholder="English, Spanish" value={filters.languages} onChange={e => handleFilterChange('languages', e.target.value)} /></div>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={filters.assessedOnly === 'true'} onChange={e => handleFilterChange('assessedOnly', e.target.checked ? 'true' : '')} /> Assessed by a partner only</label>
                 <div className="space-y-2"><Label>Min Years Experience</Label><Input type="number" placeholder="e.g., 5" value={filters.minExperience} onChange={e => handleFilterChange('minExperience', e.target.value)} /></div>
                 <div className="space-y-2"><Label>Max Years Experience</Label><Input type="number" placeholder="e.g., 10" value={filters.maxExperience} onChange={e => handleFilterChange('maxExperience', e.target.value)} /></div>
                 <div className="space-y-2"><Label>Min Trust Score</Label><Input type="number" min={0} max={1000} placeholder="e.g., 400" value={filters.minTrustScore} onChange={e => handleFilterChange('minTrustScore', e.target.value)} /></div>
@@ -548,6 +555,7 @@ const CandidateSearchPage = () => {
             <CandidateCard
               key={candidate.id}
               candidate={candidate}
+              reasons={candidate.assessed && candidate.assessed.length ? candidate.assessed.map((a) => `Assessed: ${a}`) : undefined}
               fit={fitMap[candidate.id] ?? null}
               semantic={semanticMap[candidate.id] ?? null}
               verdict={selectedProjectId ? verdicts[candidate.id] ?? null : undefined}
