@@ -8,6 +8,7 @@ import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
 import { ProfileFeed } from '@/components/ProfileFeed';
 import { TrustReportCard } from '@/components/TrustReportCard';
 import { ProfileSuggestions } from '@/components/ProfileSuggestions';
+import PartnerCredentialsCard from '@/components/PartnerCredentialsCard';
 import { ProfileSidebar } from '../components/ProfileSidebar';
 import { ProfileNavigation } from '@/components/ProfileNavigation';
 import { PublicProfileHeader } from '@/components/PublicProfileHeader';
@@ -338,6 +339,7 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
             />
             <ProfileNavigation stats={stats} />
             <div className="mt-6 space-y-6 lg:hidden">
+              <PartnerCredentialsCard profileId={viewedProfile.id} />
               <EndorsementsCard profileId={viewedProfile.id} viewerId={user?.id} canEndorse={connection?.status === 'accepted' && user?.id !== viewedProfile.id} name={viewedProfile.full_name} />
               <ProfileLinksCard profileId={viewedProfile.id} />
             </div>
@@ -351,6 +353,7 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
             <div className="sticky top-0 space-y-6 p-4 sm:p-6 lg:p-8">
               {/* The Trust Report card is for the user being viewed */}
               <TrustReportCard userId={viewedProfile.id} />
+              <PartnerCredentialsCard profileId={viewedProfile.id} />
               <EndorsementsCard profileId={viewedProfile.id} viewerId={user?.id} canEndorse={connection?.status === 'accepted' && user?.id !== viewedProfile.id} name={viewedProfile.full_name} />
               <ProfileLinksCard profileId={viewedProfile.id} />
               <ProfileSuggestions />

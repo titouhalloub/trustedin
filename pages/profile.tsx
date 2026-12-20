@@ -16,6 +16,7 @@ import { ProfileFeed } from '@/components/ProfileFeed';
 import { TrustReportCard } from '@/components/TrustReportCard';
 import { ProfileSuggestions } from '@/components/ProfileSuggestions';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import PartnerCredentialsCard from '@/components/PartnerCredentialsCard';
 import { ProfileSidebar } from '../components/ProfileSidebar';
 import { ProfileNavigation } from '@/components/ProfileNavigation';
 import { CreatePostCard } from '@/components/CreatePostCard';
@@ -154,7 +155,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
 
             {isWide === false && (
               <div className="mt-4">
-                <><TrustReportCard userId={profile.id} /><TrustBreakdownCard userId={profile.id} /><EndorsementsCard profileId={profile.id} viewerId={profile.id} /><ProfileLinksCard profileId={profile.id} isOwner /></>
+                <><TrustReportCard userId={profile.id} /><PartnerCredentialsCard profileId={profile.id} /><TrustBreakdownCard userId={profile.id} /><EndorsementsCard profileId={profile.id} viewerId={profile.id} /><ProfileLinksCard profileId={profile.id} isOwner /></>
               </div>
             )}
 
@@ -187,7 +188,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
 
           <aside className="hidden lg:block lg:col-span-4">
             <div className="sticky top-0 space-y-6 p-4 sm:p-6 lg:p-8">
-              {isWide && <><TrustReportCard userId={profile.id} /><TrustBreakdownCard userId={profile.id} /><EndorsementsCard profileId={profile.id} viewerId={profile.id} /><ProfileLinksCard profileId={profile.id} isOwner /></>}
+              {isWide && <><TrustReportCard userId={profile.id} /><PartnerCredentialsCard profileId={profile.id} /><TrustBreakdownCard userId={profile.id} /><EndorsementsCard profileId={profile.id} viewerId={profile.id} /><ProfileLinksCard profileId={profile.id} isOwner /></>}
               <ProfileSuggestions suggestions={suggestions} />
             </div>
           </aside>
