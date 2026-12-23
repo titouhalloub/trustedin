@@ -105,7 +105,7 @@ export default function AuthPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/`,
+        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
         // Let people with several Google accounts choose which one to use.
         queryParams: { prompt: 'select_account' },
       },
@@ -124,7 +124,7 @@ export default function AuthPage() {
       provider: 'linkedin_oidc',
       options: {
         scopes: 'openid profile email w_member_social',
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/`,
+        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
       },
     });
 
