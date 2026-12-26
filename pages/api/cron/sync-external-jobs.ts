@@ -15,7 +15,7 @@ type JobicyJob = {
   jobGeo?: string;
   jobType?: string[];
   jobLevel?: string;
-  jobDescription?: string;
+  jobExcerpt?: string;
   pubDate?: string;
   expiryDate?: string | null;
   salaryMin?: number | null;
@@ -75,7 +75,8 @@ function normalize(job: JobicyJob) {
     location: job.jobGeo?.trim().slice(0, 300) || 'Remote',
     employment_type: Array.isArray(job.jobType) ? job.jobType.join(', ').slice(0, 200) : null,
     seniority_level: job.jobLevel?.trim().slice(0, 100) || null,
-    description: plainText(job.jobDescription),
+    // Public Jobicy access permits summaries, but not republishing full descriptions on duplicate job pages.
+    description: plainText(job.jobExcerpt)?.slice(0, 1500) || null,
     salary_min: job.salaryMin ?? null,
     salary_max: job.salaryMax ?? null,
     salary_currency: job.salaryCurrency ?? null,
@@ -86,7 +87,7 @@ function normalize(job: JobicyJob) {
     last_seen_at: new Date().toISOString(),
     last_checked_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    raw_payload: job,
+    raw_payload: { ...job, jobDescription: undefined },
   };
 }
 
