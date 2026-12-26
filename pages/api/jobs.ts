@@ -2,6 +2,9 @@ import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { JobWithProfile } from '@/lib/types';
 
+const EXTERNAL_JOB_SOURCES = ['jobicy', 'remoteok', 'usajobs'] as const;
+const EXTERNAL_JOBS_PER_SOURCE = 100;
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<JobWithProfile[] | { error: string }>
@@ -14,24 +17,40 @@ export default async function handler(
   const supabase = createServerSupabaseClient({ req, res });
 
   try {
-    const [{ data: jobs, error }, { data: externalJobs, error: externalError }] = await Promise.all([
+    const [jobsResult, ...externalResults] = await Promise.all([
       supabase
         .from('jobs')
         .select('*, profiles(full_name), organizations(name), job_applications(candidate_id)')
         .eq('status', 'open')
         .order('created_at', { ascending: false }),
-      supabase
-        .from('external_jobs')
-        .select('id, title, company_name, location, employment_type, seniority_level, description, salary_min, salary_max, salary_currency, salary_period, published_at, expires_at, source, source_url')
-        .eq('status', 'active')
-        .order('published_at', { ascending: false })
-        .limit(300),
+      ...EXTERNAL_JOB_SOURCES.map(source =>
+        supabase
+          .from('external_jobs')
+          .select('id, title, company_name, location, employment_type, seniority_level, description, salary_min, salary_max, salary_currency, salary_period, published_at, expires_at, source, source_url')
+          .eq('status', 'active')
+          .eq('source', source)
+          .order('published_at', { ascending: false })
+          .limit(EXTERNAL_JOBS_PER_SOURCE)
+      ),
     ]);
 
+    const { data: jobs, error } = jobsResult;
     if (error) throw error;
+
+    const externalError = externalResults.find(result => result.error)?.error;
     if (externalError) throw externalError;
 
-    const normalizedExternal: JobWithProfile[] = (externalJobs || []).map((job: any) => ({
+    // Fetch a fixed quota per source so a high-volume feed cannot crowd out
+    // smaller sources when the combined result set is displayed.
+    const externalJobs = externalResults
+      .flatMap(result => result.data || [])
+      .sort((a, b) => {
+        const aDate = a.published_at ? new Date(a.published_at).getTime() : 0;
+        const bDate = b.published_at ? new Date(b.published_at).getTime() : 0;
+        return bDate - aDate;
+      });
+
+    const normalizedExternal: JobWithProfile[] = externalJobs.map((job: any) => ({
       id: -Number(job.id),
       title: job.title,
       application_method: 'url' as const,
