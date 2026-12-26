@@ -136,21 +136,27 @@ async function fetchText(url: string): Promise<string> {
 
 function decodeXml(value: string): string {
   return value
-    .replace(/^<!\\[CDATA\\[/i, '')
-    .replace(/\\]\\]>$/i, '')
+    .replace(/^<!\[CDATA\[/i, '')
+    .replace(/\]\]>$/i, '')
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&apos;/gi, "'")
-    .replace(/&#(\\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([\\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
     .trim();
 }
 
 function xmlField(block: string, names: string[]): string | null {
   for (const name of names) {
-    const escapedName = name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\async function fetchJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {');
+    const match = block.match(new RegExp(\`<\${name}(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</\${name}\\\\s*>\`, 'i'));
+    if (match?.[1]) return decodeXml(match[1]);
+  }
+  return null;
+}
+
+async function fetchJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {');
     const match = block.match(new RegExp(`<(?:[\\w.-]+:)?${escapedName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${escapedName}\\s*>`, 'i'));
     if (match?.[1]) return decodeXml(match[1]);
   }
