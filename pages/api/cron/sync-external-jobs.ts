@@ -3,6 +3,7 @@ import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 
 const JOBICY_API = 'https://jobicy.com/api/jobs';
 const JOBICY_STATUS_API = 'https://jobicy.com/api/jobs/status';
+const USAJOBS_API = 'https://data.usajobs.gov/api/Search';
 const PAGE_SIZE = 100;
 const MAX_FEED_PAGES = 5;
 const SOURCE = 'Jobicy';
@@ -31,6 +32,48 @@ type JobicyResponse = {
   nextCursor?: string | null;
 };
 
+type UsaJobsDescriptor = {
+  PositionID?: string;
+  PositionTitle?: string;
+  PositionURI?: string;
+  ApplyURI?: string[];
+  PositionLocationDisplay?: string;
+  PositionLocation?: { LocationName?: string; CountryCode?: string }[];
+  OrganizationName?: string;
+  DepartmentName?: string;
+  PositionSchedule?: { Name?: string }[];
+  PositionOfferingType?: { Name?: string }[];
+  JobGrade?: { Code?: string }[];
+  PositionRemuneration?: {
+    MinimumRange?: string;
+    MaximumRange?: string;
+    RateIntervalCode?: string;
+    Description?: string;
+  }[];
+  PublicationStartDate?: string;
+  PositionStartDate?: string;
+  PositionEndDate?: string;
+  ApplicationCloseDate?: string;
+  QualificationSummary?: string;
+  PositionFormattedDescription?: { Content?: string; Label?: string }[];
+  UserArea?: {
+    Details?: {
+      JobSummary?: string;
+      WhoMayApply?: { Name?: string };
+    };
+  };
+};
+
+type UsaJobsResponse = {
+  SearchResult?: {
+    SearchResultItems?: {
+      MatchedObjectId?: string;
+      MatchedObjectDescriptor?: UsaJobsDescriptor;
+    }[];
+    SearchResultCountAll?: number;
+  };
+};
+
 function plainText(html: string | undefined): string | null {
   if (!html) return null;
   return html
@@ -50,14 +93,14 @@ function plainText(html: string | undefined): string | null {
     .slice(0, 50000) || null;
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
+async function fetchJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
   const response = await fetch(url, {
-    headers: { Accept: 'application/json', 'User-Agent': 'TrustedIn-ExternalJobs/1.0' },
+    headers: { Accept: 'application/json', 'User-Agent': 'TrustedIn-ExternalJobs/1.0', ...headers },
     signal: AbortSignal.timeout(25000),
   });
   if (!response.ok) {
     const retryAfter = response.headers.get('Retry-After');
-    throw new Error(`Jobicy request failed: HTTP ${response.status}${retryAfter ? ` (retry after ${retryAfter}s)` : ''}`);
+    throw new Error(`External jobs request failed: HTTP ${response.status}${retryAfter ? ` (retry after ${retryAfter}s)` : ''}`);
   }
   return response.json() as Promise<T>;
 }
@@ -89,6 +132,108 @@ function normalize(job: JobicyJob) {
     updated_at: new Date().toISOString(),
     raw_payload: { ...job, jobDescription: undefined },
   };
+}
+
+function normalizeUsaJob(item: NonNullable<UsaJobsResponse['SearchResult']>['SearchResultItems'] extends (infer T)[] | undefined ? T : never) {
+  const descriptor = item.MatchedObjectDescriptor;
+  if (!descriptor?.PositionTitle) return null;
+
+  const sourceJobId = item.MatchedObjectId || descriptor.PositionID;
+  const sourceUrl = descriptor.ApplyURI?.find(url => /^https:\/\//i.test(url))
+    || descriptor.PositionURI;
+  if (!sourceJobId || !sourceUrl || !/^https:\/\//i.test(sourceUrl)) return null;
+
+  const details = descriptor.UserArea?.Details;
+  const eligibility = details?.WhoMayApply?.Name;
+  const teaser = descriptor.PositionFormattedDescription?.find(part => part.Label === 'Dynamic Teaser')?.Content;
+  const summary = plainText(details?.JobSummary || teaser || descriptor.QualificationSummary);
+  const description = [
+    eligibility ? `Eligibility: ${eligibility}` : null,
+    summary,
+  ].filter(Boolean).join('\n\n').slice(0, 1500) || null;
+  const remuneration = descriptor.PositionRemuneration?.[0];
+  const salaryMin = remuneration?.MinimumRange ? Number(remuneration.MinimumRange) : null;
+  const salaryMax = remuneration?.MaximumRange ? Number(remuneration.MaximumRange) : null;
+  const schedule = [
+    ...(descriptor.PositionSchedule || []).map(value => value.Name).filter(Boolean),
+    ...(descriptor.PositionOfferingType || []).map(value => value.Name).filter(Boolean),
+  ].join(', ');
+  const location = descriptor.PositionLocationDisplay
+    || descriptor.PositionLocation?.map(value => value.LocationName).filter(Boolean).join('; ')
+    || 'United States';
+
+  return {
+    source: 'usajobs',
+    source_job_id: String(sourceJobId),
+    source_url: sourceUrl,
+    title: descriptor.PositionTitle.trim().slice(0, 500),
+    company_name: (descriptor.OrganizationName || descriptor.DepartmentName || 'U.S. Federal Government').slice(0, 300),
+    location: location.slice(0, 300),
+    employment_type: schedule.slice(0, 200) || null,
+    seniority_level: descriptor.JobGrade?.map(value => value.Code).filter(Boolean).join(', ').slice(0, 100) || null,
+    description,
+    salary_min: Number.isFinite(salaryMin) ? salaryMin : null,
+    salary_max: Number.isFinite(salaryMax) ? salaryMax : null,
+    salary_currency: 'USD',
+    salary_period: remuneration?.Description || remuneration?.RateIntervalCode || null,
+    published_at: descriptor.PublicationStartDate || descriptor.PositionStartDate || null,
+    expires_at: descriptor.ApplicationCloseDate || descriptor.PositionEndDate || null,
+    status: 'active',
+    last_seen_at: new Date().toISOString(),
+    last_checked_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    raw_payload: {
+      position_id: descriptor.PositionID || null,
+      department: descriptor.DepartmentName || null,
+      organization: descriptor.OrganizationName || null,
+      eligibility: eligibility || null,
+    },
+  };
+}
+
+async function syncUsaJobs(supabase: ReturnType<typeof createSupabaseAdminClient>) {
+  const apiKey = process.env.USAJOBS_API_KEY;
+  const userAgentEmail = process.env.USAJOBS_USER_AGENT_EMAIL;
+  if (!apiKey || !userAgentEmail) {
+    return { status: 'skipped', reason: 'missing_credentials', received: 0, upserted: 0 };
+  }
+
+  const headers = {
+    Host: 'data.usajobs.gov',
+    'User-Agent': userAgentEmail,
+    'Authorization-Key': apiKey,
+  };
+  const collected: ReturnType<typeof normalizeUsaJob>[] = [];
+
+  for (let page = 1; page <= MAX_FEED_PAGES; page += 1) {
+    const params = new URLSearchParams({
+      DatePosted: '60',
+      WhoMayApply: 'public',
+      Fields: 'Full',
+      ResultsPerPage: String(PAGE_SIZE),
+      Page: String(page),
+    });
+    const payload = await fetchJson<UsaJobsResponse>(`${USAJOBS_API}?${params.toString()}`, headers);
+    const items = payload.SearchResult?.SearchResultItems || [];
+    for (const item of items) {
+      const row = normalizeUsaJob(item);
+      if (row) collected.push(row);
+    }
+    const total = payload.SearchResult?.SearchResultCountAll || 0;
+    if (!items.length || page * PAGE_SIZE >= total) break;
+  }
+
+  let upserted = 0;
+  if (collected.length) {
+    const { data, error } = await supabase
+      .from('external_jobs')
+      .upsert(collected, { onConflict: 'source,source_job_id' })
+      .select('id');
+    if (error) throw error;
+    upserted = data?.length || 0;
+  }
+
+  return { status: 'success', received: collected.length, upserted };
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -177,13 +322,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
+    let usaJobsResult: Awaited<ReturnType<typeof syncUsaJobs>>;
+    try {
+      usaJobsResult = await syncUsaJobs(supabase);
+    } catch (error) {
+      console.error('[external-jobs-sync] USAJOBS sync failed:', error);
+      usaJobsResult = {
+        status: 'error',
+        message: error instanceof Error ? error.message : 'USAJOBS sync failed',
+        received: 0,
+        upserted: 0,
+      };
+    }
+
     return res.status(200).json({
       success: true,
-      source: SOURCE,
-      received: collected.length,
-      upserted,
-      statusChecked,
-      closed,
+      sources: {
+        jobicy: { status: 'success', received: collected.length, upserted, statusChecked, closed },
+        usajobs: usaJobsResult,
+      },
       syncedAt: new Date().toISOString(),
     });
   } catch (error) {
