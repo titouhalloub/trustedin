@@ -5,6 +5,8 @@ const JOBICY_API = 'https://jobicy.com/api/jobs';
 const JOBICY_STATUS_API = 'https://jobicy.com/api/jobs/status';
 const USAJOBS_API = 'https://data.usajobs.gov/api/Search';
 const REMOTEOK_API = 'https://remoteok.com/api';
+const DJEZZY_RSS_URL = 'https://djezzy-career.talent-soft.com/handlers/offerRss.ashx?LCID=1036';
+const MAX_DJEZZY_JOBS = 200;
 const MAX_REMOTEOK_JOBS = 500;
 const PAGE_SIZE = 100;
 const MAX_FEED_PAGES = 5;
@@ -115,6 +117,44 @@ function plainText(html: string | undefined): string | null {
     .replace(/\n\s+/g, '\n')
     .trim()
     .slice(0, 50000) || null;
+}
+
+async function fetchText(url: string): Promise<string> {
+  const response = await fetch(url, {
+    headers: {
+      Accept: 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.1',
+      'User-Agent': 'TrustedIn-ExternalJobs/1.0 (+https://trustedin.xyz)',
+    },
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!response.ok) {
+    const retryAfter = response.headers.get('Retry-After');
+    throw new Error(`Djezzy RSS request failed: HTTP ${response.status}${retryAfter ? ` (retry after ${retryAfter}s)` : ''}`);
+  }
+  return response.text();
+}
+
+function decodeXml(value: string): string {
+  return value
+    .replace(/^<!\[CDATA\[/i, '')
+    .replace(/\]\]>$/i, '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .trim();
+}
+
+function xmlField(block: string, names: string[]): string | null {
+  for (const name of names) {
+    const pattern = '<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>';
+    const match = block.match(new RegExp(pattern, 'i'));
+    if (match?.[1]) return decodeXml(match[1]);
+  }
+  return null;
 }
 
 async function fetchJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
@@ -337,6 +377,86 @@ async function syncRemoteOk(
   }
 }
 
+
+type DjezzySyncResult =
+  | { status: 'success'; received: number; upserted: number }
+  | { status: 'error'; message: string; received: 0; upserted: 0 };
+
+function normalizeDjezzyItem(item: string) {
+  const title = plainText(xmlField(item, ['title']) || undefined);
+  const rawLink = xmlField(item, ['link']);
+  const guid = xmlField(item, ['guid', 'id']);
+  const rawDescription = xmlField(item, ['description', 'content:encoded', 'summary']);
+  const rawDate = xmlField(item, ['pubDate', 'published', 'updated', 'dc:date']);
+  if (!title || !rawLink) return null;
+
+  let sourceUrl: string;
+  try {
+    sourceUrl = new URL(rawLink, 'https://djezzy-career.talent-soft.com/').toString();
+  } catch {
+    return null;
+  }
+  if (!/^https:\/\//i.test(sourceUrl)) return null;
+
+  const parsedDate = rawDate ? new Date(rawDate) : null;
+  const publishedAt = parsedDate && Number.isFinite(parsedDate.getTime())
+    ? parsedDate.toISOString()
+    : null;
+  const sourceJobId = (guid || sourceUrl).trim().slice(0, 500);
+  if (!sourceJobId) return null;
+
+  return {
+    source: 'djezzy',
+    source_job_id: sourceJobId,
+    source_url: sourceUrl,
+    title: title.trim().slice(0, 500),
+    company_name: 'Djezzy',
+    location: null,
+    employment_type: null,
+    seniority_level: null,
+    // Keep only a short excerpt and send applicants to the original Djezzy vacancy.
+    description: plainText(rawDescription || undefined)?.slice(0, 1500) || null,
+    salary_min: null,
+    salary_max: null,
+    salary_currency: null,
+    salary_period: null,
+    published_at: publishedAt,
+    expires_at: null,
+    status: 'active',
+    last_seen_at: new Date().toISOString(),
+    last_checked_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    raw_payload: { guid: guid || null, feed_date: rawDate || null },
+  };
+}
+
+async function syncDjezzy(
+  supabase: ReturnType<typeof createSupabaseAdminClient>
+): Promise<DjezzySyncResult> {
+  const xml = await fetchText(DJEZZY_RSS_URL);
+  if (!/<(?:rss|rdf:RDF|feed)(?:\s|>)/i.test(xml)) {
+    throw new Error('Djezzy RSS endpoint did not return a recognized RSS or Atom feed');
+  }
+
+  const itemMatches = xml.match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)\s*>/gi) || [];
+  const collected = itemMatches
+    .slice(0, MAX_DJEZZY_JOBS)
+    .map(normalizeDjezzyItem)
+    .filter((row): row is NonNullable<ReturnType<typeof normalizeDjezzyItem>> => Boolean(row));
+
+  let upserted = 0;
+  if (collected.length) {
+    const { data, error } = await supabase
+      .from('external_jobs')
+      .upsert(collected, { onConflict: 'source,source_job_id' })
+      .select('id');
+    if (error) throw error;
+    upserted = data?.length || 0;
+  }
+
+  return { status: 'success', received: collected.length, upserted };
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
@@ -437,6 +557,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const remoteOkResult = await syncRemoteOk(supabase);
+    let djezzyResult: DjezzySyncResult;
+    try {
+      djezzyResult = await syncDjezzy(supabase);
+    } catch (error) {
+      console.error('[external-jobs-sync] Djezzy RSS sync failed:', error);
+      djezzyResult = {
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Djezzy RSS sync failed',
+        received: 0,
+        upserted: 0,
+      };
+    }
 
     return res.status(200).json({
       success: true,
@@ -444,6 +576,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         jobicy: { status: 'success', received: collected.length, upserted, statusChecked, closed },
         usajobs: usaJobsResult,
         remoteok: remoteOkResult,
+        djezzy: djezzyResult,
       },
       syncedAt: new Date().toISOString(),
     });
