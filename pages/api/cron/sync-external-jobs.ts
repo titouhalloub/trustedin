@@ -150,7 +150,8 @@ function decodeXml(value: string): string {
 
 function xmlField(block: string, names: string[]): string | null {
   for (const name of names) {
-    const match = block.match(new RegExp(\`<\${name}(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</\${name}\\\\s*>\`, 'i'));
+    const pattern = '<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '\\s*>';
+    const match = block.match(new RegExp(pattern, 'i'));
     if (match?.[1]) return decodeXml(match[1]);
   }
   return null;
@@ -402,7 +403,7 @@ function normalizeDjezzyItem(item: string) {
   } catch {
     return null;
   }
-  if (!/^https:\\/\\//i.test(sourceUrl)) return null;
+  if (!/^https:\/\//i.test(sourceUrl)) return null;
 
   const parsedDate = rawDate ? new Date(rawDate) : null;
   const publishedAt = parsedDate && Number.isFinite(parsedDate.getTime())
@@ -420,7 +421,7 @@ function normalizeDjezzyItem(item: string) {
     location: null,
     employment_type: null,
     seniority_level: null,
-    // The feed is used as a discovery source; keep only a short excerpt and link applicants to Djezzy.
+    // Keep only a short excerpt and send applicants to the original Djezzy vacancy.
     description: plainText(rawDescription || undefined)?.slice(0, 1500) || null,
     salary_min: null,
     salary_max: null,
@@ -440,11 +441,11 @@ async function syncDjezzy(
   supabase: ReturnType<typeof createSupabaseAdminClient>
 ): Promise<DjezzySyncResult> {
   const xml = await fetchText(DJEZZY_RSS_URL);
-  if (!/<(?:rss|rdf:RDF|feed)(?:\\s|>)/i.test(xml)) {
+  if (!/<(?:rss|rdf:RDF|feed)(?:\s|>)/i.test(xml)) {
     throw new Error('Djezzy RSS endpoint did not return a recognized RSS or Atom feed');
   }
 
-  const itemMatches = xml.match(/<(?:item|entry)(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:item|entry)\\s*>/gi) || [];
+  const itemMatches = xml.match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)\s*>/gi) || [];
   const collected = itemMatches
     .slice(0, MAX_DJEZZY_JOBS)
     .map(normalizeDjezzyItem)
