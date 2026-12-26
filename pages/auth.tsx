@@ -30,6 +30,8 @@ export default function AuthPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [resendNote, setResendNote] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const supabase = useSupabaseClient();
@@ -85,16 +87,31 @@ export default function AuthPage() {
         // Supabase returns a user object with an empty identities array.
         if (signUpData.user && signUpData.user.identities?.length === 0) {
           setMessage("This user already exists but is not confirmed. We've re-sent the confirmation email. Please check your inbox.");
+          setSentTo(email);
           // Clear the referral code as the user already exists.
           localStorage.removeItem('referral_code');
         } else {
           setMessage("Confirmation email sent! Please check your inbox.");
+          setSentTo(email);
         }
       }
     } catch (err: any) {
       setError(err.message || 'Authentication failed');
     }
 
+    setLoading(false);
+  };
+
+  const handleResend = async () => {
+    if (!sentTo) return;
+    setResendNote(null);
+    setLoading(true);
+    const { error: resendError } = await supabase.auth.resend({
+      type: 'signup',
+      email: sentTo,
+      options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` },
+    });
+    setResendNote(resendError ? resendError.message : 'Email sent again. It can take a minute to arrive.');
     setLoading(false);
   };
 
@@ -160,6 +177,20 @@ export default function AuthPage() {
               </TabsList>
             </Tabs>
 
+            {sentTo ? (
+              <div className="mt-6 rounded-lg border border-green-300 bg-green-50 p-5 text-center space-y-3" role="status" aria-live="polite">
+                <h2 className="text-lg font-semibold text-green-900">Check your inbox</h2>
+                <p className="text-sm text-green-900">
+                  We sent a confirmation link to <strong>{sentTo}</strong>. Open it to activate your account.
+                </p>
+                <p className="text-xs text-green-800">It can take a minute. If you don&apos;t see it, check your spam folder.</p>
+                {resendNote && <p className="text-xs text-green-900">{resendNote}</p>}
+                <div className="flex flex-col gap-2 pt-1">
+                  <Button type="button" variant="outline" onClick={handleResend} disabled={loading}>Resend the email</Button>
+                  <Button type="button" variant="ghost" onClick={() => { setSentTo(null); setResendNote(null); setMessage(null); }}>Use a different email</Button>
+                </div>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-6 mt-6">
               {/* Email */}
               <div className="grid gap-2">
@@ -247,6 +278,7 @@ export default function AuthPage() {
               {error && <p className="text-red-600 text-sm mt-2 text-center">{error}</p>}
               {message && <p className="text-green-600 text-sm mt-2 text-center">{message}</p>}
             </form>
+            )}
           </CardContent>
         </Card>
       </div>
