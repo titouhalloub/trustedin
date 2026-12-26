@@ -6,6 +6,7 @@ import { PublicNavbar } from '@/components/PublicNavbar';
 import { TrustScorePreview } from '@/components/TrustScorePreview';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
+import { BRAND } from '@/lib/brand';
 
 const FEATURES = [
   {
@@ -26,6 +27,7 @@ const FEATURES = [
 ];
 
 export default function Home() {
+  const parent = BRAND.parent;
   return (
     <div className="min-h-screen bg-background">
       <PublicNavbar />
@@ -34,6 +36,20 @@ export default function Home() {
       <section className="bg-deep text-white dark:bg-card">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:py-20">
           <div>
+            {parent && (
+              <p className="mb-4 text-sm font-medium uppercase tracking-wide text-white/70">
+                A{' '}
+                <a
+                  href={parent.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4 hover:text-white"
+                >
+                  {parent.name}
+                </a>{' '}
+                solution
+              </p>
+            )}
             <h1 className="mb-5 text-4xl font-extrabold leading-[1.08] tracking-tight [text-wrap:balance] sm:text-5xl">
               Trust you can show, not just claim.
             </h1>
@@ -77,6 +93,22 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Who is behind it */}
+      {parent && (
+        <section id="about" className="scroll-mt-16 border-t bg-card">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+            <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">Built by {parent.name}</p>
+            <h2 className="mb-4 text-2xl font-bold tracking-tight sm:text-3xl">{parent.tagline}</h2>
+            <p className="mb-6 max-w-[65ch] text-lg text-muted-foreground">{parent.description}</p>
+            <Button asChild variant="outline" size="lg" className="h-12 px-6 font-semibold">
+              <a href={parent.url} target="_blank" rel="noopener noreferrer">
+                Visit {parent.name}
+              </a>
+            </Button>
+          </div>
+        </section>
+      )}
+
       {/* Trust Report */}
       <section id="report" className="scroll-mt-16 border-y bg-card">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-2">
@@ -109,7 +141,26 @@ export default function Home() {
       </section>
 
       <footer className="bg-card py-6 text-center text-sm text-muted-foreground">
-        <p>© {new Date().getFullYear()} Trustedin. All rights reserved.</p>
+        <p>
+          © {new Date().getFullYear()} {BRAND.name}
+          {parent && (
+            <>
+              , a{' '}
+              <a href={parent.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
+                {parent.name}
+              </a>{' '}
+              solution
+            </>
+          )}
+          . All rights reserved.
+        </p>
+        {parent && (
+          <p className="mt-1">
+            <a href={`mailto:${parent.contactEmail}`} className="underline underline-offset-4 hover:text-foreground">
+              {parent.contactEmail}
+            </a>
+          </p>
+        )}
       </footer>
     </div>
   );
