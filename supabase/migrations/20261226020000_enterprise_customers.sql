@@ -45,7 +45,7 @@ $$;
 -- owners/recruiters can manage them. Personal listings keep their original rules.
 drop policy if exists "Anyone can view open jobs or own recruiter jobs" on public.jobs;
 create policy "View open personal and organization jobs" on public.jobs
-  for select to authenticated
+  for select to anon, authenticated
   using (
     status = 'open'
     or recruiter_id = (select auth.uid())
