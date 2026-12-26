@@ -13,7 +13,7 @@ const CARDS = [
 
 export default function OrgHome() {
   const [orgs, setOrgs] = useState<Org[] | null>(null);
-  const [name, setName] = useState('');
+  const [name, setName] = useState('TalentBridge');
   const [msg, setMsg] = useState('');
 
   const load = async () => { const r = await fetch('/api/org/mine'); setOrgs(r.ok ? await r.json() : []); };
