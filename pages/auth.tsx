@@ -66,7 +66,7 @@ export default function AuthPage() {
           emailRedirectTo: string;
           data?: { [key: string]: any };
         } = {
-          emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/`,
+          emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
         };
 
         if (referralCode) {
