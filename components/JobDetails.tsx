@@ -29,7 +29,7 @@ const JobDetails = ({ job }: { job: JobWithProfile }) => {
       <CardHeader>
         <CardTitle className="text-2xl">{job.title}</CardTitle>
         <CardDescription>
-          Posted by {job.profiles?.full_name || 'A Recruiter'} on {new Date(job.created_at).toLocaleDateString()}
+          Posted by {job.organizations?.name || job.profiles?.full_name || 'A Recruiter'} on {new Date(job.created_at).toLocaleDateString()}
         </CardDescription>
         <div className="flex flex-wrap gap-2 pt-2">
           {job.location && (

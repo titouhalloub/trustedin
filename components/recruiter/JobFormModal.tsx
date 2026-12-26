@@ -1,4 +1,4 @@
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
@@ -13,6 +13,13 @@ import { Loader2 } from 'lucide-react';
 interface Project {
   id: number;
   name: string;
+}
+
+interface Organization {
+  id: number;
+  name: string;
+  role: string;
+  customer_status: string;
 }
 
 interface Job {
@@ -34,6 +41,7 @@ interface Job {
   application_method?: 'url' | 'email' | 'platform';
   application_contact?: string | null;
   project_id?: number | null;
+  organization_id?: number | null;
 }
 
 interface JobFormModalProps {
@@ -66,9 +74,20 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
   const [projectId, setProjectId] = useState<number | ''>('');
   const [isLoading, setIsLoading] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [organizationId, setOrganizationId] = useState<number | ''>('');
 
 
   useEffect(() => {
+    const fetchOrganizations = async () => {
+      const response = await fetch('/api/org/mine');
+      if (!response.ok) return;
+      const data: Organization[] = await response.json();
+      const customers = data.filter((o) => o.customer_status === 'active' && (o.role === 'owner' || o.role === 'recruiter'));
+      setOrganizations(customers);
+      if (!job && customers.length > 0) setOrganizationId(customers[0].id);
+    };
+
     const fetchProjects = async () => {
       if (!user) return;
       const { data, error } = await supabase
@@ -81,6 +100,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
     };
 
     if (isOpen) {
+      fetchOrganizations();
       fetchProjects();
     }
 
@@ -101,6 +121,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
       setApplicationMethod(job.application_method || 'platform');
       setApplicationContact(job.application_contact || '');
       setProjectId(job.project_id || '');
+      setOrganizationId(job.organization_id || '');
     } else {
       // Reset for new job
       setTitle('');
@@ -119,6 +140,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
       setApplicationMethod('platform');
       setApplicationContact('');
       setProjectId('');
+      setOrganizationId('');
     }
   }, [job, isOpen]);
 
@@ -127,7 +149,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
     if (!user) return;
     setIsLoading(true);
 
-    const jobData = { title, description, location, status, recruiter_id: user.id, employment_type: employmentType, seniority_level: seniorityLevel, salary_min: salaryMin || null, salary_max: salaryMax || null, salary_currency: salaryCurrency, salary_type: salaryType, responsibilities, requirements, benefits, application_method: applicationMethod, application_contact: applicationContact, project_id: projectId || null };
+    const jobData = { title, description, location, status, recruiter_id: user.id, organization_id: organizationId || null, employment_type: employmentType, seniority_level: seniorityLevel, salary_min: salaryMin || null, salary_max: salaryMax || null, salary_currency: salaryCurrency, salary_type: salaryType, responsibilities, requirements, benefits, application_method: applicationMethod, application_contact: applicationContact, project_id: projectId || null };
     let error;
 
     if (job) {
@@ -163,6 +185,15 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
             <Card>
               <CardHeader><CardTitle>Core Details</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {organizations.length > 0 && <div className="space-y-2 md:col-span-2"><Label htmlFor="organizationId">Publishing organization</Label>
+                  <Select value={organizationId.toString()} onValueChange={(v) => setOrganizationId(v === 'personal' ? '' : Number(v))}>
+                    <SelectTrigger><SelectValue placeholder="Choose an organization" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="personal">Personal listing</SelectItem>
+                      {organizations.filter(o => o.role === 'owner' || o.role === 'recruiter').map(o => <SelectItem key={o.id} value={o.id.toString()}>{o.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>}
                 <div className="space-y-2 md:col-span-2"><Label htmlFor="projectId">Project (Optional)</Label>
                   <Select value={projectId?.toString()} onValueChange={(v) => setProjectId(v === 'none' ? '' : (v ? Number(v) : ''))}>
                     <SelectTrigger><SelectValue placeholder="Assign to a project" /></SelectTrigger>

@@ -15,7 +15,7 @@ export default async function handler(
   try {
     const { data: jobs, error } = await supabase
       .from('jobs')
-      .select('*, profiles!inner(full_name), job_applications(candidate_id)')
+      .select('*, profiles(full_name), organizations(name), job_applications(candidate_id)')
       .eq('status', 'open')
       .order('created_at', { ascending: false });
 
