@@ -1,4 +1,13 @@
 {
   "framework": "nextjs",
-  "crons": [{ "path": "/api/admin/scoring-agent", "schedule": "0 6 * * 1" }]
+  "crons": [
+    {
+      "path": "/api/admin/scoring-agent",
+      "schedule": "0 6 * * 1"
+    },
+    {
+      "path": "/api/cron/sync-external-jobs",
+      "schedule": "17 5 * * *"
+    }
+  ]
 }
