@@ -19,6 +19,7 @@ interface Organization {
   id: number;
   name: string;
   role: string;
+  customer_status: string;
 }
 
 interface Job {
@@ -82,8 +83,9 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
       const response = await fetch('/api/org/mine');
       if (!response.ok) return;
       const data: Organization[] = await response.json();
-      setOrganizations(data);
-      if (!job?.organization_id && data.length > 0) setOrganizationId(data[0].id);
+      const customers = data.filter((o) => o.customer_status === 'active' && (o.role === 'owner' || o.role === 'recruiter'));
+      setOrganizations(customers);
+      if (!job?.organization_id && customers.length > 0) setOrganizationId(customers[0].id);
     };
 
     const fetchProjects = async () => {
