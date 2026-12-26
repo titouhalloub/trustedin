@@ -10,7 +10,7 @@ The same cron can optionally import public U.S. federal vacancies from the offic
 
 ### Enable the source
 
-1. Request an API key at the [USAJOBS API Request page](https://developer.usajobs.gov/).
+1. Request an API key at the [USAJOBS API Request page](https://developer.usajobs.gov/apirequest/).
 2. Register TrustedIn accurately as the API consumer and use the email address entered in that application.
 3. Add these Vercel **Production** environment variables:
    - `USAJOBS_API_KEY`: the API key issued by USAJOBS.
