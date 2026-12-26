@@ -6,7 +6,6 @@ const JOBICY_STATUS_API = 'https://jobicy.com/api/jobs/status';
 const USAJOBS_API = 'https://data.usajobs.gov/api/Search';
 const PAGE_SIZE = 100;
 const MAX_FEED_PAGES = 5;
-const SOURCE = 'Jobicy';
 
 type JobicyJob = {
   id: number | string;
@@ -193,7 +192,12 @@ function normalizeUsaJob(item: UsaJobsItem) {
   };
 }
 
-async function syncUsaJobs(supabase: ReturnType<typeof createSupabaseAdminClient>) {
+type UsaJobsSyncResult =
+  | { status: 'skipped'; reason: 'missing_credentials'; received: 0; upserted: 0 }
+  | { status: 'success'; received: number; upserted: number }
+  | { status: 'error'; message: string; received: 0; upserted: 0 };
+
+async function syncUsaJobs(supabase: ReturnType<typeof createSupabaseAdminClient>): Promise<UsaJobsSyncResult> {
   const apiKey = process.env.USAJOBS_API_KEY;
   const userAgentEmail = process.env.USAJOBS_USER_AGENT_EMAIL;
   if (!apiKey || !userAgentEmail) {
@@ -324,7 +328,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
-    let usaJobsResult: Awaited<ReturnType<typeof syncUsaJobs>>;
+    let usaJobsResult: UsaJobsSyncResult;
     try {
       usaJobsResult = await syncUsaJobs(supabase);
     } catch (error) {
