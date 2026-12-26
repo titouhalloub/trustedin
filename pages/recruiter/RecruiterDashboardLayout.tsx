@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useUser } from '@supabase/auth-helpers-react';
@@ -11,6 +11,27 @@ const RecruiterDashboardLayout = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const user = useUser();
   const { isActive, loading } = useSubscriptionStatus(user?.id);
+  const [organizationAccessLoading, setOrganizationAccessLoading] = useState(true);
+  const [hasEnterpriseAccess, setHasEnterpriseAccess] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const checkOrganizationAccess = async () => {
+      if (!user) { setOrganizationAccessLoading(false); return; }
+      try {
+        const response = await fetch('/api/org/mine');
+        const organizations: { customer_status?: string; role: string }[] = response.ok ? await response.json() : [];
+        if (!cancelled) setHasEnterpriseAccess(organizations.some((org) => org.customer_status === 'active' && ['owner', 'recruiter'].includes(org.role)));
+      } catch {
+        if (!cancelled) setHasEnterpriseAccess(false);
+      } finally {
+        if (!cancelled) setOrganizationAccessLoading(false);
+      }
+    };
+    setOrganizationAccessLoading(true);
+    checkOrganizationAccess();
+    return () => { cancelled = true; };
+  }, [user?.id]);
 
   const navigation = [
     { name: 'Dashboard', href: '/recruiter/dashboard', icon: Home },
@@ -26,11 +47,11 @@ const RecruiterDashboardLayout = ({ children }: { children: ReactNode }) => {
     { name: 'CRM Integration', href: '#', icon: Contact, comingSoon: true },
   ];
 
-  if (loading) {
+  if (loading || organizationAccessLoading) {
     return <div className="flex h-screen w-full items-center justify-center">Loading...</div>;
   }
 
-  if (!isActive) {
+  if (!isActive && !hasEnterpriseAccess) {
     router.replace('/subscriptions');
     return null;
   }
