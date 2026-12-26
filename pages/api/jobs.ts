@@ -24,7 +24,6 @@ export default async function handler(
         .from('external_jobs')
         .select('id, title, company_name, location, employment_type, seniority_level, description, salary_min, salary_max, salary_currency, salary_period, published_at, expires_at, source, source_url')
         .eq('status', 'active')
-        .or('expires_at.is.null,expires_at.gt.now()')
         .order('published_at', { ascending: false })
         .limit(300),
     ]);
