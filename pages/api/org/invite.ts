@@ -30,7 +30,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const html = `<p>Hello ${esc(r.full_name)},</p><p><strong>${esc(orgName)}</strong> added you to their talent list on TrustedIn. Nothing about you is visible to anyone else until you accept.</p><p><a href="${link}">Review and claim your profile</a></p><p>The link is valid for ${INVITATION_VALID_DAYS} days. If you do not know ${esc(orgName)}, ignore this email or decline from the same page and your details are deleted.</p>`;
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: r.email, subject: `${orgName} invited you to claim your TrustedIn profile`, html }),
+      body: JSON.stringify({ from, to: r.email, subject: `${orgName} invited you to claim your TrustedIn profile`, html, text: `Hello ${r.full_name},\n\n${orgName} added you to their talent list on TrustedIn. Nothing about you is visible to anyone else until you accept.\n\nReview and claim your profile: ${link}\n\nThe link is valid for ${INVITATION_VALID_DAYS} days. If you do not know ${orgName}, ignore this email or decline from the same page and your details are deleted.` }),
     }).catch(() => null);
     if (!resp || !resp.ok) { failed++; continue; }
     await ctx.admin.from('org_imported_candidates').update({
