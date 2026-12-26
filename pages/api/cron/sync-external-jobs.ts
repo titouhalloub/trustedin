@@ -34,6 +34,7 @@ type JobicyResponse = {
 function plainText(html: string | undefined): string | null {
   if (!html) return null;
   return html
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<\/(p|div|li|h[1-6]|br)\s*>/gi, '\n')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
