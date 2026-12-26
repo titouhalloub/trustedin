@@ -134,6 +134,10 @@ export interface Job {
   seniority_level: string;
   salary_type: string;
   application_deadline?: string | null;
+  is_external?: boolean;
+  source_name?: string | null;
+  source_url?: string | null;
+  company_name?: string | null;
 }
 
 export interface JobWithProfile extends Job {
