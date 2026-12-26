@@ -157,13 +157,6 @@ function xmlField(block: string, names: string[]): string | null {
   return null;
 }
 
-async function fetchJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {');
-    const match = block.match(new RegExp(`<(?:[\\w.-]+:)?${escapedName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${escapedName}\\s*>`, 'i'));
-    if (match?.[1]) return decodeXml(match[1]);
-  }
-  return null;
-}
-
 async function fetchJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
   const response = await fetch(url, {
     headers: { Accept: 'application/json', 'User-Agent': 'TrustedIn-ExternalJobs/1.0', ...headers },
