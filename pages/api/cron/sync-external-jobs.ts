@@ -64,12 +64,14 @@ type UsaJobsDescriptor = {
   };
 };
 
+type UsaJobsItem = {
+  MatchedObjectId?: string;
+  MatchedObjectDescriptor?: UsaJobsDescriptor;
+};
+
 type UsaJobsResponse = {
   SearchResult?: {
-    SearchResultItems?: {
-      MatchedObjectId?: string;
-      MatchedObjectDescriptor?: UsaJobsDescriptor;
-    }[];
+    SearchResultItems?: UsaJobsItem[];
     SearchResultCountAll?: number;
   };
 };
@@ -134,7 +136,7 @@ function normalize(job: JobicyJob) {
   };
 }
 
-function normalizeUsaJob(item: NonNullable<UsaJobsResponse['SearchResult']>['SearchResultItems'] extends (infer T)[] | undefined ? T : never) {
+function normalizeUsaJob(item: UsaJobsItem) {
   const descriptor = item.MatchedObjectDescriptor;
   if (!descriptor?.PositionTitle) return null;
 
@@ -203,7 +205,7 @@ async function syncUsaJobs(supabase: ReturnType<typeof createSupabaseAdminClient
     'User-Agent': userAgentEmail,
     'Authorization-Key': apiKey,
   };
-  const collected: ReturnType<typeof normalizeUsaJob>[] = [];
+  const collected: NonNullable<ReturnType<typeof normalizeUsaJob>>[] = [];
 
   for (let page = 1; page <= MAX_FEED_PAGES; page += 1) {
     const params = new URLSearchParams({
@@ -249,7 +251,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const supabase = createSupabaseAdminClient();
-    const collected: ReturnType<typeof normalize>[] = [];
+    const collected: NonNullable<ReturnType<typeof normalize>>[] = [];
     let cursor: string | null = null;
 
     for (let page = 0; page < MAX_FEED_PAGES; page += 1) {
