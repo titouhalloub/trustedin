@@ -53,7 +53,7 @@ export default async function handler(
       organizations: null,
       job_applications: [],
       is_external: true,
-      source_name: job.source === 'jobicy' ? 'Jobicy' : job.source,
+      source_name: job.source === 'jobicy' ? 'Jobicy' : job.source === 'usajobs' ? 'USAJOBS' : job.source,
       source_url: job.source_url,
       company_name: job.company_name,
     }));
