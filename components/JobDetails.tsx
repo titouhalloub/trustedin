@@ -58,7 +58,7 @@ const JobDetails = ({ job }: { job: JobWithProfile }) => {
             <Button className="w-full md:w-auto">Apply Now</Button>
           )}
         </div>
-        <Section title="Job Description" content={job.description} />
+        <Section title={job.is_external ? "Job summary" : "Job Description"} content={job.description} />
         <Section title="Responsibilities" content={job.responsibilities} />
         <Section title="Requirements" content={job.requirements} />
         <Section title="Benefits" content={job.benefits} />
