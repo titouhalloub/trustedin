@@ -4,6 +4,8 @@ import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 const JOBICY_API = 'https://jobicy.com/api/jobs';
 const JOBICY_STATUS_API = 'https://jobicy.com/api/jobs/status';
 const USAJOBS_API = 'https://data.usajobs.gov/api/Search';
+const REMOTEOK_API = 'https://remoteok.com/api';
+const MAX_REMOTEOK_JOBS = 500;
 const PAGE_SIZE = 100;
 const MAX_FEED_PAGES = 5;
 
@@ -30,6 +32,27 @@ type JobicyResponse = {
   jobs?: JobicyJob[];
   nextCursor?: string | null;
 };
+
+
+type RemoteOkApiItem = {
+  id?: string | number;
+  epoch?: number;
+  date?: string;
+  company?: string;
+  position?: string;
+  location?: string;
+  tags?: string[];
+  description?: string;
+  salary_min?: number;
+  salary_max?: number;
+  url?: string;
+  apply_url?: string;
+  verified?: boolean;
+};
+
+type RemoteOkSyncResult =
+  | { status: 'success'; received: number; upserted: number }
+  | { status: 'error'; message: string; received: 0; upserted: 0 };
 
 type UsaJobsDescriptor = {
   PositionID?: string;
@@ -242,6 +265,78 @@ async function syncUsaJobs(supabase: ReturnType<typeof createSupabaseAdminClient
   return { status: 'success', received: collected.length, upserted };
 }
 
+
+function normalizeRemoteOkJob(job: RemoteOkApiItem) {
+  if (!job.id || !job.position?.trim()) return null;
+  const sourceUrl = job.url || job.apply_url;
+  if (!sourceUrl || !/^https:\/\//i.test(sourceUrl)) return null;
+
+  const salaryMin = Number(job.salary_min);
+  const salaryMax = Number(job.salary_max);
+  const publishedAt = job.date
+    || (Number.isFinite(job.epoch) && job.epoch ? new Date(job.epoch * 1000).toISOString() : null);
+
+  return {
+    source: 'remoteok',
+    source_job_id: String(job.id),
+    source_url: sourceUrl,
+    title: job.position.trim().slice(0, 500),
+    company_name: job.company?.trim().slice(0, 300) || null,
+    location: job.location?.trim().slice(0, 300) || 'Remote',
+    employment_type: null,
+    seniority_level: null,
+    // Remote OK permits job-board aggregation with attribution; keep the displayed copy concise.
+    description: plainText(job.description)?.slice(0, 1500) || null,
+    salary_min: Number.isFinite(salaryMin) && salaryMin > 0 ? salaryMin : null,
+    salary_max: Number.isFinite(salaryMax) && salaryMax > 0 ? salaryMax : null,
+    salary_currency: null,
+    salary_period: null,
+    published_at: publishedAt,
+    expires_at: null,
+    status: 'active',
+    last_seen_at: new Date().toISOString(),
+    last_checked_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    raw_payload: {
+      tags: Array.isArray(job.tags) ? job.tags.slice(0, 30) : [],
+      verified: job.verified === true,
+    },
+  };
+}
+
+async function syncRemoteOk(
+  supabase: ReturnType<typeof createSupabaseAdminClient>
+): Promise<RemoteOkSyncResult> {
+  try {
+    const feed = await fetchJson<RemoteOkApiItem[]>(REMOTEOK_API);
+    const collected = (Array.isArray(feed) ? feed : [])
+      .filter(item => item && item.id && item.position)
+      .slice(0, MAX_REMOTEOK_JOBS)
+      .map(normalizeRemoteOkJob)
+      .filter((row): row is NonNullable<ReturnType<typeof normalizeRemoteOkJob>> => Boolean(row));
+
+    let upserted = 0;
+    if (collected.length) {
+      const { data, error } = await supabase
+        .from('external_jobs')
+        .upsert(collected, { onConflict: 'source,source_job_id' })
+        .select('id');
+      if (error) throw error;
+      upserted = data?.length || 0;
+    }
+
+    return { status: 'success', received: collected.length, upserted };
+  } catch (error) {
+    console.error('[external-jobs-sync] Remote OK sync failed:', error);
+    return {
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Remote OK sync failed',
+      received: 0,
+      upserted: 0,
+    };
+  }
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
@@ -341,11 +436,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       };
     }
 
+    const remoteOkResult = await syncRemoteOk(supabase);
+
     return res.status(200).json({
       success: true,
       sources: {
         jobicy: { status: 'success', received: collected.length, upserted, statusChecked, closed },
         usajobs: usaJobsResult,
+        remoteok: remoteOkResult,
       },
       syncedAt: new Date().toISOString(),
     });

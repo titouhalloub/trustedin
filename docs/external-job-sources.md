@@ -30,3 +30,18 @@ API authentication requires the `Host`, `User-Agent` (registered email), and `Au
 https://developer.usajobs.gov/guides/authentication
 
 Do not commit API credentials to the repository or expose them in logs or client-side code.
+
+
+## Remote OK
+
+The daily external-job cron also imports up to 500 current listings from the public Remote OK JSON feed:
+https://remoteok.com/api
+
+Remote OK's published API terms expressly allow job aggregators to use the feed when the integration:
+- Links visibly to the individual Remote OK job URL using a normal follow link.
+- Identifies Remote OK as the source.
+- Does not use the Remote OK logo without written permission.
+
+TrustedIn displays a concise summary rather than copying the full listing description. The original listing remains the application destination; TrustedIn does not collect applications for these external jobs. The importer stores only selected metadata and a limited set of tags in its raw payload, not the full source description.
+
+The API feed is public and does not require an API key. It is fetched server-side by the protected daily cron, with a maximum of 500 records processed per run. If the feed is temporarily unavailable, the Jobicy and USAJOBS source results remain independent of the Remote OK failure.
