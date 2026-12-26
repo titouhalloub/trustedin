@@ -69,14 +69,26 @@ export const JobPostings = () => {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase
+      const orgResponse = await fetch('/api/org/mine');
+      const memberships: { id: number; customer_status?: string; role: string }[] =
+        orgResponse.ok ? await orgResponse.json() : [];
+      const organizationIds = memberships
+        .filter((org) => org.customer_status === 'active' && ['owner', 'recruiter'].includes(org.role))
+        .map((org) => org.id);
+
+      let query = supabase
         .from('jobs')
         .select('*, job_applications(count), recruiter_projects(id, name)')
-        .eq('recruiter_id', user.id)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (organizationIds.length > 0) {
+        query = query.or(`recruiter_id.eq.${user.id},organization_id.in.(${organizationIds.join(',')})`);
+      } else {
+        query = query.eq('recruiter_id', user.id);
+      }
 
+      const { data, error } = await query;
+      if (error) throw error;
       setJobs(data || []);
     } catch (error: any) {
       toast({
