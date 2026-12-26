@@ -18,7 +18,7 @@ const JobListItem = ({ job, onSelect, isSelected }: JobListItemProps) => {
         <div>
           <h2 className="text-xl font-semibold text-primary">{job.title}</h2>
           <p className="text-muted-foreground text-sm">
-            Posted by {job.profiles?.full_name || 'A Recruiter'}
+            Posted by {job.organizations?.name || job.profiles?.full_name || 'A Recruiter'}
           </p>
         </div>
         <div className="text-sm text-muted-foreground">
