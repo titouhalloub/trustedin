@@ -34,7 +34,7 @@ export default async function handler(
     const normalizedExternal: JobWithProfile[] = (externalJobs || []).map((job: any) => ({
       id: -Number(job.id),
       title: job.title,
-      application_method: 'url',
+      application_method: 'url' as const,
       application_contact: job.source_url,
       location: job.location,
       employment_type: job.employment_type || 'Remote',
