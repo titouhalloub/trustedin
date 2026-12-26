@@ -40,3 +40,45 @@ begin
   return new;
 end;
 $$;
+
+-- Enterprise workspace permissions: all organization members can view jobs;
+-- owners/recruiters can manage them. Personal listings keep their original rules.
+drop policy if exists "Anyone can view open jobs or own recruiter jobs" on public.jobs;
+create policy "View open personal and organization jobs" on public.jobs
+  for select to authenticated
+  using (
+    status = 'open'
+    or recruiter_id = (select auth.uid())
+    or (organization_id is not null and public.org_role(organization_id) in ('owner', 'recruiter', 'viewer'))
+  );
+
+drop policy if exists "Recruiters can insert their own jobs" on public.jobs;
+create policy "Recruiters can insert personal or enterprise jobs" on public.jobs
+  for insert to authenticated
+  with check (
+    recruiter_id = (select auth.uid())
+    and (
+      project_id is null
+      or project_id in (select rp.id from public.recruiter_projects rp where rp.recruiter_id = (select auth.uid()))
+    )
+  );
+
+drop policy if exists "Recruiters can update their own jobs" on public.jobs;
+create policy "Recruiters can update personal or enterprise jobs" on public.jobs
+  for update to authenticated
+  using (
+    recruiter_id = (select auth.uid())
+    or (organization_id is not null and public.org_role(organization_id) in ('owner', 'recruiter'))
+  )
+  with check (
+    recruiter_id = (select auth.uid())
+    or (organization_id is not null and public.org_role(organization_id) in ('owner', 'recruiter'))
+  );
+
+drop policy if exists "Recruiters can delete their own jobs" on public.jobs;
+create policy "Recruiters can delete personal or enterprise jobs" on public.jobs
+  for delete to authenticated
+  using (
+    recruiter_id = (select auth.uid())
+    or (organization_id is not null and public.org_role(organization_id) in ('owner', 'recruiter'))
+  );
