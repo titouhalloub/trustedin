@@ -143,23 +143,25 @@ const JobsPage = () => {
         </Card>
 
         <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-5 xl:col-span-4">
+          <div className="flex min-w-0 flex-col lg:col-span-5 xl:col-span-4">
             {loading ? (
               <div className="py-10 text-center">Loading jobs...</div>
             ) : (
-              <div className="space-y-4">
-                {currentJobs.length > 0 ? (
-                  currentJobs.map(job => (
-                    <JobListItem key={job.id} job={job} onSelect={handleJobSelect} isSelected={selectedJob?.id === job.id} />
-                  ))
-                ) : (
-                  <div className="py-10 text-center text-muted-foreground">No jobs match your criteria.</div>
-                )}
-              </div>
+              <section aria-label="Job results" className="flex min-w-0 flex-col">
+                <div id="job-results-list" className="flex min-w-0 flex-col gap-4">
+                  {currentJobs.length > 0 ? (
+                    currentJobs.map(job => (
+                      <JobListItem key={job.id} job={job} onSelect={handleJobSelect} isSelected={selectedJob?.id === job.id} />
+                    ))
+                  ) : (
+                    <div className="py-10 text-center text-muted-foreground">No jobs match your criteria.</div>
+                  )}
+                </div>
+              </section>
             )}
 
             {!loading && totalPages > 1 && (
-              <div className="mt-8 w-full min-w-0">
+              <footer aria-label="Job results pagination" className="mt-8 w-full min-w-0 shrink-0">
                 <Pagination className="w-full max-w-full">
                   <PaginationContent className="max-w-full flex-wrap justify-center gap-1">
                     <PaginationItem>
@@ -206,7 +208,7 @@ const JobsPage = () => {
                 <p className="mt-2 text-center text-xs text-muted-foreground">
                   Page {safePage} of {totalPages}
                 </p>
-              </div>
+              </footer>
             )}
           </div>
 
