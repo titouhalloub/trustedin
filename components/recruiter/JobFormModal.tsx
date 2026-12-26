@@ -85,7 +85,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
       const data: Organization[] = await response.json();
       const customers = data.filter((o) => o.customer_status === 'active' && (o.role === 'owner' || o.role === 'recruiter'));
       setOrganizations(customers);
-      if (!job?.organization_id && customers.length > 0) setOrganizationId(customers[0].id);
+      if (!job && customers.length > 0) setOrganizationId(customers[0].id);
     };
 
     const fetchProjects = async () => {
