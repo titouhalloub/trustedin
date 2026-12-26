@@ -161,8 +161,40 @@ const JobsPage = () => {
             )}
 
             {!loading && totalPages > 1 && (
-              <footer aria-label="Job results pagination" className="mt-8 w-full min-w-0 shrink-0">
-                <Pagination className="w-full max-w-full">
+              <footer aria-label="Job results pagination" className="mt-6 w-full min-w-0 shrink-0 border-t pt-4">
+                {/* Compact, single-row controls on phones prevent the page numbers wrapping into the job-card flow. */}
+                <Pagination className="w-full max-w-full sm:hidden">
+                  <PaginationContent className="w-full max-w-full flex-nowrap justify-between gap-2">
+                    <PaginationItem>
+                      <PaginationPrevious
+                        href="#"
+                        onClick={event => {
+                          event.preventDefault();
+                          setCurrentPage(page => Math.max(1, page - 1));
+                        }}
+                        className={safePage === 1 ? 'pointer-events-none opacity-50' : ''}
+                      />
+                    </PaginationItem>
+                    <PaginationItem>
+                      <span className="whitespace-nowrap px-2 text-xs font-medium text-muted-foreground" aria-live="polite">
+                        Page {safePage} of {totalPages}
+                      </span>
+                    </PaginationItem>
+                    <PaginationItem>
+                      <PaginationNext
+                        href="#"
+                        onClick={event => {
+                          event.preventDefault();
+                          setCurrentPage(page => Math.min(totalPages, page + 1));
+                        }}
+                        className={safePage === totalPages ? 'pointer-events-none opacity-50' : ''}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+
+                {/* Full numbered pagination remains available from the small breakpoint upward. */}
+                <Pagination className="hidden w-full max-w-full sm:flex">
                   <PaginationContent className="max-w-full flex-wrap justify-center gap-1">
                     <PaginationItem>
                       <PaginationPrevious
@@ -205,7 +237,7 @@ const JobsPage = () => {
                     </PaginationItem>
                   </PaginationContent>
                 </Pagination>
-                <p className="mt-2 text-center text-xs text-muted-foreground">
+                <p className="mt-2 hidden text-center text-xs text-muted-foreground sm:block">
                   Page {safePage} of {totalPages}
                 </p>
               </footer>
