@@ -65,6 +65,9 @@ const JobDetails = ({ job }: { job: JobWithProfile }) => {
         {job.is_external && job.source_name && (
           <p className="text-xs text-muted-foreground">Originally published on {job.source_name}. Apply through the original listing.</p>
         )}
+        {job.is_external && job.source_name === 'USAJOBS' && (
+          <p className="text-xs text-muted-foreground">U.S. federal vacancies may have citizenship, residency, or hiring-path restrictions. Check eligibility in the official announcement. TrustedIn is not affiliated with or endorsed by the U.S. Office of Personnel Management.</p>
+        )}
       </CardContent>
     </Card>
   );
