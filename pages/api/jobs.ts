@@ -2,7 +2,7 @@ import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { JobWithProfile } from '@/lib/types';
 
-const EXTERNAL_JOB_SOURCES = ['jobicy', 'remoteok', 'usajobs'] as const;
+const EXTERNAL_JOB_SOURCES = ['jobicy', 'remoteok', 'usajobs', 'djezzy'] as const;
 const EXTERNAL_JOBS_PER_SOURCE = 100;
 
 export default async function handler(
@@ -72,7 +72,7 @@ export default async function handler(
       organizations: null,
       job_applications: [],
       is_external: true,
-      source_name: job.source === 'jobicy' ? 'Jobicy' : job.source === 'usajobs' ? 'USAJOBS' : job.source === 'remoteok' ? 'Remote OK' : job.source,
+      source_name: job.source === 'jobicy' ? 'Jobicy' : job.source === 'usajobs' ? 'USAJOBS' : job.source === 'remoteok' ? 'Remote OK' : job.source === 'djezzy' ? 'Djezzy' : job.source,
       source_url: job.source_url,
       company_name: job.company_name,
     }));
