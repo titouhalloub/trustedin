@@ -5,6 +5,7 @@ const JOBICY_API = 'https://jobicy.com/api/jobs';
 const JOBICY_STATUS_API = 'https://jobicy.com/api/jobs/status';
 const USAJOBS_API = 'https://data.usajobs.gov/api/Search';
 const REMOTEOK_API = 'https://remoteok.com/api';
+const SUPABASE_ASHBY_API = 'https://api.ashbyhq.com/posting-api/job-board/supabase';
 const DJEZZY_RSS_URL = 'https://djezzy-career.talent-soft.com/handlers/offerRss.ashx?LCID=1036';
 const MAX_DJEZZY_JOBS = 200;
 const MAX_REMOTEOK_JOBS = 500;
@@ -55,6 +56,26 @@ type RemoteOkApiItem = {
 type RemoteOkSyncResult =
   | { status: 'success'; received: number; upserted: number }
   | { status: 'error'; message: string; received: 0; upserted: 0 };
+
+type SupabaseAshbyJob = {
+  id?: string;
+  title?: string;
+  location?: string;
+  department?: string;
+  team?: string;
+  isListed?: boolean;
+  isRemote?: boolean;
+  workplaceType?: string;
+  employmentType?: string;
+  publishedAt?: string;
+  jobUrl?: string;
+  applyUrl?: string;
+  address?: { postalAddress?: { addressCountry?: string } };
+};
+type SupabaseAshbyResponse = { apiVersion?: string; jobs?: SupabaseAshbyJob[] };
+type SupabaseJobsSyncResult =
+  | { status: 'success'; received: number; eligible: number; upserted: number; expired: number }
+  | { status: 'error'; message: string; received: 0; eligible: 0; upserted: 0; expired: 0 };
 
 type UsaJobsDescriptor = {
   PositionID?: string;
@@ -457,6 +478,101 @@ async function syncDjezzy(
   return { status: 'success', received: collected.length, upserted };
 }
 
+
+function normalizeSupabaseAshbyJob(job: SupabaseAshbyJob) {
+  if (job.isListed === false || !job.title?.trim()) return null;
+  const jobUrl = job.jobUrl?.trim() || '';
+  const applyUrl = job.applyUrl?.trim() || '';
+  if (!/^https:\/\//i.test(jobUrl)) return null;
+
+  const location = job.location?.trim() || '';
+  const country = job.address?.postalAddress?.addressCountry || '';
+  const workplaceType = job.workplaceType?.toLowerCase() || '';
+  const globalRemote = workplaceType === 'remote' && /\bglobal\b/i.test(location);
+  const algeriaSpecific = workplaceType === 'remote' && /\balgeria\b/i.test(`${location} ${country}`);
+  // Do not misrepresent region-limited, hybrid, or on-site roles as Algeria-eligible.
+  if (!globalRemote && !algeriaSpecific) return null;
+
+  const publishedAt = job.publishedAt && Number.isFinite(Date.parse(job.publishedAt))
+    ? new Date(job.publishedAt).toISOString()
+    : null;
+  const employmentType = job.employmentType === 'FullTime'
+    ? 'Full-time'
+    : job.employmentType === 'PartTime'
+      ? 'Part-time'
+      : job.employmentType || null;
+
+  return {
+    source: 'supabase',
+    source_job_id: job.id || jobUrl,
+    source_url: /^https:\/\//i.test(applyUrl) ? applyUrl : jobUrl,
+    title: job.title.trim().slice(0, 500),
+    company_name: 'Supabase',
+    location: location.slice(0, 300) || 'Remote, Global',
+    employment_type: employmentType?.slice(0, 200) || null,
+    seniority_level: null,
+    // Keep the listing concise and direct applicants to the employer's original posting.
+    description: null,
+    salary_min: null,
+    salary_max: null,
+    salary_currency: null,
+    salary_period: null,
+    published_at: publishedAt,
+    expires_at: null,
+    status: 'active',
+    last_seen_at: new Date().toISOString(),
+    last_checked_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    raw_payload: {
+      department: job.department || null,
+      team: job.team || null,
+      workplace_type: job.workplaceType || null,
+      is_remote: job.isRemote === true,
+    },
+  };
+}
+
+async function syncSupabaseJobs(
+  supabase: ReturnType<typeof createSupabaseAdminClient>
+): Promise<SupabaseJobsSyncResult> {
+  try {
+    const payload = await fetchJson<SupabaseAshbyResponse>(SUPABASE_ASHBY_API);
+    if (!Array.isArray(payload.jobs)) throw new Error('Supabase Ashby feed returned an invalid jobs payload');
+
+    const collected = payload.jobs
+      .map(normalizeSupabaseAshbyJob)
+      .filter((row): row is NonNullable<ReturnType<typeof normalizeSupabaseAshbyJob>> => Boolean(row));
+
+    let upserted = 0;
+    if (collected.length) {
+      const { data, error } = await supabase.from('external_jobs')
+        .upsert(collected, { onConflict: 'source,source_job_id' }).select('id');
+      if (error) throw error;
+      upserted = data?.length || 0;
+    }
+
+    // The complete public board is authoritative only after a successful response.
+    const liveIds = new Set(collected.map(job => job.source_job_id));
+    const { data: stored, error: storedError } = await supabase.from('external_jobs')
+      .select('source_job_id').eq('source', 'supabase').eq('status', 'active').limit(500);
+    if (storedError) throw storedError;
+
+    const staleIds = (stored || []).map(row => row.source_job_id).filter(id => !liveIds.has(id));
+    let expired = 0;
+    if (staleIds.length) {
+      const { data, error } = await supabase.from('external_jobs')
+        .update({ status: 'expired', last_checked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq('source', 'supabase').in('source_job_id', staleIds).select('source_job_id');
+      if (error) throw error;
+      expired = data?.length || 0;
+    }
+    return { status: 'success', received: payload.jobs.length, eligible: collected.length, upserted, expired };
+  } catch (error) {
+    console.error('[external-jobs-sync] Supabase jobs sync failed:', error);
+    return { status: 'error', message: error instanceof Error ? error.message : 'Supabase jobs sync failed', received: 0, eligible: 0, upserted: 0, expired: 0 };
+  }
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
@@ -557,6 +673,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const remoteOkResult = await syncRemoteOk(supabase);
+    const supabaseJobsResult = await syncSupabaseJobs(supabase);
     let djezzyResult: DjezzySyncResult;
     try {
       djezzyResult = await syncDjezzy(supabase);
@@ -576,6 +693,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         jobicy: { status: 'success', received: collected.length, upserted, statusChecked, closed },
         usajobs: usaJobsResult,
         remoteok: remoteOkResult,
+        supabase: supabaseJobsResult,
         djezzy: djezzyResult,
       },
       syncedAt: new Date().toISOString(),

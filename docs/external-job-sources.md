@@ -45,3 +45,15 @@ Remote OK's published API terms expressly allow job aggregators to use the feed 
 TrustedIn displays a concise summary rather than copying the full listing description. The original listing remains the application destination; TrustedIn does not collect applications for these external jobs. The importer stores only selected metadata and a limited set of tags in its raw payload, not the full source description.
 
 The API feed is public and does not require an API key. It is fetched server-side by the protected daily cron, with a maximum of 500 records processed per run. If the feed is temporarily unavailable, the Jobicy and USAJOBS source results remain independent of the Remote OK failure.
+
+
+## Supabase
+
+The daily cron can read Supabase's official Ashby-hosted careers board through its public, unauthenticated posting feed:
+`https://api.ashbyhq.com/posting-api/job-board/supabase`
+
+No API key, Supabase account, or Vercel secret is required. The importer is deliberately limited to listed, fully remote roles whose location is marked Global, plus roles explicitly located in Algeria. It excludes AMER, EMEA, APAC, hybrid, and on-site roles so they are not presented as available to candidates in Algeria.
+
+TrustedIn stores basic listing metadata and the official application URL, does not copy the full job description, attributes the source to Supabase, and expires records no longer present in a successful complete feed response.
+
+**Reuse caveat:** Ashby's public API documentation describes this feed as a way for an organization to populate its own careers page. It does not expressly grant third-party job aggregators a redistribution licence. Public access does not by itself establish permission to republish. Confirm Supabase's permission/terms for third-party aggregation before merging this source into production.
