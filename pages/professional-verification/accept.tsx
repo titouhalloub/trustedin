@@ -28,6 +28,7 @@ export default function AcceptProfessionalVerificationPage() {
   const token = typeof router.query.token === 'string' ? router.query.token : '';
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [pageError, setPageError] = useState('');
+  const [alreadyUsed, setAlreadyUsed] = useState(false);
   const [notice, setNotice] = useState('');
   const [authMode, setAuthMode] = useState<'signup' | 'login'>('signup');
   const [password, setPassword] = useState('');
@@ -50,10 +51,12 @@ export default function AcceptProfessionalVerificationPage() {
     fetch('/api/verifications/professional/accept?token=' + encodeURIComponent(token))
       .then(async (response) => {
         const data = await response.json();
+        // 409: the confirmation was already recorded (for example the verifier just confirmed their new account by email).
+        if (response.status === 409) { if (!cancelled) setAlreadyUsed(true); return null; }
         if (!response.ok) throw new Error(data.error || L.loadFail);
         return data as Invitation;
       })
-      .then((data) => { if (!cancelled) setInvitation(data); })
+      .then((data) => { if (!cancelled && data) setInvitation(data); })
       .catch((error: Error) => { if (!cancelled) setPageError(error.message); })
       .finally(() => { if (!cancelled) setLoadingInvitation(false); });
     return () => { cancelled = true; };
@@ -102,7 +105,9 @@ export default function AcceptProfessionalVerificationPage() {
         const { error } = await supabase.auth.signInWithPassword({ email: invitation.email, password });
         if (error) throw error;
       } else {
-        const redirectUrl = window.location.origin + '/professional-verification/accept?token=' + encodeURIComponent(token);
+        // Returns through the server-side callback, which exchanges the code in one step and then lands back on this invitation.
+        const next = '/professional-verification/accept?token=' + encodeURIComponent(token);
+        const redirectUrl = window.location.origin + '/auth/callback?next=' + encodeURIComponent(next);
         const { data, error } = await supabase.auth.signUp({ email: invitation.email, password, options: { emailRedirectTo: redirectUrl } });
         if (error) throw error;
         if (!data.session) setNotice(L.confirmEmail);
@@ -140,6 +145,14 @@ export default function AcceptProfessionalVerificationPage() {
           <CardContent className="space-y-5">
             {pageError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">{pageError}</p>}
             {notice && <p role="status" className="rounded-md bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
+            {alreadyUsed && !invitation && (
+              <div className="space-y-4 text-center py-2">
+                <ShieldCheck aria-hidden className="mx-auto h-6 w-6 text-success" />
+                <p className="text-sm text-muted-foreground">{L.used}</p>
+                {user && <p className="text-sm text-muted-foreground">{L.usedSignedIn}</p>}
+                <Button className="w-full" onClick={() => router.push(user ? '/feed' : '/auth')}>{user ? L.continue : L.signIn}</Button>
+              </div>
+            )}
             {invitation && (
               <>
                 <div className="space-y-1.5 rounded-md bg-muted p-4">
