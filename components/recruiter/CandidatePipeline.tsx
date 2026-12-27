@@ -6,7 +6,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { APPLICATION_STATUSES } from '@/lib/jobs';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { UserAvatar } from '@/components/UserAvatar';
 
 const pipelineStatuses = APPLICATION_STATUSES;
 
@@ -51,16 +51,16 @@ export const CandidatePipeline = ({ applicants: initialApplicants }: { applicant
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-      <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid gap-3 pb-2 md:auto-cols-[minmax(13rem,1fr)] md:grid-flow-col md:overflow-x-auto">
         {pipelineStatuses.map((status) => (
           <Droppable key={status} droppableId={status}>
             {(provided) => (
               <div
                 ref={provided.innerRef}
                 {...provided.droppableProps}
-                className="bg-muted/50 rounded-lg p-4"
+                className="min-w-0 rounded-md bg-muted/50 p-3"
               >
-                <h2 className="font-semibold mb-4 capitalize">{status}</h2>
+                <h2 className="mb-3 flex justify-between text-sm font-medium"><span className="capitalize">{status}</span><span className="tabular-nums text-muted-foreground">{applicants.filter((app) => app.status === status).length}</span></h2>
                 {applicants
                   .filter((app) => app.status === status)
                   .map((applicant, index) => (
@@ -70,23 +70,24 @@ export const CandidatePipeline = ({ applicants: initialApplicants }: { applicant
                           ref={provided.innerRef}
                           {...provided.draggableProps}
                           {...provided.dragHandleProps}
-                          className="mb-4"
+                          className="mb-2"
                         >
                           <Card>
-                            <CardContent className="p-4 flex items-center gap-4">
-                              <Avatar>
-                                <AvatarImage src={applicant.candidate.avatar_url} />
-                                <AvatarFallback>{applicant.candidate.full_name?.charAt(0)}</AvatarFallback>
-                              </Avatar>
+                            <CardContent className="space-y-3 p-3">
+                              <div className="flex items-center gap-2.5">
+                                <UserAvatar name={applicant.candidate.full_name} src={applicant.candidate.avatar_url} className="h-8 w-8 shrink-0" />
+                                <div className="min-w-0 text-sm">
+                                  <Link href={`/${applicant.candidate.id}`} className="block truncate font-medium hover:underline">{applicant.candidate.full_name || applicant.candidate.username}</Link>
+                                  <p className="truncate text-[13px] text-muted-foreground">{applicant.candidate.headline}</p>
+                                </div>
+                              </div>
                               <div>
-                                <Link href={`/${applicant.candidate.id}`} className="font-semibold hover:underline">{applicant.candidate.full_name}</Link>
-                                <p className="text-sm text-muted-foreground">{applicant.candidate.headline}</p>
                                 <label className="sr-only" htmlFor={`status-${applicant.id}`}>Status of {applicant.candidate.full_name}</label>
                                 <select
                                   id={`status-${applicant.id}`}
                                   value={applicant.status}
                                   onChange={(event) => moveTo(applicant.id.toString(), event.target.value)}
-                                  className="mt-2 h-8 rounded-md border bg-background px-2 text-sm capitalize"
+                                  className="h-8 w-full rounded-md border bg-background px-2 text-sm capitalize"
                                 >
                                   {pipelineStatuses.map((option) => <option key={option} value={option}>{option}</option>)}
                                 </select>

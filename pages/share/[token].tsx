@@ -1,5 +1,6 @@
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
+import Logo from '@/components/Logo';
 import { loadClientProfile, type ClientProfile } from '@/lib/clientProfile';
 import { parseLang, t, type Lang } from '@/lib/shareI18n';
 
@@ -16,7 +17,13 @@ const year = (d: string | null) => (d ? new Date(d).getFullYear() : '');
 
 export default function SharedProfile({ profile, lang }: Props) {
   const L = t(lang);
-  if (!profile) return <main className="p-10 text-center"><Head><meta name="robots" content="noindex" /></Head>{L.notFound}</main>;
+  if (!profile) return (
+    <main className="mx-auto flex max-w-md flex-col items-center gap-6 px-4 py-16 text-center">
+      <Head><title>{`${L.notFound} · Trustedin`}</title><meta name="robots" content="noindex" /></Head>
+      <Logo />
+      <h1 className="text-base font-medium">{L.notFound}</h1>
+    </main>
+  );
   const { person, org } = profile;
   const confirmLabel = (c: NonNullable<ClientProfile['experiences'][0]['confirmation']>) =>
     c.channel === 'partner' ? `${L.confirmedPlacement}${c.by ? ` — ${c.by}` : ''}` :

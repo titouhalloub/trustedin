@@ -7,6 +7,7 @@ import Head from 'next/head';
 import Image from 'next/image';
 import PapoPageRenderer from '@/components/PapoPageRenderer';
 import { Layout } from '@/components/Layout';
+import { PublicNavbar } from '@/components/PublicNavbar';
 import { CommentSection } from '@/components/CommentSection';
 import { PapoIframeFrame } from '@/components/papo/PapoIframeFrame';
 import { PapoBuilding } from '@/components/papo/PapoBuilding';
@@ -25,6 +26,8 @@ const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
   const isHybrid = Boolean(papo.external_url);
 
   return (
+    <>
+    {!currentUserId && <PublicNavbar />}
     <Layout>
       <Head><title>{`${papo.title || 'Papo'} · Trustedin`}</title></Head>
       <div className="mx-auto max-w-4xl">
@@ -53,6 +56,7 @@ const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
         <ReportDialog target={reporting ? { type: 'papo', id: papo.id, label: papo.title || 'this Papo' } : null} onClose={() => setReporting(false)} />
       </div>
     </Layout>
+    </>
   );
 };
 

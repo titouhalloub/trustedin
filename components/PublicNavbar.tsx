@@ -109,8 +109,8 @@ export const PublicNavbar = () => {
         aria-hidden={!isMenuOpen}
         inert={!isMenuOpen}
         onKeyDown={trapTab}
-        className={`fixed right-0 top-0 z-50 h-full w-72 max-w-[85vw] border-l bg-background shadow-modal transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden ${
-          isMenuOpen ? 'translate-x-0' : 'translate-x-full'
+        className={`fixed right-0 top-0 z-50 h-full w-72 max-w-[85vw] border-l bg-background transition-[transform,visibility] duration-300 ease-in-out motion-reduce:transition-none md:hidden ${
+          isMenuOpen ? 'visible translate-x-0 shadow-modal' : 'invisible translate-x-full'
         }`}
       >
         <div className="flex justify-end p-3">
