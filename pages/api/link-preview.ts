@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
-import { getPreviewFromContent } from 'link-preview-js';
+import { readPagePreview } from '@/lib/pagePreview';
 import { fetchPublicPage } from '@/lib/safeFetch';
 import { isHttpUrl } from '@/lib/url';
 
@@ -23,26 +23,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     const page = await fetchPublicPage(url);
-    const preview: any = await getPreviewFromContent({
-      url: page.url,
-      headers: { 'content-type': page.contentType },
-      data: page.body,
-    });
-
-    if (!preview?.title) {
-      return res.status(404).json({ error: 'Could not generate a preview for this link.' });
-    }
-
-    const image = [...(preview.images || []), ...(preview.favicons || [])].find(
-      (candidate: unknown) => typeof candidate === 'string' && isHttpUrl(candidate),
-    );
-
-    return res.status(200).json({
-      url: page.url,
-      title: preview.title,
-      description: preview.description || '',
-      image: image || '',
-    });
+    const preview = readPagePreview(page.body, page.url);
+    if (!preview) return res.status(404).json({ error: 'Could not generate a preview for this link.' });
+    return res.status(200).json({ url: page.url, ...preview });
   } catch {
     // The reason is deliberately not returned: it could reveal what the server can reach.
     return res.status(422).json({ error: 'Could not generate a preview for this link.' });

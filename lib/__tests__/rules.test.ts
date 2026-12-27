@@ -6,7 +6,28 @@ import { applyAction, salaryText } from '../jobs';
 import { consumeLocal } from '../rateLimit';
 import { isPublicRoute, safeRedirectPath } from '../routes';
 import { isHttpUrl } from '../url';
+import { readPagePreview } from '@/lib/pagePreview';
 import { countingStatuses, nextVerificationLevel } from '../verificationReview';
+
+describe('link previews', () => {
+  const page = 'https://example.com/a/b';
+  it('reads the published tags in any order and quoting', () => {
+    expect(readPagePreview(`<title>Plain</title><META content='A &amp; B > C' property="og:title"><meta name=description content="It&#39;s good"><meta property="og:image" content="/x.png">`, page))
+      .toEqual({ title: 'A & B > C', description: "It's good", image: 'https://example.com/x.png' });
+  });
+  it('falls back to the title and the icon', () => {
+    expect(readPagePreview('<title>\n Plain </title><link rel="shortcut icon" href="i.ico">', page)).toEqual({ title: 'Plain', description: '', image: 'https://example.com/a/i.ico' });
+  });
+  it('needs a title and refuses other kinds of address', () => {
+    expect(readPagePreview('<p>nothing</p>', page)).toBeNull();
+    expect(readPagePreview('<title>x</title><meta property="og:image" content="javascript:alert(1)">', page)?.image).toBe('');
+  });
+  it('stays fast on a hostile page', () => {
+    const start = Date.now();
+    readPagePreview('<meta "'.repeat(150_000) + '<title'.repeat(50_000), page);
+    expect(Date.now() - start).toBeLessThan(1500);
+  });
+});
 
 describe('identity level', () => {
   const level = (current: string | null, previousStatus: string, newStatus: any, others: string[] = []) => nextVerificationLevel({ current, previousStatus, newStatus, others });
