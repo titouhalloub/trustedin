@@ -14,6 +14,7 @@ const accept = {
     password: 'Password', createFree: 'Create free account', signIn: 'Sign in', already: 'Already a member?', newTo: 'New to TrustedIn?', createAccount: 'Create an account', continue: 'Continue to TrustedIn',
     yourName: 'Your full name', yourRole: (name: string) => `Your role and how you know ${name} (optional)`, rolePlaceholder: 'e.g. HR manager at the company; direct manager',
     confirm: 'I confirm this claim', cannot: "I can't verify this claim",
+    used: "This invitation has already been used. If you confirmed it, your confirmation is recorded on the candidate's profile.", usedSignedIn: 'You are signed in. Any confirmations you gave by email are now linked to your account.',
   },
   fr: {
     missingToken: "Il manque le jeton dans ce lien d'invitation.", loadFail: "Impossible de charger cette invitation.", submitFail: "Impossible d'envoyer votre réponse.",
@@ -28,6 +29,7 @@ const accept = {
     password: 'Mot de passe', createFree: 'Créer un compte gratuit', signIn: 'Se connecter', already: 'Déjà membre ?', newTo: 'Nouveau sur TrustedIn ?', createAccount: 'Créer un compte', continue: 'Continuer vers TrustedIn',
     yourName: 'Votre nom complet', yourRole: (name: string) => `Votre fonction et comment vous connaissez ${name} (facultatif)`, rolePlaceholder: "ex. responsable RH de l'entreprise ; supérieur direct",
     confirm: 'Je confirme cette information', cannot: 'Je ne peux pas vérifier cette information',
+    used: "Cette invitation a déjà été utilisée. Si vous l'avez confirmée, votre confirmation est enregistrée sur le profil du candidat.", usedSignedIn: 'Vous êtes connecté. Les confirmations données par e-mail sont maintenant rattachées à votre compte.',
   },
 };
 export const acceptT = (l: Lang) => accept[l];

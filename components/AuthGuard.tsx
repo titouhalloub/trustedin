@@ -16,7 +16,7 @@ export const AuthGuard = ({ children }: AuthGuardProps) => {
   // Pages that are public and should redirect a logged-in user away (e.g., to /feed)
   const authRoutes = ['/', '/auth', '/login', '/signup'];
   // Pages that are public but can be viewed by both logged-in and logged-out users
-  const fullyPublicRoutes = ['/subscriptions'];
+  const fullyPublicRoutes = ['/subscriptions', '/professional-verification/accept'];
 
   useEffect(() => {
     // If auth state is still loading, do nothing.
