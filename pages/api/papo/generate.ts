@@ -1,4 +1,6 @@
 import { NextApiRequest, NextApiResponse } from 'next';
+import { requireUser } from '@/lib/orgAccess';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 export default async function handler(
   req: NextApiRequest,
@@ -9,11 +11,13 @@ export default async function handler(
     return res.status(405).end(`Method ${req.method} Not Allowed`);
   }
 
-  const { prompt } = req.body;
+  const ctx = await requireUser(req, res);
+  if (!ctx) return;
+  if (!(await enforceRateLimit(ctx.admin, res, { action: 'papo-basic', userId: ctx.user.id, max: 20, windowSeconds: 3600 }))) return;
 
-  if (!prompt) {
-    return res.status(400).json({ error: 'Prompt is required' });
-  }
+  const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+  if (!prompt) return res.status(400).json({ error: 'Prompt is required' });
+  if (prompt.length > 4000) return res.status(400).json({ error: 'Keep the prompt under 4000 characters.' });
 
   const systemPrompt = `
 You are an AI assistant that generates a complete, responsive landing page layout as a JSON object for a mini web page called a "Papo".
@@ -72,19 +76,20 @@ Return only the JSON object.
           { role: 'user', content: prompt },
         ],
       }),
+      signal: AbortSignal.timeout(60000),
     });
 
     if (!response.ok) {
       const errorBody = await response.text();
       console.error(`OpenRouter error ${response.status}:`, errorBody);
-      throw new Error(`OpenRouter API request failed with status ${response.status}: ${errorBody}`);
+      throw new Error(`OpenRouter API request failed with status ${response.status}`);
     }
 
     const data = await response.json();
     const generatedText = data.choices[0].message.content;
 
     // The AI might return the JSON wrapped in markdown, so I need to extract it.
-    const jsonMatch = generatedText.match(/```json\n([\s\S]*?)\n```/);
+    const jsonMatch = generatedText.match(/```(?:json)?\s*([\s\S]*?)```/);
     const jsonString = jsonMatch ? jsonMatch[1] : generatedText;
 
     const generatedContent = JSON.parse(jsonString);
@@ -92,6 +97,6 @@ Return only the JSON object.
     res.status(200).json(generatedContent);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Failed to generate content from AI', detail: error instanceof Error ? error.message : String(error) });
+    res.status(500).json({ error: 'Failed to generate content from AI' });
   }
 }

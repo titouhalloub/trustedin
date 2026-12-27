@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
+import { decryptToken } from '@/lib/tokenCrypto';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 
 const GH_HEADERS = (token: string) => ({
@@ -9,7 +10,7 @@ const GH_HEADERS = (token: string) => ({
 
 async function ghJson(url: string, token: string): Promise<any | null> {
   try {
-    const r = await fetch(url, { headers: GH_HEADERS(token) });
+    const r = await fetch(url, { headers: GH_HEADERS(token), signal: AbortSignal.timeout(10000) });
     return r.ok ? await r.json() : null;
   } catch {
     return null;
@@ -36,11 +37,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .eq('id', user.id)
       .single();
 
-    if (pErr || !githubProfile?.token) {
+    const token = decryptToken(githubProfile?.token);
+    if (pErr || !token) {
       return res.status(400).json({ error: 'GitHub token not found. Please reconnect.' });
     }
-
-    const token = githubProfile.token;
 
     const gh = await ghJson('https://api.github.com/user', token);
     if (!gh) {
@@ -54,9 +54,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Merged pull requests the user opened in repositories owned by someone else.
       ghJson(`https://api.github.com/search/issues?q=${encodeURIComponent(`author:${username} type:pr is:merged -user:${username}`)}&per_page=1`, token),
       ghJson(`https://api.github.com/search/commits?q=${encodeURIComponent(`author:${username} committer-date:>${since}`)}&per_page=1`, token),
-      ghJson('https://api.github.com/user/repos?affiliation=owner&per_page=100', token),
+      ghJson('https://api.github.com/user/repos?affiliation=owner&visibility=public&per_page=100', token),
     ]);
-    const originals = Array.isArray(repos) ? repos.filter((r: any) => !r.fork && !r.archived) : [];
+    const originals = Array.isArray(repos) ? repos.filter((r: any) => r.private === false && !r.fork && !r.archived) : [];
 
     // Written with the service role: users cannot edit their own quality stats.
     const admin = createSupabaseAdminClient();
@@ -75,7 +75,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Repository quality for recruiter scoring. Only PUBLIC original repos are stored (never private ones, never forks).
     // Best effort: a failure here must not fail the sync.
-    const publicOriginals = originals.filter((r: any) => r.private === false).slice(0, 100);
+    const publicOriginals = originals.slice(0, 100);
     const { error: delErr } = await admin.from('github_repos').delete().eq('user_id', user.id);
     if (!delErr && publicOriginals.length) {
       const { error: repoErr } = await admin.from('github_repos').insert(publicOriginals.map((r: any) => ({
@@ -96,6 +96,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).json({ message: `GitHub data for ${username} synced successfully.` });
   } catch (error: any) {
     console.error('API Error in /api/sync-github:', error);
-    return res.status(500).json({ error: error.message || 'An internal server error occurred.' });
+    return res.status(500).json({ error: 'An internal server error occurred.' });
   }
 }

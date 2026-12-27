@@ -1,5 +1,6 @@
 // pages/api/papo/screenshot/[chatId].ts
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { v0 } from 'v0-sdk';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -14,6 +15,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
+    // Only screenshots of Papos the visitor can see (the database policies decide), never any chat id on our v0 account.
+    const supabase = createPagesServerClient({ req, res });
+    const { data: papo } = await supabase.from('papo').select('id').eq('external_project_id', chatId).limit(1).maybeSingle();
+    if (!papo) return res.status(404).json({ error: 'Not found' });
+
     // Step 1 — fetch the current chat detail (fresh screenshotUrl every time)
     const chat = await v0.chats.getById({ chatId });
 
@@ -46,6 +52,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).send(buffer);
   } catch (error: any) {
     console.error('Screenshot proxy error:', error);
-    return res.status(500).json({ error: 'Screenshot proxy failed', detail: error?.message });
+    return res.status(500).json({ error: 'Screenshot proxy failed' });
   }
 }
