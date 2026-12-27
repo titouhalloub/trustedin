@@ -11,7 +11,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const response = await fetch(`https://api.github.com/users/${username}`);
+    const response = await fetch(`https://api.github.com/users/${username}`, { signal: AbortSignal.timeout(10000) });
     if (!response.ok) {
       return res.status(response.status).json({ error: "GitHub fetch failed" });
     }

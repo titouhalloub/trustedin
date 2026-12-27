@@ -17,9 +17,3 @@ if (!supabaseAnonKey) {
 
 // Public client (for frontend use)
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
-
-// Admin client (for backend / server-side only)
-export const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!  // IMPORTANT: Unsafe to expose to client
-);

@@ -29,6 +29,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     params.append("redirect_uri", `${getBaseUrl()}/api/github/callback`);
 
     const tokenResp = await fetch("https://github.com/login/oauth/access_token", {
+      signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -56,6 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }));
 
     const ghProfileResp = await fetch("https://api.github.com/user", {
+      signal: AbortSignal.timeout(15000),
       headers: {
         Authorization: `Bearer ${githubToken}`,
         Accept: "application/vnd.github.v3+json",

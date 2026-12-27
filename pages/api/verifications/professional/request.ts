@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
+import { enforceRateLimit } from '@/lib/rateLimit';
 import { getBaseUrl } from '@/lib/baseUrl';
 import { INVITATION_VALID_DAYS } from '@/lib/professionalInvitations';
 
@@ -54,6 +55,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const admin = createSupabaseAdminClient();
+    if (!(await enforceRateLimit(admin, res, { action: 'professional-request', userId: candidate.id, max: 10, windowSeconds: 86400 }))) return;
     let entityType: 'experience' | 'education';
     let claimTitle = '';
     let claimOrganization = '';
@@ -183,6 +185,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     try {
       emailResponse = await fetch('https://api.resend.com/emails', {
+        signal: AbortSignal.timeout(15000),
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + resendApiKey,

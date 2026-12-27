@@ -51,6 +51,7 @@ export default async function handler(
   try {
     // Call the Apollo API using a POST request as required by their docs
     const apolloResponse = await fetch('https://api.apollo.io/v1/people/match', {
+      signal: AbortSignal.timeout(15000),
       method: 'POST',
       headers: {
         'X-Api-Key': apiKey,
