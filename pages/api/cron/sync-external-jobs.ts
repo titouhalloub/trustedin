@@ -489,16 +489,18 @@ function normalizeSupabaseAshbyJob(job: SupabaseAshbyJob) {
   const country = job.address?.postalAddress?.addressCountry || '';
   const workplaceType = job.workplaceType?.toLowerCase() || '';
   const globalRemote = workplaceType === 'remote' && /\bglobal\b/i.test(location);
-  const algeriaSpecific = /\balgeria\b/i.test(`${location} ${country}`);
+  const algeriaSpecific = workplaceType === 'remote' && /\balgeria\b/i.test(`${location} ${country}`);
   // Do not misrepresent region-limited, hybrid, or on-site roles as Algeria-eligible.
   if (!globalRemote && !algeriaSpecific) return null;
 
   const publishedAt = job.publishedAt && Number.isFinite(Date.parse(job.publishedAt))
     ? new Date(job.publishedAt).toISOString()
     : null;
-  const employmentType = job.employmentType
-    ? job.employmentType.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^FullTime$/, 'Full-time')
-    : null;
+  const employmentType = job.employmentType === 'FullTime'
+    ? 'Full-time'
+    : job.employmentType === 'PartTime'
+      ? 'Part-time'
+      : job.employmentType || null;
 
   return {
     source: 'supabase',
