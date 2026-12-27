@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
-import { createClient } from '@supabase/supabase-js';
-import { GetServerSidePropsContext, NextApiRequest, NextApiResponse } from 'next';
+import { listSubscriptionProfiles, type SubscriptionProfile as Profile } from '@/lib/adminLists';
+import { PAID_PLAN_NAMES as planOptions } from '@/lib/plans';
+import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
+import { GetServerSidePropsContext } from 'next';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { useToast } from '@/components/ui/use-toast';
 import { Input } from '@/components/ui/input';
@@ -11,26 +13,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Loader2 } from 'lucide-react';
-
-interface Profile {
-  id: string;
-  full_name: string;
-  email: string;
-  subscription: {
-    plan_name: string;
-    status: string;
-    current_period_ends_at: string;
-  } | null;
-}
-
-// These names must exactly match the `name` column in your `products` table.
-const planOptions = [
-  'Pro / Growth',
-  'Business',
-  'Recruiter Starter',
-  'Recruiter Pro',
-  'Recruiter Enterprise',
-];
 
 const UserSubscriptionRow = ({ profile, onUpdate }: { profile: Profile, onUpdate: () => void }) => {
   const supabase = useSupabaseClient();
@@ -80,7 +62,7 @@ const UserSubscriptionRow = ({ profile, onUpdate }: { profile: Profile, onUpdate
               {profile.subscription.plan_name} ({profile.subscription.status})
             </Badge>
             <span className="text-xs text-muted-foreground mt-1">
-              Ends: {new Date(profile.subscription.current_period_ends_at).toLocaleDateString()}
+              Ends: {(profile.subscription.current_period_ends_at ? new Date(profile.subscription.current_period_ends_at).toLocaleDateString() : 'no end date')}
             </span>
           </div>
         ) : (
@@ -168,74 +150,17 @@ export default function AdminSubscriptionsPage({ profiles, ssrError }: { profile
 }
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
-  const supabase = createPagesServerClient(ctx);
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await createPagesServerClient(ctx).auth.getUser();
+  if (!user) return { redirect: { destination: '/auth', permanent: false } };
 
-  if (!session) {
-    return { redirect: { destination: '/auth', permanent: false } };
-  }
-
-  const { data: profile, error: profileError } = await supabase.from('profiles').select('role').eq('id', session.user.id).single();
-  const isAdmin = profile?.role === 'admin';
-
-  // Deny access unless the user has role='admin' on their profile
-  if (profileError || !isAdmin) {
-    return { notFound: true };
-  }
-
-  const supabaseAdmin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-    process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-    { auth: { persistSession: false } }
-  );
+  const admin = createSupabaseAdminClient();
+  const { data: profile } = await admin.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  if (profile?.role !== 'admin') return { notFound: true };
 
   try {
-    const { data: { users }, error: usersError } = await supabaseAdmin.auth.admin.listUsers();
-    if (usersError) throw usersError;
-    const usersMap = new Map(users.map(u => [u.id, u]));
-
-    const { data: profilesData, error: profilesError } = await supabaseAdmin.from('profiles').select('id, full_name');
-    if (profilesError) throw profilesError;
-
-    const { data: productsData, error: productsError } = await supabaseAdmin.from('products').select('id, name');
-    if (productsError) throw productsError;
-    const productsMap = new Map(productsData.map(p => [p.id, p.name]));
-
-    const { data: pricesData, error: pricesError } = await supabaseAdmin.from('prices').select('id, product_id');
-    if (pricesError) throw pricesError;
-    const pricesMap = new Map(pricesData.map(p => [p.id, productsMap.get(p.product_id) || 'Unknown Plan']));
-
-    const { data: subscriptionsData, error: subscriptionsError } = await supabaseAdmin.from('subscriptions').select('user_id, status, current_period_end, price_id');
-    if (subscriptionsError) throw subscriptionsError;
-    const subscriptionsMap = new Map(subscriptionsData.map(s => [s.user_id, {
-      ...s,
-      plan_name: pricesMap.get(s.price_id) || 'Unknown Plan'
-    }]));
-
-    const profilesResult: Profile[] = profilesData
-      .filter(p => usersMap.has(p.id)) // Ensure profile corresponds to a valid user
-      .map(p => {
-        const user = usersMap.get(p.id)!;
-        const subscription = subscriptionsMap.get(p.id);
-        return {
-          id: p.id,
-          full_name: p.full_name || '',
-          email: user.email || '',
-          subscription: subscription ? {
-            plan_name: subscription.plan_name,
-            status: subscription.status,
-            current_period_ends_at: subscription.current_period_end,
-          } : null,
-        };
-      });
-
-    return {
-      props: {
-        profiles: profilesResult,
-      },
-    };
+    return { props: { profiles: await listSubscriptionProfiles(admin) } };
   } catch (error: any) {
-    console.error('Error in getServerSideProps for subscriptions:', error);
-    return { props: { profiles: [], ssrError: error.message || 'Internal server error' } };
+    console.error('Error loading subscriptions:', error?.message);
+    return { props: { profiles: [], ssrError: 'The subscriptions could not be loaded.' } };
   }
 };

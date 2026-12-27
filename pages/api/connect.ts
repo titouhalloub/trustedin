@@ -14,14 +14,14 @@ export default async function handler(
   res: NextApiResponse<Data | ErrorResponse>
 ) {
   const supabase = createPagesServerClient({ req, res });
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
   const { targetUserId } = req.body;
-  const currentUserId = session.user.id;
+  const currentUserId = user.id;
 
   if (!targetUserId || typeof targetUserId !== 'string') {
     return res.status(400).json({ error: 'targetUserId is required' });

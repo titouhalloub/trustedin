@@ -6,6 +6,7 @@ import { PublicNavbar } from '@/components/PublicNavbar';
 import { TrustScorePreview } from '@/components/TrustScorePreview';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
+import { SiteFooter } from '@/components/SiteFooter';
 import { BRAND } from '@/lib/brand';
 
 const FEATURES = [
@@ -140,39 +141,16 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="bg-card py-6 text-center text-sm text-muted-foreground">
-        <p>
-          © {new Date().getFullYear()} {BRAND.name}
-          {parent && (
-            <>
-              , a{' '}
-              <a href={parent.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
-                {parent.name}
-              </a>{' '}
-              solution
-            </>
-          )}
-          . All rights reserved.
-        </p>
-        {parent && (
-          <p className="mt-1">
-            <a href={`mailto:${parent.contactEmail}`} className="underline underline-offset-4 hover:text-foreground">
-              {parent.contactEmail}
-            </a>
-          </p>
-        )}
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   const supabase = createPagesServerClient(ctx);
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (session) {
+  if (user) {
     // If logged in, redirect to their profile page.
     return { redirect: { destination: '/profile', permanent: false } };
   }

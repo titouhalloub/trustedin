@@ -1,6 +1,6 @@
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { isMissingSchema } from '@/lib/apiHelpers';
+import { isMissingSchema, isUuid } from '@/lib/apiHelpers';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 
 const CREDIT_REWARD_FOR_VERIFICATION = 5;
@@ -21,6 +21,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     if (action === 'spend_outreach') {
+      const target = req.body?.target_user_id;
+      if (isUuid(target)) {
+        const { data: blocked } = await createSupabaseAdminClient().rpc('is_blocked_between', { p_a: user.id, p_b: target });
+        if (blocked) return res.status(409).json({ error: 'You cannot contact this member.' });
+      }
       // One locked step checks the balance and takes the credit, so parallel requests cannot overspend.
       // Only the server can run it, and the user id comes from the session, never from the request.
       const { data, error } = await createSupabaseAdminClient().rpc('spend_credits', { p_user: user.id, p_amount: 1 });

@@ -3,6 +3,7 @@ import { JobWithProfile } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ReportDialog } from '@/components/ReportDialog';
 import { useToast } from '@/components/ui/use-toast';
 import { applyAction } from '@/lib/jobs';
 import { Briefcase, CheckCircle2, MapPin, DollarSign, Clock, ExternalLink, Loader2 } from 'lucide-react';
@@ -72,6 +73,7 @@ const ApplyControls = ({ job, onAppliedChange }: JobDetailsProps) => {
 };
 
 const JobDetails = ({ job, onAppliedChange }: JobDetailsProps) => {
+  const [reporting, setReporting] = useState(false);
   const formatSalary = () => {
     if (!job.salary_min && !job.salary_max) return null;
     const min = job.salary_min ? `${job.salary_min.toLocaleString()} ` : '';
@@ -103,6 +105,8 @@ const JobDetails = ({ job, onAppliedChange }: JobDetailsProps) => {
       <CardContent className="space-y-6">
         <div>
           <ApplyControls job={job} onAppliedChange={onAppliedChange} />
+          <button type="button" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setReporting(true)}>Report this job</button>
+          <ReportDialog target={reporting ? { type: 'job', id: job.id, label: 'this job' } : null} onClose={() => setReporting(false)} />
         </div>
         <Section title={job.is_external ? "Job summary" : "Job Description"} content={job.description} />
         <Section title="Responsibilities" content={job.responsibilities} />

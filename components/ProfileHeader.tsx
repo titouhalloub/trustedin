@@ -16,7 +16,8 @@ import {
   Settings
 } from 'lucide-react';
 import { SupabaseClient, User as SupabaseUser } from '@supabase/supabase-js';
-import { Profile } from '@/lib/types'; // Import from central types file
+import { Profile } from '@/lib/types';
+import { isHttpUrl } from '@/lib/url'; // Import from central types file
 import { getInitials } from '../lib/utils';
 
 interface ProfileHeaderProps {
@@ -210,7 +211,7 @@ export const ProfileHeader = ({
               <span>{profile.location}</span>
             </div>
           )}
-          {profile?.website && (
+          {profile?.website && isHttpUrl(profile.website) && (
             <div className="flex items-center gap-1">
               <LinkIcon className="h-4 w-4" />
               <a href={profile.website} className="text-primary hover:underline" target="_blank" rel="noreferrer">

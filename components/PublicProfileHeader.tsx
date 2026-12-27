@@ -9,6 +9,7 @@ import {
   Award, 
 } from 'lucide-react';
 import { Profile } from '@/lib/types';
+import { isHttpUrl } from '@/lib/url';
 
 interface PublicProfileHeaderProps {
   profile: Profile | null;
@@ -97,7 +98,7 @@ export const PublicProfileHeader = ({
               <span>{profile.location}</span>
             </div>
           )}
-          {profile?.website && (
+          {profile?.website && isHttpUrl(profile.website) && (
             <div className="flex items-center gap-1">
               <LinkIcon className="h-4 w-4" />
               <a href={profile.website} className="text-primary hover:underline" target="_blank" rel="noreferrer">

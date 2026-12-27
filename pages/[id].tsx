@@ -16,7 +16,8 @@ import { ConnectNoteDialog } from '@/components/ConnectNoteDialog';
 import { EndorsementsCard } from '@/components/EndorsementsCard';
 import { ProfileLinksCard } from '@/components/ProfileLinksCard';
 import { Button } from '@/components/ui/button';
-import { UserPlus, Clock, UserCheck, UserX, MessageSquare, Check, Plus, MoreVertical } from 'lucide-react';
+import { ReportDialog } from '@/components/ReportDialog';
+import { Ban, Flag, UserPlus, Clock, UserCheck, UserX, MessageSquare, Check, Plus, MoreVertical } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Profile, Post, Follow, Connection, Conversation as ConversationType } from '@/lib/types';
 import { transformRawPost } from '@/lib/utils';
@@ -40,6 +41,7 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
   const [connection, setConnection] = useState(initialConnection);
   const [loading, setLoading] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const supabase = useSupabaseClient();
   const user = useUser();
   const router = useRouter();
@@ -141,6 +143,21 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
     }
     setLoading(false);
     router.replace(router.asPath); // Refresh counts
+  };
+
+  const handleBlock = async () => {
+    if (!window.confirm(`Block ${viewedProfile.full_name}? You will no longer be connected, and neither of you can contact the other. They are not told.`)) return;
+    setLoading(true);
+    const response = await fetch('/api/safety/block', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: viewedProfile.id }),
+    }).catch(() => null);
+    setLoading(false);
+    if (!response?.ok) {
+      const answer = await response?.json().catch(() => null);
+      return void toast({ title: 'Not blocked', description: answer?.error || 'Please try again.', variant: 'destructive' });
+    }
+    toast({ title: `${viewedProfile.full_name} is blocked`, description: 'You can undo this in Settings, under Account and data.' });
+    router.push('/network');
   };
 
   const handleMessage = async () => {
@@ -272,6 +289,7 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
           loading={loading}
           onSend={sendConnect}
         />
+        <ReportDialog target={reporting ? { type: 'profile', id: viewedProfile.id, label: viewedProfile.full_name } : null} onClose={() => setReporting(false)} />
         <div className="flex items-center gap-2 sm:hidden">
           {connection?.status === 'accepted' && (
             <Button
@@ -298,6 +316,8 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
                 {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
                 {isFollowing ? 'Unfollow' : 'Follow'}
               </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setReporting(true)}><Flag className="mr-2 h-4 w-4" /> Report</DropdownMenuItem>
+              <DropdownMenuItem disabled={loading} onSelect={handleBlock}><Ban className="mr-2 h-4 w-4" /> Block</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -314,6 +334,15 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
             {isFollowing ? <Check className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             {isFollowing ? 'Following' : 'Follow'}
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon" variant="outline" aria-label="More actions"><MoreVertical className="h-4 w-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setReporting(true)}><Flag className="mr-2 h-4 w-4" /> Report</DropdownMenuItem>
+              <DropdownMenuItem disabled={loading} onSelect={handleBlock}><Ban className="mr-2 h-4 w-4" /> Block</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </>
     );
@@ -367,17 +396,17 @@ export default function PublicProfilePage({ loggedInProfile, viewedProfile, post
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   const supabase = createPagesServerClient(ctx);
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return { redirect: { destination: '/auth', permanent: false } };
   }
 
   const viewedProfileId = ctx.params?.id as string;
-  const currentUserId = session.user.id;
+  const currentUserId = user.id;
 
   // Server-side redirect to the main `/profile` page if a user lands on their own public URL.
-  if (viewedProfileId === session.user.id) {
+  if (viewedProfileId === user.id) {
     return { redirect: { destination: '/profile', permanent: false } };
   }
 
@@ -389,6 +418,9 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
 
   const { data: loggedInProfile, error: loggedInProfileError } = loggedInProfileRes;
   const { data: viewedProfile, error: viewedProfileError } = viewedProfileRes;
+
+  // The visitor's browser gets these fields, so leave out what is only for the member.
+  if (viewedProfile) for (const key of ['credits', 'role', 'email', 'phone']) delete viewedProfile[key];
 
   // If either profile doesn't exist, return a 404.
   if (viewedProfileError || loggedInProfileError || !viewedProfile || !loggedInProfile) {
@@ -447,12 +479,13 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
       )
     `)
     .eq('author_id', viewedProfileId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(50);
 
   // A failed query used to look exactly like "no posts"; at least leave a trace in the server logs.
   if (postsError) console.error('[profile] could not load posts:', postsError);
 
-  const posts: Post[] = rawPosts?.map(p => transformRawPost(p, session.user.id)) || [];
+  const posts: Post[] = rawPosts?.map(p => transformRawPost(p, user.id)) || [];
 
   // --- Start: Calculate dynamic stats for navigation ---
   const activityCount = rawPosts?.length || 0;
@@ -497,7 +530,6 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
       },
       initialFollow: follow,
       initialConnection: connection,
-      initialSession: session,
     },
   };
 };

@@ -14,12 +14,10 @@ import { Conversation, ParticipantProfile } from '@/contexts/ChatContext';
 
 interface MessagesPageProps {
   user: User;
-  profile: any;
   initialConversations: Conversation[];
-  initialSession: any;
 }
 
-export default function MessagesPage({ user, profile, initialConversations, initialSession }: MessagesPageProps) {
+export default function MessagesPage({ user, initialConversations }: MessagesPageProps) {
   const router = useRouter();
   const { conversationId } = router.query;
   const supabase = useSupabaseClient();
@@ -113,13 +111,11 @@ export default function MessagesPage({ user, profile, initialConversations, init
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   const supabase = createPagesServerClient(ctx);
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return { redirect: { destination: '/auth', permanent: false } };
   }
-
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
 
   // Call the new RPC to get all conversations, perfectly formatted.
   const { data: initialConversations, error } = await supabase
@@ -127,12 +123,14 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
 
   if (error) console.error('Error fetching conversations:', error.message);
 
+  // Conversations with people this member blocked are hidden, not deleted.
+  const { data: blocks } = await supabase.from('user_blocks').select('blocked_id').eq('blocker_id', user.id);
+  const blocked = new Set((blocks || []).map((row) => row.blocked_id));
+
   return {
     props: {
-      user: session.user,
-      profile,
-      initialConversations: initialConversations || [],
-      initialSession: session,
+      user,
+      initialConversations: ((initialConversations as Conversation[]) || []).filter((c) => !blocked.has(c.other_participant?.id)),
     },
   };
 };

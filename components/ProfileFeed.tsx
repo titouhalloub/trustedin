@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportDialog } from '@/components/ReportDialog';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useState, useRef, useEffect } from "react";
@@ -11,7 +12,7 @@ import {
   Heart,
   MessageCircle,
   Share,
-  MoreHorizontal,
+  MoreHorizontal, Flag,
   Award,
   Shield,
   Paperclip,
@@ -37,6 +38,7 @@ export const ProfileFeed = ({ profile, posts, onDataRefresh, isLoading = false }
   const supabase = useSupabaseClient();
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [editedContent, setEditedContent] = useState("");
+  const [reportedPost, setReportedPost] = useState<number | null>(null);
   const [commentingPostId, setCommentingPostId] = useState<number | null>(null);
   const [commentContent, setCommentContent] = useState("");
   const [commentMediaFile, setCommentMediaFile] = useState<File | null>(null);
@@ -162,6 +164,7 @@ export const ProfileFeed = ({ profile, posts, onDataRefresh, isLoading = false }
 
   return (
     <div className="space-y-6">
+      <ReportDialog target={reportedPost === null ? null : { type: 'post', id: reportedPost, label: 'this post' }} onClose={() => setReportedPost(null)} />
       {posts.map((post) => (
         <Card
           key={post.id}
@@ -223,6 +226,11 @@ export const ProfileFeed = ({ profile, posts, onDataRefresh, isLoading = false }
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+              )}
+              {user && user.id !== post.author_id && (
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Report this post" title="Report this post" onClick={() => setReportedPost(post.id)}>
+                  <Flag className="h-4 w-4" />
+                </Button>
               )}
             </div>
 
