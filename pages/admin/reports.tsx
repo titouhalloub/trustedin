@@ -29,7 +29,7 @@ export default function AdminReports() {
   };
 
   return (
-    <main className="page ">
+    <main className="page">
       <PageHeader title="Reports and requests" back={{ href: '/admin', label: 'Admin' }} />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {!data && !error && <p className="text-sm text-muted-foreground">Loading…</p>}

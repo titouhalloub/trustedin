@@ -26,7 +26,7 @@ export function ConnectNoteDialog({ open, onOpenChange, name, loading, onSend }:
             Add a note saying who you are and why you are reaching out. Invitations with a note are accepted more often.
           </DialogDescription>
         </DialogHeader>
-        <Textarea
+        <Textarea aria-label="Your note"
           value={note}
           onChange={(e) => setNote(e.target.value.slice(0, 300))}
           placeholder="Hi, I saw your work on... and would love to connect."

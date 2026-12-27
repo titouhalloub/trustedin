@@ -8,7 +8,7 @@ export function subscriptionGivesAccess(row: Record<string, any> | null | undefi
   if (row?.status !== 'trialing') return false;
   const end = row.current_period_ends_at ?? row.current_period_end ?? row.trial_ends_at ?? row.trial_end;
   const endsAt = typeof end === 'number' ? end * (end < 1e12 ? 1000 : 1) : Date.parse(end);
-  return !Number.isFinite(endsAt) || endsAt > now;
+  return Number.isFinite(endsAt) && endsAt > now; // a trial without a readable end date would never end
 }
 
 /** Recruiter tools are open to admins, subscribers, and recruiters of an active enterprise customer. */

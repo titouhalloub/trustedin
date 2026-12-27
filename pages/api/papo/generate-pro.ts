@@ -70,7 +70,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       title?: string;
     };
 
-    const headline = chatDetail.name || chatDetail.title || 'Untitled Papo';
+    const ownTitle = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 120) : '';
+    const headline = ownTitle || chatDetail.name || chatDetail.title || 'Untitled Papo';
     const slugBase = headline
       .toLowerCase()
       .replace(/ /g, '-')
@@ -108,8 +109,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(500).json({ error: 'Could not save the Papo. You have not been charged.' });
     }
 
-    const { error: linkError } = await admin.rpc('papo_charge_link', { p_charge: charge, p_papo: String(papo.id), p_chat: chatDetail.id });
-    if (linkError) console.error('Could not link charge', charge, 'to Papo', papo.id, linkError.message);
+    // Without this link a failed build could not be refunded, so it is tried more than once.
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      const { error: linkError } = await admin.rpc('papo_charge_link', { p_charge: charge, p_papo: String(papo.id), p_chat: chatDetail.id });
+      if (!linkError) break;
+      console.error(`Could not link charge ${charge} to Papo ${papo.id} (attempt ${attempt}):`, linkError.message);
+    }
     charge = null;
 
     return res.status(200).json({

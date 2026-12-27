@@ -9,3 +9,6 @@ export default function NotFoundPage() {
     </PublicPage>
   );
 }
+
+// Draws its own menu, also when it replaces a page that has the side menu.
+NotFoundPage.bare = true;

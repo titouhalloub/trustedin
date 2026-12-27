@@ -73,6 +73,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(500).json({ error: 'Could not save verification session.' });
     }
 
+    // Earlier checks that were opened and left are closed. If one of them is still finished later, its result is accepted.
+    const { error: closeError } = await supabase.from('verification_submissions').update({ status: 'abandoned' })
+      .eq('user_id', user.id).eq('verification_type', 'didit').eq('status', 'pending')
+      .is('provider_event_id', null).neq('provider_session_id', String(providerSessionId));
+    if (closeError) console.error('Earlier Didit sessions could not be closed:', closeError.message);
+
     return res.status(200).json({ session_url: sessionUrl });
   } catch {
     console.error('Didit session handler failed.');

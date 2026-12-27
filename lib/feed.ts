@@ -3,6 +3,8 @@ import { transformRawPost } from '@/lib/utils';
 import type { Post } from '@/lib/types';
 
 export const FEED_PAGE = 20;
+// These ids travel in the request address, which has a length limit. The newest ones are used.
+const MAX_IDS = 200;
 
 const POST_COLUMNS = `
   id, content, author_id, created_at, media_urls,
@@ -14,7 +16,7 @@ const POST_COLUMNS = `
 /** Members this person is connected with. */
 export async function fetchConnectionIds(supabase: SupabaseClient, userId: string): Promise<string[]> {
   const { data } = await supabase.from('connections').select('requester_id, addressee_id')
-    .eq('status', 'accepted').or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(500);
+    .eq('status', 'accepted').or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).order('created_at', { ascending: false }).limit(MAX_IDS);
   return (data || []).map((row) => (row.requester_id === userId ? row.addressee_id : row.requester_id));
 }
 
@@ -45,7 +47,7 @@ export async function fetchPosts(supabase: SupabaseClient, userId: string, { bef
 
 /** Suggested people: members this person does not follow yet. */
 export async function fetchSuggestions(supabase: SupabaseClient, userId: string) {
-  const { data: follows } = await supabase.from('follows').select('following_id').eq('follower_id', userId).limit(500);
+  const { data: follows } = await supabase.from('follows').select('following_id').eq('follower_id', userId).limit(MAX_IDS);
   const excluded = [userId, ...(follows || []).map((f) => f.following_id)];
   const { data } = await supabase.from('profiles')
     .select('id, full_name, username, headline, trust_score, verification_level, avatar_url')

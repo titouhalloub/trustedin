@@ -196,7 +196,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {organizations.length > 0 && <div className="space-y-2 md:col-span-2"><Label htmlFor="organizationId">Publishing organization</Label>
                   <Select value={organizationId.toString()} onValueChange={(v) => setOrganizationId(v === 'personal' ? '' : Number(v))}>
-                    <SelectTrigger><SelectValue placeholder="Choose an organization" /></SelectTrigger>
+                    <SelectTrigger id="organizationId"><SelectValue placeholder="Choose an organization" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="personal">Personal listing</SelectItem>
                       {organizations.filter(o => o.role === 'owner' || o.role === 'recruiter').map(o => <SelectItem key={o.id} value={o.id.toString()}>{o.name}</SelectItem>)}
@@ -205,7 +205,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
                 </div>}
                 <div className="space-y-2 md:col-span-2"><Label htmlFor="projectId">Project (Optional)</Label>
                   <Select value={projectId?.toString()} onValueChange={(v) => setProjectId(v === 'none' ? '' : (v ? Number(v) : ''))}>
-                    <SelectTrigger><SelectValue placeholder="Assign to a project" /></SelectTrigger>
+                    <SelectTrigger id="projectId"><SelectValue placeholder="Assign to a project" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">No Project</SelectItem>
                       {projects.map(p => (
@@ -218,7 +218,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
                 <div className="space-y-2"><Label htmlFor="location">Location</Label><Input id="location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g., San Francisco, CA or Remote" /></div>
                 <div className="space-y-2"><Label htmlFor="employmentType">Employment Type</Label>
                   <Select value={employmentType} onValueChange={(v) => setEmploymentType(v as Job['employment_type'])}>
-                    <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                    <SelectTrigger id="employmentType"><SelectValue placeholder="Select type" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="full-time">Full-time</SelectItem>
                       <SelectItem value="part-time">Part-time</SelectItem>
@@ -230,7 +230,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
                 </div>
                 <div className="space-y-2"><Label htmlFor="seniorityLevel">Seniority Level</Label>
                   <Select value={seniorityLevel} onValueChange={(v) => setSeniorityLevel(v as Job['seniority_level'])}>
-                    <SelectTrigger><SelectValue placeholder="Select level" /></SelectTrigger>
+                    <SelectTrigger id="seniorityLevel"><SelectValue placeholder="Select level" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="junior">Junior</SelectItem>
                       <SelectItem value="mid-level">Mid-level</SelectItem>
@@ -251,7 +251,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
                 <div className="space-y-2"><Label htmlFor="salaryCurrency">Currency</Label><Input id="salaryCurrency" value={salaryCurrency} onChange={(e) => setSalaryCurrency(e.target.value)} placeholder="e.g., USD" /></div>
                 <div className="space-y-2"><Label htmlFor="salaryType">Salary Type</Label>
                   <Select value={salaryType} onValueChange={(v) => setSalaryType(v as Job['salary_type'])}>
-                    <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                    <SelectTrigger id="salaryType"><SelectValue placeholder="Select type" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="annual">Annual</SelectItem>
                       <SelectItem value="monthly">Monthly</SelectItem>
@@ -277,7 +277,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2"><Label htmlFor="applicationMethod">Application Method</Label>
                   <Select value={applicationMethod} onValueChange={(v) => setApplicationMethod(v as Job['application_method'])}>
-                    <SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger>
+                    <SelectTrigger id="applicationMethod"><SelectValue placeholder="Select method" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="platform">Apply on Trustedin</SelectItem>
                       <SelectItem value="url">External URL</SelectItem>
@@ -290,7 +290,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
                 <div className="space-y-2"><Label htmlFor="status">Job Status</Label>
                   <Select value={status} onValueChange={(value) => setStatus(value as 'draft' | 'open' | 'closed' | 'archived')}>
-                    <SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger>
+                    <SelectTrigger id="status"><SelectValue placeholder="Select status" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="draft">Draft</SelectItem>
                       <SelectItem value="open">Open (Visible to candidates)</SelectItem>

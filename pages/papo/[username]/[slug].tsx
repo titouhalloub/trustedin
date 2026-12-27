@@ -3,11 +3,13 @@ import { ReportDialog } from '@/components/ReportDialog';
 import { GetServerSideProps, NextPage } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { ParsedUrlQuery } from 'querystring';
+import Head from 'next/head';
 import Image from 'next/image';
 import PapoPageRenderer from '@/components/PapoPageRenderer';
 import { Layout } from '@/components/Layout';
 import { CommentSection } from '@/components/CommentSection';
 import { PapoIframeFrame } from '@/components/papo/PapoIframeFrame';
+import { PapoBuilding } from '@/components/papo/PapoBuilding';
 import { PapoDetailHeader } from '@/components/papo/PapoDetailHeader';
 import { PapoEngagementBar } from '@/components/papo/PapoEngagementBar';
 import type { Papo } from '@/lib/types';
@@ -24,9 +26,15 @@ const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
 
   return (
     <Layout>
+      <Head><title>{`${papo.title || 'Papo'} · Trustedin`}</title></Head>
       <div className="mx-auto max-w-4xl">
         <article>
-          {isHybrid ? (
+          {!isHybrid && papo.engine === 'v0' ? (
+            <>
+              <PapoDetailHeader papo={papo} />
+              <PapoBuilding papoId={papo.id} isOwner={currentUserId === papo.user_id} />
+            </>
+          ) : isHybrid ? (
             <>
               <PapoDetailHeader papo={papo} />
               <PapoIframeFrame src={papo.external_url!} title={papo.title || 'Papo'} />

@@ -32,7 +32,12 @@ interface PublicProfilePageProps {
   suggestions: any[];
 }
 
-export default function PublicProfilePage({ credits, viewedProfile, posts, hasMore, initialFollow, initialConnection, suggestions }: PublicProfilePageProps) {
+/** The key starts the page afresh for each member, so nothing from the last profile is carried over. */
+export default function PublicProfilePage(props: PublicProfilePageProps) {
+  return <MemberProfile key={props.viewedProfile.id} {...props} />;
+}
+
+function MemberProfile({ credits, viewedProfile, posts, hasMore, initialFollow, initialConnection, suggestions }: PublicProfilePageProps) {
   const [follow, setFollow] = useState(initialFollow);
   const [connection, setConnection] = useState(initialConnection);
   const [loading, setLoading] = useState(false);
@@ -45,7 +50,7 @@ export default function PublicProfilePage({ credits, viewedProfile, posts, hasMo
 
   const isWide = useIsWide();
 
-  // Moving from one profile to another keeps this page mounted, so take over the new person's state.
+  // Take over newer state after a refresh of the same profile.
   useEffect(() => { setFollow(initialFollow); setConnection(initialConnection); }, [initialFollow, initialConnection]);
 
   if (!user) return <p role="status" className="page text-sm text-muted-foreground">Loading…</p>;

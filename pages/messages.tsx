@@ -1,3 +1,4 @@
+import { fetchConversations } from '@/lib/conversations';
 import Head from 'next/head';
 import { useState, useEffect, useRef } from 'react';
 import { MessageSquare } from 'lucide-react';
@@ -41,10 +42,10 @@ export default function MessagesPage({ user, initialConversations }: MessagesPag
     const id = Number(conversationId);
     if (conversations.some((c) => c.id === id) || refreshedFor.current === id) return;
     refreshedFor.current = id;
-    supabase.rpc('get_my_conversations_list').then(({ data }) => {
-      if (data) setConversations(data as Conversation[]);
+    fetchConversations<Conversation>(supabase, user.id).then(({ conversations: list, error }) => {
+      if (!error) setConversations(list);
     });
-  }, [conversationId, conversations, supabase]);
+  }, [conversationId, conversations, supabase, user.id]);
 
   const handleSelect = (conversation: Conversation) => {
     setSelectedConversation(conversation);
@@ -118,20 +119,8 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
     return { redirect: { destination: '/auth', permanent: false } };
   }
 
-  // Call the new RPC to get all conversations, perfectly formatted.
-  const { data: initialConversations, error } = await supabase
-    .rpc('get_my_conversations_list');
-
+  const { conversations, error } = await fetchConversations<Conversation>(supabase, user.id);
   if (error) console.error('Error fetching conversations:', error.message);
 
-  // Conversations with people this member blocked are hidden, not deleted.
-  const { data: blocks } = await supabase.from('user_blocks').select('blocked_id').eq('blocker_id', user.id);
-  const blocked = new Set((blocks || []).map((row) => row.blocked_id));
-
-  return {
-    props: {
-      user,
-      initialConversations: ((initialConversations as Conversation[]) || []).filter((c) => !blocked.has(c.other_participant?.id)),
-    },
-  };
+  return { props: { user, initialConversations: conversations } };
 };

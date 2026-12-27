@@ -6,7 +6,7 @@ import { applyAction, salaryText } from '../jobs';
 import { consumeLocal } from '../rateLimit';
 import { isPublicRoute, safeRedirectPath } from '../routes';
 import { isHttpUrl } from '../url';
-import { nextVerificationLevel } from '../verificationReview';
+import { countingStatuses, nextVerificationLevel } from '../verificationReview';
 
 describe('identity level', () => {
   const level = (current: string | null, previousStatus: string, newStatus: any, others: string[] = []) => nextVerificationLevel({ current, previousStatus, newStatus, others });
@@ -14,6 +14,10 @@ describe('identity level', () => {
   it('stays verified when a different, never approved submission is rejected', () => expect(level('verified', 'pending', 'rejected')).toBe('verified'));
   it('is lost when the approval itself is withdrawn', () => expect(level('verified', 'approved', 'declined')).toBe('unverified'));
   it('is kept while another approval exists', () => expect(level('verified', 'approved', 'declined', ['approved'])).toBe('verified'));
+  it('ignores a Didit check that was opened and left', () => {
+    expect(countingStatuses([{ status: 'pending', verification_type: 'didit' }, { status: 'pending', verification_type: 'didit', provider_event_id: 'e1' }, { status: 'pending', verification_type: 'identity' }])).toEqual(['pending', 'pending']);
+    expect(level('pending', 'pending', 'rejected', countingStatuses([{ status: 'pending', verification_type: 'didit' }]))).toBe('unverified');
+  });
   it('is pending while another check is open', () => expect(level('unverified', 'pending', 'rejected', ['pending'])).toBe('pending'));
 });
 
@@ -26,6 +30,7 @@ describe('subscription access', () => {
   it('refuses an ended trial, a cancelled plan and no plan', () => {
     expect(subscriptionGivesAccess({ status: 'trialing', current_period_ends_at: '2027-01-09' }, now)).toBe(false);
     expect(subscriptionGivesAccess({ status: 'canceled' }, now)).toBe(false);
+    expect(subscriptionGivesAccess({ status: 'trialing' }, now)).toBe(false);
     expect(subscriptionGivesAccess(null, now)).toBe(false);
   });
 });

@@ -47,11 +47,14 @@ const statusMap: Record<string, SubmissionStatus> = {
   'Approved': 'approved',
   'Declined': 'declined',
   'In Review': 'pending',
-  'Not Started': 'pending',
   'Resubmitted': 'pending',
   'Abandoned': 'abandoned',
+  'Expired': 'expired',
   'Kyc Expired': 'expired',
 };
+
+// The member has not finished yet, so there is nothing to record.
+const UNFINISHED = ['Not Started', 'In Progress', 'Awaiting User'];
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -82,6 +85,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!['status.updated', 'data.updated'].includes(event.webhook_type)) {
     return res.status(200).json({ received: true, ignored: true });
   }
+
+  if (UNFINISHED.includes(event.status)) return res.status(200).json({ received: true, ignored: true });
 
   const userId = typeof event.vendor_data === 'string' ? event.vendor_data : '';
   const sessionId = typeof event.session_id === 'string' ? event.session_id : '';

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
 import { Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2 } from 'lucide-react';
@@ -34,13 +34,13 @@ export function ProfileFeed({ posts: initialPosts, hasMore: initialHasMore = fal
   const [loadingMore, setLoadingMore] = useState(false);
   const [reported, setReported] = useState<number | null>(null);
 
-  // New posts from the page above are added; pages loaded here stay.
+  // Posts written on the page above are added on top. Known ones are left alone: they may have been liked, edited or deleted here.
+  const known = useRef(new Set(initialPosts.map((p) => p.id)));
   useEffect(() => {
-    setPosts((current) => {
-      const given = new Set(initialPosts.map((p) => p.id));
-      const oldest = initialPosts[initialPosts.length - 1]?.created_at;
-      return [...initialPosts, ...current.filter((p) => !given.has(p.id) && oldest && p.created_at < oldest)];
-    });
+    const added = initialPosts.filter((p) => !known.current.has(p.id));
+    if (!added.length) return;
+    added.forEach((p) => known.current.add(p.id));
+    setPosts((current) => [...added, ...current.filter((p) => !added.some((a) => a.id === p.id))]);
   }, [initialPosts]);
 
   const change = (id: number, update: (post: Post) => Post) => setPosts((list) => list.map((p) => (p.id === id ? update(p) : p)));

@@ -74,16 +74,18 @@ const NewPapoPage = () => {
 
         const generatedContent = await response.json();
 
-        const slug = generatedContent.title
+        const ownTitle = title.trim() || generatedContent.title || 'Untitled Papo';
+        const slug = ownTitle
           .toLowerCase()
           .replace(/ /g, '-')
-          .replace(/[^\w-]+/g, '');
+          .replace(/[^\w-]+/g, '')
+          .slice(0, 60) || 'papo';
 
         const { data, error } = await supabase
           .from('papo')
           .insert({
             user_id: user.id,
-            title: generatedContent.title,
+            title: ownTitle,
             prompt_used: prompt,
             ai_generated_content: generatedContent,
             slug: `${slug}-${Date.now().toString(36)}`, // Ensure unique slug
@@ -121,7 +123,7 @@ const NewPapoPage = () => {
         const response = await fetch('/api/papo/generate-pro', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt }),
+          body: JSON.stringify({ prompt, title: title.trim() || undefined }),
         });
 
         if (!response.ok) {
@@ -129,41 +131,9 @@ const NewPapoPage = () => {
           throw new Error(errorData.error || 'Failed to create Papo');
         }
 
-        const { papoId, redirectTo } = await response.json();
-
-        // Poll status until ready, failed, or 90 seconds elapse
-        const startedAt = Date.now();
-        const TIMEOUT_MS = 90_000;
-        const POLL_MS = 2000;
-        let finalRedirect = redirectTo;
-        let failed = false;
-
-        while (Date.now() - startedAt < TIMEOUT_MS) {
-          await new Promise((r) => setTimeout(r, POLL_MS));
-          const statusRes = await fetch(`/api/papo/status/${papoId}`);
-          if (!statusRes.ok) continue;
-          const statusData = await statusRes.json();
-          if (statusData.status === 'ready') {
-            finalRedirect = statusData.redirectTo || redirectTo;
-            break;
-          }
-          if (statusData.status === 'failed') {
-            failed = true;
-            throw new Error(statusData.message || 'v0 build failed');
-          }
-          // else pending — keep polling
-        }
-
-        if (failed) return;
-
-        // If we timed out but Papo exists, still redirect (the detail page will render
-        // the pending state — user can refresh later).
-        toast({
-          title: 'Live App Your Papo is ready',
-          description: 'Your AI app is ready to view.',
-        });
-        router.push(finalRedirect);
-        return;
+        // The Papo's own page follows the build, so nothing is lost if this tab is closed.
+        const { redirectTo } = await response.json();
+        router.push(redirectTo);
       }
 
     } catch (error: any) {
@@ -183,27 +153,25 @@ const NewPapoPage = () => {
         <PageHeader title="New Papo" description="Describe a page or a small app, and it is made for you." back={{ href: '/papo', label: 'Papos' }} />
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="title">Title (Optional)</Label>
+            <Label htmlFor="title">Title (optional)</Label>
             <Input
               id="title"
+              maxLength={120}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="The AI will generate a title, but you can override it here."
+              placeholder="Leave empty to get a suggested title"
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="prompt">Prompt</Label>
+            <Label htmlFor="prompt">What should it be?</Label>
             <Textarea
               id="prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Describe the content you want the AI to see on the page"
+              placeholder="For example: a page that introduces my design studio, with three services and a contact link"
               required
               rows={5}
             />
-            <p className="text-sm text-muted-foreground">
-              This prompt will be used to generate the initial content for your Papo.
-            </p>
           </div>
           <div className="space-y-3">
             <Label>Papo type</Label>
@@ -243,7 +211,7 @@ const NewPapoPage = () => {
                   <Badge className="ms-auto text-xs">5 credits</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  A real web app built by AI. Takes 30–60 seconds.
+                  A real web app built by AI. Takes about a minute.
                 </p>
                 {!loadingCredits && credits !== null && (
                   <p className={cn(
@@ -272,7 +240,7 @@ const NewPapoPage = () => {
             {isSubmitting ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {mode === 'pro' ? 'Building your app (30–60s)…' : 'Generating…'}
+                {mode === 'pro' ? 'Starting…' : 'Generating…'}
               </span>
             ) : (
               <span className="flex items-center gap-2">

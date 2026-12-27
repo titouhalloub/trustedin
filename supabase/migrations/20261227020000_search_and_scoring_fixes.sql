@@ -83,9 +83,10 @@ end $$;
 
 -- Recalculates the scores that are oldest or were made with another configuration, a batch at a time.
 -- Without it, points for recent activity are only updated when someone edits their profile.
-create or replace function public.refresh_stale_trust_scores(p_limit integer default 200, p_max_age interval default '20 hours')
-returns integer language plpgsql security definer set search_path to 'pg_catalog', 'public' as $$
-declare r record; done integer := 0;
+-- Answers {"done": number, "failed": [ids]}. The caller passes failed ids back so that one bad profile does not block the rest.
+create or replace function public.refresh_stale_trust_scores(p_limit integer default 200, p_max_age interval default '20 hours', p_skip uuid[] default '{}')
+returns jsonb language plpgsql security definer set search_path to 'pg_catalog', 'public' as $$
+declare r record; done integer := 0; failed uuid[] := '{}';
 begin
   for r in
     select p.id from public.profiles p
@@ -95,7 +96,7 @@ begin
       where sp.status = 'active' and sp.persona in (coalesce(p.persona, 'general'), 'general')
       order by (sp.persona = coalesce(p.persona, 'general')) desc limit 1
     ) active on true
-    where active.id is not null
+    where active.id is not null and p.id <> all(coalesce(p_skip, '{}'))
       and (b.user_id is null or b.computed_at < now() - p_max_age or b.config_id is distinct from active.id)
     order by b.computed_at nulls first
     limit least(greatest(coalesce(p_limit, 200), 1), 1000)
@@ -104,13 +105,14 @@ begin
       perform public.refresh_trust_score(r.id);
       done := done + 1;
     exception when others then
+      failed := failed || r.id;
       raise warning 'score refresh failed for %: %', r.id, sqlerrm;
     end;
   end loop;
-  return done;
+  return jsonb_build_object('done', done, 'failed', to_jsonb(failed));
 end $$;
-revoke all on function public.refresh_stale_trust_scores(integer, interval) from public, anon, authenticated;
-grant execute on function public.refresh_stale_trust_scores(integer, interval) to service_role;
+revoke all on function public.refresh_stale_trust_scores(integer, interval, uuid[]) from public, anon, authenticated;
+grant execute on function public.refresh_stale_trust_scores(integer, interval, uuid[]) to service_role;
 
 -- Publishing used to recalculate every member in one transaction, which would time out as membership grows.
 -- Now the first batch is done at once and /api/cron/refresh-scores finishes the rest.

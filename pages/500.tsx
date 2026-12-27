@@ -8,3 +8,6 @@ export default function ServerErrorPage() {
     </PublicPage>
   );
 }
+
+// Draws its own menu, also when it replaces a page that has the side menu.
+ServerErrorPage.bare = true;

@@ -78,7 +78,7 @@ const THEMES: { value: Theme; label: string; icon: LucideIcon }[] = [
 ];
 
 /** One frame for every signed-in page: side menu on wide screens, bottom bar and drawer on small ones. */
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, bare = false }: { children: React.ReactNode; bare?: boolean }) {
   const user = useUser();
   const supabase = useSupabaseClient();
   const router = useRouter();
@@ -86,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { theme, setTheme } = useTheme();
   const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null; role?: string | null } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const show = !!user && !NO_NAV_ROUTES.includes(pathname);
+  const show = !!user && !bare && !NO_NAV_ROUTES.includes(pathname);
   const userId = user?.id;
   const { isActive: canRecruit } = useSubscriptionStatus(show ? userId : undefined);
 

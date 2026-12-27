@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
 import { Button } from '@/components/ui/button'; 
@@ -8,7 +9,6 @@ import { Pager } from '@/components/Pager';
 import { Loader2, PlusCircle, Edit, Users } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { JobFormModal } from './JobFormModal';
-import { ViewApplicantsModal } from './ViewApplicantsModal';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 // We'll define the Job type based on your DB schema
@@ -60,8 +60,6 @@ export const JobPostings = () => {
   // State for modals
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
-  const [isApplicantsModalOpen, setIsApplicantsModalOpen] = useState(false);
-  const [viewingApplicantsFor, setViewingApplicantsFor] = useState<{ id: number; title: string } | null>(null);
   const [paginationState, setPaginationState] = useState<Record<string, number>>({});
 
   const fetchJobs = useCallback(async () => {
@@ -126,7 +124,7 @@ export const JobPostings = () => {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>Job Postings</CardTitle>
+          <CardTitle>Job postings</CardTitle>
           <CardDescription>Manage your company's job listings.</CardDescription>
         </div>
         <Button onClick={handleCreateJob}>
@@ -187,7 +185,7 @@ export const JobPostings = () => {
                             <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
                             <TableCell className="text-end">
                               <div className="flex gap-2 justify-end">
-                                <Button variant="outline" size="sm" onClick={() => { setViewingApplicantsFor({ id: job.id, title: job.title }); setIsApplicantsModalOpen(true); }}><Users className="me-2 h-4 w-4" /> Applicants</Button>
+                                <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/applicants`}><Users className="me-2 h-4 w-4" /> Applicants</Link></Button>
                                 <Button variant="outline" size="sm" onClick={() => handleEditJob(job)}><Edit className="me-2 h-4 w-4" /> Edit</Button>
                               </div>
                             </TableCell>
@@ -212,12 +210,6 @@ export const JobPostings = () => {
         onClose={() => setIsFormModalOpen(false)}
         onSave={fetchJobs}
         job={editingJob}
-      />
-      <ViewApplicantsModal
-        isOpen={isApplicantsModalOpen}
-        onClose={() => setIsApplicantsModalOpen(false)}
-        jobId={viewingApplicantsFor?.id || null}
-        jobTitle={viewingApplicantsFor?.title || null}
       />
     </Card>
   );

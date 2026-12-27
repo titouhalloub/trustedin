@@ -1,5 +1,6 @@
 import React from "react";
 import Image from "next/image";
+import { isHttpUrl } from "@/lib/url";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Carousel,
@@ -51,10 +52,10 @@ const HeroComponent = ({ data }: { data: HeroData }) => {
         {/* Gradient overlay + content (z-10) */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/25 to-black/40 flex items-center justify-center px-6">
           <div className="max-w-4xl text-center">
-            <h1 className="text-4xl md:text-6xl font-semibold text-white drop-shadow-card">
+            <h1 className="text-4xl md:text-6xl font-semibold text-white drop-shadow">
               {data.headline}
             </h1>
-            <p className="text-lg md:text-xl text-gray-200 mt-4">{data.subheadline}</p>
+            <p className="text-lg md:text-xl text-white/85 mt-4">{data.subheadline}</p>
             <div className="mt-6">
               <button className="bg-blue-600 text-white font-semibold py-3 px-6 rounded-full shadow-card hover:bg-blue-700 transition">
                 {data.cta}
@@ -83,7 +84,7 @@ const FeaturesComponent = ({ data }: { data: FeaturesData }) => (
   <section className="my-12">
     <h2 className="text-4xl font-semibold text-center mb-10">{data.title}</h2>
     <div className="grid md:grid-cols-3 gap-8">
-      {data.items.map((item, index) => (
+      {(data.items || []).map((item, index) => (
         <div
           key={index}
           className="bg-card rounded-xl p-8 shadow-card hover:shadow-card transition"
@@ -109,12 +110,15 @@ interface CtaData {
 const CtaComponent = ({ data }: { data: CtaData }) => (
   <section className="bg-primary text-primary-foreground rounded-xl p-12 my-12 text-center shadow-card">
     <h2 className="text-4xl font-semibold">{data.title}</h2>
-    <a
-      href={data.buttonUrl}
-      className="mt-6 inline-block bg-card text-link font-semibold py-3 px-6 rounded-full shadow-card hover:bg-gray-200 transition"
-    >
-      {data.buttonText}
-    </a>
+    {isHttpUrl(data.buttonUrl) && (
+      <a
+        href={data.buttonUrl}
+        rel="noopener noreferrer nofollow ugc"
+        className="mt-6 inline-block bg-card text-link font-semibold py-3 px-6 rounded-full shadow-card hover:bg-gray-200 transition"
+      >
+        {data.buttonText}
+      </a>
+    )}
   </section>
 );
 
@@ -149,7 +153,7 @@ const CarouselComponent = ({ data }: { data: CarouselData }) => (
   <section className="my-12">
     <Carousel className="w-full max-w-md mx-auto">
       <CarouselContent>
-        {data.items.map((item, index) => (
+        {(data.items || []).map((item, index) => (
           <CarouselItem key={index}>
             <div className="p-1">
               <Card className="bg-card shadow-card rounded-xl">
@@ -176,7 +180,7 @@ interface StatsData {
 const StatsComponent = ({ data }: { data: StatsData }) => (
   <section className="my-12">
     <div className="grid md:grid-cols-3 gap-8">
-      {data.items.map((item, index) => (
+      {(data.items || []).map((item, index) => (
         <div
           key={index}
           className="bg-card rounded-xl p-8 shadow-card text-center"
@@ -205,7 +209,7 @@ const TestimonialsComponent = ({ data }: { data: TestimonialsData }) => (
   <section className="my-12">
     <h2 className="text-4xl font-semibold text-center mb-10">{data.title}</h2>
     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-      {data.items.map((item, index) => (
+      {(data.items || []).map((item, index) => (
         <div
           key={index}
           className="bg-card rounded-xl p-8 shadow-card"
@@ -264,7 +268,7 @@ const PapoPageRenderer = ({ content }: PapoPageRendererProps) => {
       {content.layout.map((block: Block, index: number) => {
         const Component = componentMap[block.type];
         return Component ? (
-          <Component key={index} data={block.data} />
+          <Component key={index} data={block.data || {}} />
         ) : (
           <div key={index} className="text-destructive">
             Unknown block type: {block.type}

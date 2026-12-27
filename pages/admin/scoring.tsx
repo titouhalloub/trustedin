@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import { PageHeader } from '@/components/PageHeader';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -80,7 +80,12 @@ export default function ScoringAdminPage() {
         break;
       }
       total += answer.refreshed;
-      if (answer.finished) { toast({ title: 'All scores are up to date', description: `${total} more recalculated.` }); break; }
+      if (answer.finished) {
+        toast(answer.failed
+          ? { title: `${answer.failed} scores could not be calculated`, description: `${total} more recalculated. The member ids are in the server log.`, variant: 'destructive' }
+          : { title: 'All scores are up to date', description: `${total} more recalculated.` });
+        break;
+      }
     }
     setBusy(false);
   };
@@ -111,13 +116,8 @@ export default function ScoringAdminPage() {
 
   return (
     <main className="page space-y-6 pb-24">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Trust Score configuration</h1>
-          <Link href="/admin" className="text-sm text-muted-foreground hover:underline">Back to admin</Link>
-        </div>
-        <Button variant="outline" disabled={busy} onClick={runAgent}>Run agent now</Button>
-      </div>
+      <PageHeader title="Trust Score settings" back={{ href: '/admin', label: 'Admin' }}
+        actions={<Button variant="outline" disabled={busy} onClick={runAgent}>Run agent now</Button>} />
 
       <div className="flex flex-wrap gap-2">
         {PERSONAS.map((p) => (

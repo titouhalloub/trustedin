@@ -36,6 +36,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     admin.from('notification_preferences').select('email_digest').eq('user_id', user.id).maybeSingle(),
     admin.from('account_deletion_requests').select('requested_at').eq('user_id', user.id).maybeSingle(),
   ]);
+  const failed = [preferences.error, request.error].find((error) => error && !isMissingSchema(error));
+  if (failed) {
+    console.error('Preferences could not be read:', failed.message);
+    return res.status(500).json({ error: 'Your settings could not be loaded. Please try again.' });
+  }
   return res.status(200).json({
     emailDigest: preferences.data?.email_digest ?? false,
     emailAvailable: emailConfigured(),

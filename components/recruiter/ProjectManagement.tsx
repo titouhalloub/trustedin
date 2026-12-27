@@ -79,7 +79,7 @@ export const ProjectManagement = () => {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>Recruiter Projects</CardTitle>
+          <CardTitle>Your projects</CardTitle>
           <CardDescription>Organize your hiring efforts into projects.</CardDescription>
         </div>
         <Button onClick={handleCreateProject}><PlusCircle className="me-2 h-4 w-4" /> Create Project</Button>

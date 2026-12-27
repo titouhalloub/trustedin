@@ -1,7 +1,6 @@
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 
 export default function AdminPartners() {
   const [rows, setRows] = useState<any[]>([]);
@@ -17,10 +16,10 @@ export default function AdminPartners() {
     if (r.ok) load(); else setMsg((await r.json()).error);
   };
   return (
-    <main className="page ">
+    <main className="page">
       <PageHeader title="Partner approvals" back={{ href: '/admin', label: 'Admin' }} />
       {msg && <p className="text-destructive">{msg}</p>}
-      <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-md bg-card shadow-card"><table className="w-full text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:font-medium [&_th]:text-muted-foreground">
         <thead><tr className="text-start"><th>Organization</th><th>Status</th><th /></tr></thead>
         <tbody>{rows.map((o) => (
           <tr key={o.id} className="border-t"><td>{o.name}</td><td>{o.partner_status}</td>
@@ -29,7 +28,7 @@ export default function AdminPartners() {
               {o.partner_status !== 'rejected' && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => decide(o.id, 'rejected')}>Reject</Button>}
             </td></tr>
         ))}</tbody>
-      </table>
+      </table></div>
     </main>
   );
 }

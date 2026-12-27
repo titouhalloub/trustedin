@@ -82,10 +82,10 @@ export default function OrgImport() {
             <Button size="sm" variant="outline" onClick={invite}>Send invitations to pending people</Button>
           </div>
           {msg && <p className="text-sm">{msg}</p>}
-          <div className="overflow-x-auto rounded-md bg-card shadow-card"><table className="w-full text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_th]:font-medium [&_th]:text-muted-foreground">
+          {list.length > 0 && <div className="overflow-x-auto rounded-md bg-card shadow-card"><table className="w-full text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:font-medium [&_th]:text-muted-foreground">
             <thead><tr className="text-start"><th>Name</th><th>Email</th><th>Location</th><th>Status</th></tr></thead>
             <tbody>{list.map((c) => <tr key={c.id} className="border-t"><td>{c.full_name}</td><td>{c.email}</td><td>{c.location}</td><td>{c.status}</td></tr>)}</tbody>
-          </table></div>
+          </table></div>}
         </div>
       )}
     </main>

@@ -19,15 +19,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const admin = createSupabaseAdminClient();
   const startedAt = Date.now();
   let refreshed = 0;
+  const failed: string[] = [];
   while (Date.now() - startedAt < TIME_LIMIT_MS) {
-    const { data, error } = await admin.rpc('refresh_stale_trust_scores', { p_limit: BATCH });
+    const { data, error } = await admin.rpc('refresh_stale_trust_scores', { p_limit: BATCH, p_skip: failed });
     if (error) {
       console.error('Trust Score refresh failed:', error.message);
       const missing = isMissingSchema(error);
       return res.status(missing ? 503 : 500).json({ error: missing ? 'The database update for score refresh is not installed yet.' : 'Scores could not be refreshed.', refreshed });
     }
-    refreshed += Number(data) || 0;
-    if ((Number(data) || 0) < BATCH) return res.status(200).json({ refreshed, finished: true });
+    const batch = data as { done: number; failed: string[] };
+    refreshed += batch.done;
+    failed.push(...batch.failed);
+    if (batch.done + batch.failed.length < BATCH) {
+      if (failed.length) console.error('Trust Score could not be calculated for', failed.length, 'members, first:', failed.slice(0, 5).join(', '));
+      return res.status(200).json({ refreshed, failed: failed.length, finished: true });
+    }
   }
-  return res.status(200).json({ refreshed, finished: false });
+  return res.status(200).json({ refreshed, failed: failed.length, finished: false });
 }

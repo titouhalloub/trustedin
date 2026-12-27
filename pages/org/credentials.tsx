@@ -85,13 +85,13 @@ export default function OrgCredentials() {
         </div>
       )}
       {msg && <p className="text-sm">{msg}</p>}
-      <div className="mt-6 overflow-x-auto rounded-md bg-card shadow-card"><table className="w-full text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_th]:font-medium [&_th]:text-muted-foreground">
+      {data.credentials.length > 0 && <div className="mt-6 overflow-x-auto rounded-md bg-card shadow-card"><table className="w-full text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:font-medium [&_th]:text-muted-foreground">
         <thead><tr className="text-start"><th>Person</th><th>Type</th><th>Credential</th><th /></tr></thead>
         <tbody>{data.credentials.map((c: any) => (
           <tr key={c.id} className="border-t"><td>{c.candidate_name}</td><td>{c.kind}</td><td>{c.title}{c.level ? ` (${c.level})` : ''}</td>
             <td>{data.partner_status === 'approved' && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => revoke(c.id)}>Revoke</Button>}</td></tr>
         ))}</tbody>
-      </table></div>
+      </table></div>}
     </main>
   );
 }

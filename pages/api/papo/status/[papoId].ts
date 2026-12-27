@@ -120,14 +120,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       }
 
-      await supabase
+      const { data: saved, error: saveError } = await supabase
         .from('papo')
         .update({
           external_url: permanentAppUrl || demoUrl,
           preview_image_url: permanentScreenshotUrl || screenshotUrl || null,
           last_synced_at: new Date().toISOString(),
         })
-        .eq('id', papo.id);
+        .eq('id', papo.id).select('id');
+      if (saveError || !saved?.length) {
+        console.error('A finished Papo could not be saved:', saveError?.message);
+        return res.status(200).json({ status: 'pending' }); // the next check tries again
+      }
 
       const { error: settleError } = await admin.rpc('papo_charge_settle', { p_papo: String(papo.id) });
       if (settleError) console.error('Could not settle Papo charge:', settleError.message);

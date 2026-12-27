@@ -1,3 +1,4 @@
+import { Pager } from '@/components/Pager';
 import { PageHeader } from '@/components/PageHeader';
 import { ROLE_TEMPLATES, TEMPLATE_LANGUAGES, templateCriteria, type RoleTemplate } from '@/lib/roleTemplates';
 
@@ -560,6 +561,7 @@ const CandidateSearchPage = () => {
           ))}
         </div>
         {candidates.length > visible && <Button className="mt-4" variant="outline" onClick={() => setVisible((v) => v + 10)}>Show more ({candidates.length - visible} left)</Button>}
+        {(candidates.length <= visible || currentPage > 1) && <Pager page={currentPage} pages={totalPages} onPage={(page) => { setCurrentPage(page); setVisible(10); window.scrollTo({ top: 0 }); }} />}
         </>
       ) : Object.values(debouncedFilters).some(v => typeof v === 'string' && v.length > 0) ? (
         <p>No candidates found.</p>

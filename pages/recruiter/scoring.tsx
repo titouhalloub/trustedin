@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
+import { PageHeader } from '@/components/PageHeader';
 import RecruiterDashboardLayout from './RecruiterDashboardLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -188,10 +189,7 @@ export default function RecruiterScoringPage() {
   return (
     <RecruiterDashboardLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="page-title">Scoring models</h1>
-          <p className="text-sm text-muted-foreground">Build a model for each role you hire for. It scores candidates in your search, out of 1000, on what matters for that role.</p>
-        </div>
+        <PageHeader title="Scoring models" description="Build a model for each role you hire for. It scores candidates in your search, out of 1,000, on what matters for that role." />
 
         <Card>
           <CardHeader><CardTitle>1. Choose the role</CardTitle><CardDescription>Roles are your projects.</CardDescription></CardHeader>

@@ -15,7 +15,7 @@ const FOCUSABLE = 'a[href], button:not([disabled])';
 
 export const PublicNavbar = () => {
   const session = useSession();
-  const links = session ? LINKS : [...LINKS, { href: '/auth', label: 'Sign in' }];
+  const links = session ? LINKS.filter((link) => !link.href.startsWith('/#')) : [...LINKS, { href: '/auth', label: 'Sign in' }];
   const main = session ? { href: '/feed', label: 'Open Trustedin' } : { href: '/auth?view=sign_up', label: 'Create profile' };
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const openButton = useRef<HTMLButtonElement>(null);

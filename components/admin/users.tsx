@@ -140,6 +140,7 @@ export default function ManageUsersPage() {
                           <Button
                             variant="outline"
                             size="icon"
+                            aria-label={`Edit ${u.full_name || u.username || 'member'}`}
                             onClick={() => setEditingUser(u)}
                           >
                             <Edit className="h-4 w-4" />

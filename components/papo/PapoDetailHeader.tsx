@@ -16,14 +16,14 @@ export function PapoDetailHeader({ papo }: Props) {
   return (
     <header className="mb-6">
       <div className="flex items-center gap-3 mb-4">
-        <Link href={`/${authorUsername}`}>
+        <Link href={`/${papo.author?.id || papo.user_id}`}>
           <Avatar className="h-10 w-10 hover:opacity-80 transition-opacity">
             <AvatarImage src={papo.author?.avatar_url || undefined} />
             <AvatarFallback>{getInitials(papo.author?.full_name || 'U')}</AvatarFallback>
           </Avatar>
         </Link>
         <div className="flex-1 min-w-0">
-          <Link href={`/${authorUsername}`} className="font-medium text-sm hover:underline">
+          <Link href={`/${papo.author?.id || papo.user_id}`} className="font-medium text-sm hover:underline">
             {papo.author?.full_name || 'User'}
           </Link>
           <p className="text-xs text-muted-foreground">

@@ -69,18 +69,19 @@ const PapoDashboardPage = () => {
     }
 
     try {
-      const { error } = await supabase.from('papo').delete().eq('id', papoId);
+      const { data: deleted, error } = await supabase.from('papo').delete().eq('id', papoId).select('id');
       if (error) throw error;
+      if (!deleted?.length) throw new Error('This Papo was not deleted. Please reload the page and try again.');
 
       toast({
-        title: 'Papo Deleted',
-        description: 'The Papo has been successfully deleted.',
+        title: 'Papo deleted',
+        description: 'It is no longer visible to anyone.',
       });
       // Refresh the list after deletion
       setPapos(papos.filter(p => p.id !== papoId));
     } catch (error: any) {
       toast({
-        title: 'Error Deleting Papo',
+        title: 'The Papo was not deleted',
         description: error.message,
         variant: 'destructive',
       });

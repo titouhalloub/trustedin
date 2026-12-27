@@ -23,27 +23,37 @@ export function nextVerificationLevel({ current, previousStatus, newStatus, othe
   return 'unverified';
 }
 
+/**
+ * Statuses of the other submissions that still count. A Didit check that was only opened stays "pending" in the table
+ * but nobody is reviewing it, so it must not keep the member from trying again.
+ */
+export function countingStatuses(rows: { status: string; verification_type?: string | null; provider_event_id?: string | null }[]): string[] {
+  return rows.filter((row) => !(row.verification_type === 'didit' && row.status === 'pending' && !row.provider_event_id)).map((row) => row.status);
+}
+
 /** Recalculates and saves the member's level. Needs a service-role client. */
 export async function applyIdentityOutcome(
   admin: SupabaseClient,
   submission: { id: string | number; user_id: string; status: string },
   newStatus: SubmissionStatus,
 ) {
-  const [{ data: profile, error: profileError }, { data: rows, error: rowsError }] = await Promise.all([
-    admin.from('profiles').select('verification_level').eq('id', submission.user_id).single(),
-    admin.from('verification_submissions').select('status').eq('user_id', submission.user_id)
-      .in('verification_type', IDENTITY_TYPES).neq('id', submission.id),
-  ]);
-  if (profileError || rowsError) throw profileError || rowsError;
-  const level = nextVerificationLevel({
-    current: profile.verification_level,
-    previousStatus: submission.status,
-    newStatus,
-    others: (rows || []).map((row) => row.status),
-  });
-  if (level === profile.verification_level) return;
-  const { error } = await admin.from('profiles').update({ verification_level: level }).eq('id', submission.user_id);
-  if (error) throw error;
+  // Two decisions can arrive together. The level is saved only if it is still the one that was read, otherwise it is worked out again.
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const { data: profile, error: profileError } = await admin.from('profiles').select('verification_level').eq('id', submission.user_id).single();
+    if (profileError) throw profileError;
+    const { data: rows, error: rowsError } = await admin.from('verification_submissions')
+      .select('status, verification_type, provider_event_id').eq('user_id', submission.user_id)
+      .in('verification_type', IDENTITY_TYPES).neq('id', submission.id);
+    if (rowsError) throw rowsError;
+    const current = profile.verification_level;
+    const level = nextVerificationLevel({ current, previousStatus: submission.status, newStatus, others: countingStatuses(rows || []) });
+    if (level === current) return;
+    const update = admin.from('profiles').update({ verification_level: level }).eq('id', submission.user_id);
+    const { data: saved, error } = await (current === null ? update.is('verification_level', null) : update.eq('verification_level', current)).select('id');
+    if (error) throw error;
+    if (saved?.length) return;
+  }
+  throw new Error('The verification level kept changing.');
 }
 
 /** An admin's decision. The member and the document type come from the stored submission, never from the request. */
