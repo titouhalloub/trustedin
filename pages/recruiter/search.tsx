@@ -267,11 +267,10 @@ const CandidateSearchPage = () => {
 
   useEffect(() => {
     if (!supabase) return;
+    let cancelled = false;
 
     const runSearch = async () => {
       setLoading(true);
-
-      console.log('[DEBUG] Debounced Filters:', debouncedFilters);
 
       // Prepare params for the RPC
       const searchParams = {
@@ -298,23 +297,18 @@ const CandidateSearchPage = () => {
         p_assessed_only: debouncedFilters.assessedOnly === 'true',
       };
 
-      console.log('[DEBUG] RPC Parameters:', searchParams);
-
-      let query = supabase.rpc('search_candidates_advanced', searchParams);
+      let query = supabase.rpc('search_candidates_advanced', searchParams, { count: 'exact' });
       const minTrust = debouncedFilters.minTrustScore ? parseInt(debouncedFilters.minTrustScore, 10) : 0;
       if (minTrust > 0) query = query.gte('trust_score', minTrust);
 
-      // --- NEW SORTING LOGIC ---
       if (sortBy === 'score_desc') {
         query = query.order('trust_score', { ascending: false });
       } else if (sortBy === 'score_asc') {
         query = query.order('trust_score', { ascending: true });
       }
-      // --- END OF NEW SORTING LOGIC ---
 
       const { data, error, count } = await query.range((currentPage - 1) * candidatesPerPage, currentPage * candidatesPerPage - 1);
-
-      console.log('[DEBUG] RPC Response:', { data, error });
+      if (cancelled) return; // a newer search has started
 
       if (error) {
         console.error('Error fetching candidates:', error);
@@ -322,9 +316,7 @@ const CandidateSearchPage = () => {
         setTotalCandidates(0);
       } else {
         setCandidates(data || []);
-        // The count from RPC with range might not be total. A separate count query is better.
-        const { count: totalCount } = await supabase.rpc('search_candidates_advanced', searchParams, { count: 'exact', head: true });
-        setTotalCandidates(totalCount || 0);
+        setTotalCandidates(count || 0);
       }
       setLoading(false);
     };
@@ -335,7 +327,10 @@ const CandidateSearchPage = () => {
       runSearch();
     } else {
       setCandidates([]);
+      setTotalCandidates(0);
+      setLoading(false);
     }
+    return () => { cancelled = true; };
   }, [debouncedFilters, supabase, sortBy, currentPage, showBest, semanticHash]);
 
   const totalPages = Math.ceil(totalCandidates / candidatesPerPage);

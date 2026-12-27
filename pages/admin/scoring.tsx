@@ -64,7 +64,25 @@ export default function ScoringAdminPage() {
     }
     toast({ title: ok });
     await load();
-    return data;
+    return data ?? true;
+  };
+
+  // The database recalculates the first members at once; this finishes the rest in batches.
+  const recalculate = async (fn: string, args: Record<string, unknown>, ok: string) => {
+    if ((await rpc(fn, args, ok)) === null) return;
+    setBusy(true);
+    let total = 0;
+    for (let round = 0; round < 50; round += 1) {
+      const response = await fetch('/api/cron/refresh-scores', { method: 'POST' }).catch(() => null);
+      const answer = await response?.json().catch(() => null);
+      if (!response?.ok) {
+        toast({ title: 'Some scores are not updated yet', description: answer?.error || 'The daily update will finish them.', variant: 'destructive' });
+        break;
+      }
+      total += answer.refreshed;
+      if (answer.finished) { toast({ title: 'All scores are up to date', description: `${total} more recalculated.` }); break; }
+    }
+    setBusy(false);
   };
 
   const parse = (): any | null => {
@@ -124,11 +142,11 @@ export default function ScoringAdminPage() {
               <Button size="sm" variant="ghost" onClick={() => { setJson(JSON.stringify(p.config, null, 2)); setBacktest(null); }}>Load</Button>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => runBacktest(p.config)}>Backtest</Button>
               {p.status === 'draft' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => rpc('admin_set_shadow', { p_id: p.id }, 'Shadow mode on')}>Shadow</Button>}
-              {p.status !== 'active' && <Button size="sm" disabled={busy} onClick={() => { if (confirm('Publish this version and recompute every score?')) rpc('admin_publish_scoring_profile', { p_id: p.id }, 'Published'); }}>Publish</Button>}
+              {p.status !== 'active' && <Button size="sm" disabled={busy} onClick={() => { if (confirm('Publish this version and recompute every score?')) recalculate('admin_publish_scoring_profile', { p_id: p.id }, 'Published'); }}>Publish</Button>}
             </div>
           ))}
           {mine.some((p) => p.status === 'archived') && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => { if (confirm('Roll back to the previous version?')) rpc('admin_rollback_scoring', { p_persona: persona }, 'Rolled back'); }}>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => { if (confirm('Roll back to the previous version?')) recalculate('admin_rollback_scoring', { p_persona: persona }, 'Rolled back'); }}>
               Roll back to previous
             </Button>
           )}

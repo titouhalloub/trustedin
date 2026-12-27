@@ -38,6 +38,7 @@ export default async function handler(
       submissionsResult,
       professionalResult,
       historyResult,
+      breakdownResult,
     ] = await Promise.all([
       supabase.from('profiles')
         .select('id, username, full_name, avatar_url, bio, headline, trust_score, badge_level, verification_level, created_at, followers_count, following_count, github_username')
@@ -73,6 +74,10 @@ export default async function handler(
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(10),
+      supabase.from('trust_score_breakdowns')
+        .select('capped, computed_at')
+        .eq('user_id', user.id)
+        .maybeSingle(),
     ]);
 
     if (profileResult.error) throw profileResult.error;
@@ -86,6 +91,7 @@ export default async function handler(
       submissionsResult.error,
       professionalResult.error,
       historyResult.error,
+      breakdownResult.error,
     ].filter(Boolean);
     if (errors.length) {
       // Do not silently omit evidence categories from a dossier that claims completeness.
@@ -93,14 +99,9 @@ export default async function handler(
       return res.status(500).json({ error: 'Could not load all Trust Dossier evidence.' });
     }
 
-    const github = githubResult.data;
-    const followers = Math.max(0, Number(github?.followers ?? 0));
-    const publicRepos = Math.max(0, Number(github?.public_repos ?? 0));
-    const calculatedScore = Math.min(1000, 200 + Math.round(followers * 0.2 + publicRepos));
-
     return res.status(200).json({
       profile: profileResult.data,
-      github,
+      github: githubResult.data,
       experiences: experiencesResult.data ?? [],
       education: educationResult.data ?? [],
       skills: skillsResult.data ?? [],
@@ -109,11 +110,9 @@ export default async function handler(
       scoreHistory: historyResult.data ?? [],
       scoreExplanation: {
         storedScore: profileResult.data.trust_score ?? null,
-        scoreFromCurrentInputs: calculatedScore,
         maxScore: 1000,
-        formula: '200 baseline + 0.2 × connected GitHub followers + connected GitHub public repositories, capped at 1000',
-        isStale: profileResult.data.trust_score != null
-          && Number(profileResult.data.trust_score) !== calculatedScore,
+        capped: breakdownResult.data?.capped ?? false,
+        computedAt: breakdownResult.data?.computed_at ?? null,
       },
     });
   } catch {

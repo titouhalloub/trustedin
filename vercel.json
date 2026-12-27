@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/sync-external-jobs",
       "schedule": "17 5 * * *"
+    },
+    {
+      "path": "/api/cron/refresh-scores",
+      "schedule": "41 3 * * *"
     }
   ]
 }

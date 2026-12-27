@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSessionContext, useUser } from '@supabase/auth-helpers-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { TrustBreakdownCard } from '@/components/TrustBreakdownCard';
 import { Progress } from '@/components/ui/progress';
 import { useLang } from '@/lib/useLang';
 import { trustT } from '@/lib/pageI18n';
@@ -32,7 +33,7 @@ interface DossierData {
   verificationSubmissions: Array<{ id: string; verification_type: string; status: string; created_at: string; reviewed_at: string | null }>;
   professionalVerifications: Array<{ id: string; verifier_id: string; candidate_id: string; related_entity_id: string | null; status: string; created_at: string }>;
   scoreHistory: Array<{ delta: number; reason: string; created_at: string; new_score: number }>;
-  scoreExplanation: { storedScore: number | null; scoreFromCurrentInputs: number; maxScore: number; formula: string; isStale: boolean };
+  scoreExplanation: { storedScore: number | null; maxScore: number; capped: boolean; computedAt: string | null };
 }
 
 function labelStatus(status: string | null | undefined, L: ReturnType<typeof trustT>) {
@@ -158,9 +159,9 @@ export default function TrustReport() {
             <CardContent className="space-y-3">
               <div className="flex items-end gap-2"><span className="text-5xl font-bold text-primary">{data.scoreExplanation.storedScore ?? '—'}</span><span className="pb-1 text-slate-500">/ {data.scoreExplanation.maxScore}</span></div>
               <Progress value={score / 10} className="h-3" />
-              <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{profile.badge_level || L.noBadge}</span>{data.scoreExplanation.isStale && <StatusPill status="pending" />}</div>
-              <p className="text-sm text-slate-600">{data.scoreExplanation.isStale ? L.stale(data.scoreExplanation.scoreFromCurrentInputs) : L.implies(data.scoreExplanation.scoreFromCurrentInputs)}</p>
-              <details className="text-sm text-slate-600"><summary className="cursor-pointer font-medium">{L.howCalc}</summary><p className="mt-2">{L.formulaNote(data.scoreExplanation.formula)}</p></details>
+              <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{profile.badge_level || L.noBadge}</span></div>
+              {data.scoreExplanation.capped && <p className="text-sm text-slate-600">{L.capped}</p>}
+              {data.scoreExplanation.computedAt && <p className="text-sm text-slate-600">{L.calculatedOn} {dl(data.scoreExplanation.computedAt)}</p>}
             </CardContent>
           </Card>
 
@@ -174,6 +175,8 @@ export default function TrustReport() {
             </CardContent>
           </Card>
         </section>
+
+        <TrustBreakdownCard userId={profile.id} />
 
         <section className="grid gap-4 md:grid-cols-2">
           <Card>
