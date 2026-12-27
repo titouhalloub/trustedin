@@ -172,7 +172,7 @@ useEffect(() => {
       await fetchSubmissions();
     } catch (error) {
       console.error('Approval failed:', error);
-      // You could show an error toast here
+      setError(error instanceof Error ? error.message : 'Approval failed.');
     } finally {
       setUpdatingId(null);
     }
