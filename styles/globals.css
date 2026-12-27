@@ -2,6 +2,7 @@
 @import './design-system/tokens.css';
 @import './design-system/type.css';
 @import './design-system/materials.css';
+@import './design-system/home.css';
 
 @tailwind base;
 @tailwind components;
