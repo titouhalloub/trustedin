@@ -1,75 +1,165 @@
+import type { CSSProperties } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import type { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
-import { PublicNavbar } from '@/components/PublicNavbar';
-import { SiteFooter } from '@/components/SiteFooter';
-import { TrustScorePreview } from '@/components/TrustScorePreview';
-import { Button } from '@/components/ui/button';
+import { BadgeCheck, BriefcaseBusiness, ChevronRight, Gauge, MessageSquare, PanelsTopLeft, UsersRound } from 'lucide-react';
+import { HomeBar } from '@/components/home/HomeBar';
+import { BoardArt, ClaimsArt, HeroMark, StepsArt } from '@/components/home/HomeArt';
+import { HeroPoints } from '@/components/home/HeroPoints';
 import { BRAND } from '@/lib/brand';
 
-const STEPS = [
-  { title: 'Confirm who you are', text: 'Check your identity document once. Until then your score cannot go above 399.' },
-  { title: 'Ask people who know your work', text: 'Managers and colleagues confirm your experience by email or from their own account.' },
-  { title: 'Share the report', text: 'Send a private link to a client or recruiter. You can switch it off at any time.' },
+const SIGN_UP = '/auth?view=sign_up';
+
+const POINTS = [
+  { title: 'A score from 0 to 1,000', text: ' with the evidence behind it, so people can see where it comes from.' },
+  { title: 'An identity check, done once', text: ' with your document. Until then your score cannot go above 399.' },
+  { title: 'Work confirmed by people', text: ' who were there: managers and colleagues answer by email or from their account.' },
 ];
 
-const AUDIENCES = [
-  { title: 'For professionals', text: 'Show evidence next to your experience, connect with people you worked with, and apply to jobs with one profile.' },
-  { title: 'For recruiters', text: 'Search by skill, place and Trust Score, run a hiring board with your team, and see what is confirmed and what is self-reported.' },
+const STRIP = [
+  { href: '#features', label: 'Identity', icon: BadgeCheck },
+  { href: '#report', label: 'Report', icon: Gauge },
+  { href: '#report', label: 'References', icon: UsersRound },
+  { href: '#more', label: 'Papos', icon: PanelsTopLeft },
+  { href: '#recruiters', label: 'Recruiting', icon: BriefcaseBusiness },
+  { href: '#more', label: 'Messages', icon: MessageSquare },
 ];
+
+const STORIES = [
+  {
+    id: 'features', title: 'Show what is confirmed, next to what you say', art: <ClaimsArt />,
+    lead: 'One profile', text: 'that separates evidence from claims, for clients, recruiters and people you worked with.',
+    list: ['For professionals', 'Trust Score', 'Confirmed experience', 'Network and messages', 'Job applications'],
+  },
+  {
+    id: 'report', title: 'Three steps to a report people can check', art: <StepsArt />,
+    lead: 'Ask people who know your work.', text: 'Then share the result as a private link you can switch off at any time.',
+    list: ['How it works', 'Confirm who you are', 'Ask for confirmations', 'Share the report'],
+  },
+  {
+    id: 'recruiters', title: 'Hire from evidence, with your whole team', art: <BoardArt />,
+    lead: 'Search by skill, place and Trust Score,', text: 'then move people through a shared hiring board.',
+    list: ['For recruiters', 'Candidate search', 'Hiring board', 'Job posts', 'Team roles'],
+  },
+];
+
+const FOOTER = [
+  { title: 'Product', links: [{ href: '#features', label: 'What you get' }, { href: '#report', label: 'How it works' }, { href: '#more', label: 'Papos and messages' }] },
+  { title: 'Recruiting', links: [{ href: '#recruiters', label: 'For recruiters' }, { href: '/subscriptions', label: 'Pricing' }] },
+  { title: 'Company', links: [{ href: '/contact', label: 'Contact' }, ...(BRAND.parent ? [{ href: '#about', label: `About ${BRAND.parent.name}` }] : [])] },
+  { title: 'Legal', links: [{ href: '/privacy', label: 'Privacy' }, { href: '/terms', label: 'Terms' }] },
+  { title: 'Start', links: [{ href: '/auth', label: 'Sign in' }, { href: SIGN_UP, label: 'Create your profile' }] },
+  { title: 'Page', links: [{ href: '#top', label: 'Back to top' }] },
+];
+
+function StripLinks({ copy = false }: { copy?: boolean }) {
+  return (
+    <div className="home-names" aria-hidden={copy || undefined}>
+      {STRIP.map(({ href, label, icon: Icon }) => <a key={label} href={href} tabIndex={copy ? -1 : undefined}><Icon aria-hidden size={22} />{label}</a>)}
+    </div>
+  );
+}
 
 export default function Home() {
   const parent = BRAND.parent;
-  const section = 'mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20';
   return (
-    <div className="min-h-screen bg-background">
+    <div className="home" id="top">
       <Head>
         <title>{`${BRAND.name}: trust you can show`}</title>
         <meta key="description" name="description" content="A professional profile with a Trust Score, and the evidence behind it." />
       </Head>
-      <PublicNavbar />
-      <main>
-        <section className={`${section} grid items-center gap-12 lg:grid-cols-[1.1fr_1fr] lg:py-28`}>
-          <div>
-            <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.04em] [text-wrap:balance] sm:text-6xl">Trust you can show, not just claim.</h1>
-            <p className="mt-6 max-w-[52ch] text-lg leading-7 text-muted-foreground">A professional profile with a Trust Score from 0 to 1,000, and the evidence behind every point.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link href="/auth?view=sign_up">Create your profile</Link></Button>
-              <Button asChild size="lg" variant="outline"><Link href="#report">See how it works</Link></Button>
+      <a href="#main" className="home-skip">Skip to content</a>
+      <HomeBar />
+
+      <main className="home-main" id="main">
+        <div className="home-wrap home-banner">
+          <div className="home-banner-inner">
+            <div className="home-news">
+              <div className="home-news-copy"><span className="home-badge">Papos</span><p>Turn one piece of your work into a live app</p></div>
+              <a href="#more" className="home-button" data-variant="secondary" data-size="small">See how<ChevronRight aria-hidden size={14} /></a>
             </div>
           </div>
-          <TrustScorePreview />
-        </section>
+        </div>
 
-        <section id="report" className="scroll-mt-16 border-t bg-card">
-          <div className={section}>
-            <h2 className="max-w-2xl text-3xl font-semibold tracking-[-0.03em]">Three steps to a report people can check</h2>
-            <ol className="mt-10 grid gap-8 md:grid-cols-3">
-              {STEPS.map((step, index) => (
-                <li key={step.title} className="border-t pt-5"><span className="font-mono text-sm text-muted-foreground">{index + 1}</span><h3 className="mt-3 text-base font-semibold">{step.title}</h3><p className="mt-1.5 text-sm leading-6 text-muted-foreground">{step.text}</p></li>
-              ))}
-            </ol>
+        <div className="home-wrap">
+          <section className="home-hero" aria-labelledby="hero-heading">
+            <div className="home-stage">
+              <HeroMark />
+              <div className="home-head">
+                <h1 id="hero-heading" className="home-title">Trust you can show</h1>
+                <p className="home-caption">A professional profile with a Trust Score, and the evidence behind it.</p>
+                <div className="home-actions">
+                  <Link href={SIGN_UP} className="home-button">Create your profile</Link>
+                  <a href="#report" className="home-button" data-variant="secondary">How it works</a>
+                </div>
+              </div>
+              <HeroPoints points={POINTS} />
+            </div>
+            <nav className="home-strip" aria-label="On this page">
+              <div className="home-rail"><StripLinks /><StripLinks copy /></div>
+            </nav>
+          </section>
+
+          <div className="home-stories">
+            {STORIES.map((story, index) => (
+              <section className="home-story" id={story.id} key={story.id} data-reverse={index % 2 ? '' : undefined} aria-labelledby={`${story.id}-title`}>
+                <div className="home-heading"><h2 className="home-display" id={`${story.id}-title`}>{story.title}</h2></div>
+                <div className="home-split">
+                  {story.art}
+                  <div className="home-aside">
+                    <p><strong>{story.lead}</strong> {story.text}</p>
+                    <ul className="home-list">{story.list.map((item) => <li key={item}>{item}</li>)}</ul>
+                  </div>
+                </div>
+              </section>
+            ))}
           </div>
-        </section>
 
-        <section id="features" className="scroll-mt-16 border-t">
-          <div className={`${section} grid gap-12 md:grid-cols-2`}>
-            {AUDIENCES.map((item) => <div key={item.title}><h2 className="text-2xl font-semibold tracking-[-0.03em]">{item.title}</h2><p className="mt-3 max-w-[52ch] leading-7 text-muted-foreground">{item.text}</p></div>)}
-          </div>
-        </section>
-
-        {parent && (
-          <section id="about" className="scroll-mt-16 border-t bg-card">
-            <div className={section}>
-              <h2 className="text-2xl font-semibold tracking-[-0.03em]">Built by {parent.name}</h2>
-              <p className="mt-3 max-w-[65ch] leading-7 text-muted-foreground">{parent.description}</p>
-              <Button asChild variant="outline" className="mt-6"><a href={parent.url} target="_blank" rel="noopener noreferrer">Visit {parent.name}</a></Button>
+          <section className="home-updates" id="more" aria-labelledby="more-title">
+            <div className="home-heading"><h2 className="home-display" id="more-title">More ways to be known for your work</h2></div>
+            <div className="home-cards">
+              <div className="home-grid">
+                <Link href={SIGN_UP} className="home-card">
+                  <i className="home-papo" aria-hidden="true"><span className="home-window"><span /><span /></span></i>
+                  <span className="home-card-text"><strong>Papos</strong><span>Give one piece of work its own page, or have AI build it as a live app.</span></span>
+                </Link>
+                <Link href={SIGN_UP} className="home-card">
+                  <i className="home-chat" aria-hidden="true"><span>Is the analyst role still open?</span><span>Yes. Can we talk on Tuesday?</span></i>
+                  <span className="home-card-text"><strong>Messages</strong><span>Talk to members and recruiters directly.</span></span>
+                </Link>
+                <Link href={SIGN_UP} className="home-card">
+                  <i className="home-rings" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <b key={i} style={{ '--i': i } as CSSProperties} />)}</i>
+                  <span className="home-card-text"><strong>Private report link</strong><span>Share your evidence with people you choose, then switch the link off.</span></span>
+                </Link>
+              </div>
             </div>
           </section>
-        )}
+
+          {parent && (
+            <section className="home-about" id="about">
+              <h2 className="home-display">Built by {parent.name}</h2>
+              <p>{parent.description}</p>
+              <a href={parent.url} target="_blank" rel="noopener noreferrer" className="home-button" data-variant="secondary">Visit {parent.name}</a>
+            </section>
+          )}
+
+          <section className="home-final">
+            <h2 className="home-display">Let your work speak, with proof</h2>
+            <div className="home-actions">
+              <Link href={SIGN_UP} className="home-button">Create your profile</Link>
+              <Link href="/subscriptions" className="home-button" data-variant="secondary">See pricing</Link>
+            </div>
+          </section>
+        </div>
       </main>
-      <SiteFooter />
+
+      <footer className="home-wrap home-footer">
+        <nav aria-label="Footer">
+          {FOOTER.map((group) => <div key={group.title}><h2>{group.title}</h2>{group.links.map((link) => <Link key={link.label} href={link.href}>{link.label}</Link>)}</div>)}
+        </nav>
+        <p className="home-legal">© {new Date().getFullYear()} {BRAND.name}{parent && <>, a <a href={parent.url} target="_blank" rel="noopener noreferrer" className="home-parent">{parent.name}</a> solution</>}</p>
+      </footer>
     </div>
   );
 }
