@@ -35,7 +35,7 @@ export default function DiditVerificationCard() {
       </CardHeader>
       <CardContent>
         <Button onClick={handleVerification} disabled={diditLoading} className="w-full">
-          {diditLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Shield className="h-4 w-4 mr-2" />}
+          {diditLoading ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Shield className="h-4 w-4 me-2" />}
           Start Automatic Verification
         </Button>
       </CardContent>

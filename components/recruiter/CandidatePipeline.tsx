@@ -60,7 +60,7 @@ export const CandidatePipeline = ({ applicants: initialApplicants }: { applicant
                 {...provided.droppableProps}
                 className="bg-muted/50 rounded-lg p-4"
               >
-                <h2 className="font-bold mb-4 capitalize">{status}</h2>
+                <h2 className="font-semibold mb-4 capitalize">{status}</h2>
                 {applicants
                   .filter((app) => app.status === status)
                   .map((applicant, index) => (

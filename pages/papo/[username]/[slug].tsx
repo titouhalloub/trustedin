@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ReportDialog } from '@/components/ReportDialog';
 import { GetServerSideProps, NextPage } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { ParsedUrlQuery } from 'querystring';
@@ -17,11 +19,12 @@ interface PapoPageProps {
 }
 
 const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
+  const [reporting, setReporting] = useState(false);
   const isHybrid = Boolean(papo.external_url);
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-4xl">
         <article>
           {isHybrid ? (
             <>
@@ -36,6 +39,10 @@ const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
             <LegacyPapoContent papo={papo} />
           )}
         </article>
+        {currentUserId && currentUserId !== papo.user_id && (
+          <button type="button" className="mt-6 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setReporting(true)}>Report this Papo</button>
+        )}
+        <ReportDialog target={reporting ? { type: 'papo', id: papo.id, label: papo.title || 'this Papo' } : null} onClose={() => setReporting(false)} />
       </div>
     </Layout>
   );
@@ -58,11 +65,11 @@ function LegacyPapoContent({ papo }: { papo: Papo }) {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl lg:text-5xl">
+      <h1 className="text-3xl font-semibold tracking-[-0.03em] text-foreground md:text-4xl lg:text-5xl">
         {papo.title}
       </h1>
       {papo.thumbnail_url && (
-        <div className="relative h-80 w-full my-8 rounded-lg overflow-hidden shadow-xl">
+        <div className="relative h-80 w-full my-8 rounded-lg overflow-hidden shadow-card">
           <Image
             src={papo.thumbnail_url}
             alt={papo.title || 'Papo thumbnail'}
@@ -73,7 +80,7 @@ function LegacyPapoContent({ papo }: { papo: Papo }) {
           />
         </div>
       )}
-      <div className="mt-6 prose prose-lg prose-slate max-w-none">
+      <div className="mt-6 prose prose-lg dark:prose-invert max-w-none">
         <PapoPageRenderer content={content} />
       </div>
     </>

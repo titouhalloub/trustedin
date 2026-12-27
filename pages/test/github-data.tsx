@@ -47,7 +47,7 @@ export default function GitHubDataPage({ repos, error }: GitHubDataPageProps) {
 
   return (
     <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-bold mb-6">Your GitHub Repositories</h1>
+      <h1 className="text-3xl font-semibold mb-6">Your GitHub Repositories</h1>
       {repos && repos.length > 0 ? (
         <ul className="space-y-4">
           {repos.map((repo) => (

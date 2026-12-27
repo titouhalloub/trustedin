@@ -61,13 +61,13 @@ export function EnrichForm() {
             className="flex-grow"
           />
           <Button type="submit" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             {isLoading ? 'Enriching...' : 'Enrich'}
           </Button>
         </form>
 
         {error && (
-          <div className="flex items-center gap-2 text-red-500 bg-red-500/10 p-3 rounded-md">
+          <div className="flex items-center gap-2 text-destructive bg-red-500/10 p-3 rounded-md">
             <AlertCircle className="h-5 w-5" />
             <p>{error}</p>
           </div>
@@ -83,7 +83,7 @@ export function EnrichForm() {
               <div className="flex items-center gap-3">
                 <Building className="h-5 w-5 text-muted-foreground" />
                 <span className="text-foreground">
-                  {profile.title} at {profile.organization?.name || 'N/A'}
+                  {profile.title} at {profile.organization?.name || '–'}
                 </span>
               </div>
               {profile.linkedin_url && (

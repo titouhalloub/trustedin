@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/PageHeader';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,8 +56,8 @@ export default function AccountSettings() {
   };
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">Account and data</h1>
+    <main className="page max-w-4xl">
+      <PageHeader title="Account and data" back={{ href: '/settings', label: 'Settings' }} />
       {failed && <p role="alert" className="text-sm text-destructive">Your settings could not be loaded. Reload the page to try again.</p>}
 
       <Card>

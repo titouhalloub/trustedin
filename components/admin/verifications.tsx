@@ -226,7 +226,7 @@ useEffect(() => {
       </CardHeader>
       <CardContent>
         {error ? (
-          <div className="text-red-500 text-center py-10">
+          <div className="text-destructive text-center py-10">
             Error loading submissions: {error}
           </div>
         ) : (
@@ -237,14 +237,14 @@ useEffect(() => {
                 <TableHead>Type</TableHead>
                 <TableHead>Submitted On</TableHead>
                 <TableHead>Document</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {submissions.map((sub) => (
                 <TableRow key={sub.id}>
                   <TableCell className="font-medium">
-                    <div className="font-medium">{sub.profiles?.full_name || 'N/A'}</div>
+                    <div className="font-medium">{sub.profiles?.full_name || '–'}</div>
                     <div className="text-sm text-muted-foreground">
                       @{sub.profiles?.username || 'user'}
                     </div>
@@ -268,10 +268,10 @@ useEffect(() => {
                       <span className="text-sm text-muted-foreground">No document</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <div className="flex gap-2 justify-end">
                       <Button size="icon" variant="outline" onClick={() => handleApprove(sub.id, sub.user_id)} disabled={!!updatingId}>
-                        {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4 text-green-600" />}
+                        {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4 text-success" />}
                       </Button>
                       <Button size="icon" variant="destructive" onClick={() => handleReject(sub.id, sub.user_id)} disabled={!!updatingId}>
                         {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}

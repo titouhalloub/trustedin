@@ -1,3 +1,5 @@
+import Logo from '@/components/Logo';
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
@@ -25,19 +27,20 @@ export default function ClaimProfile() {
   };
 
   return (
-    <main className="mx-auto max-w-lg p-6">
-      <h1 className="text-2xl font-semibold mb-4">Claim your TrustedIn profile</h1>
+    <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-4 py-12">
+      <Logo />
+      <h1 className="page-title mb-4 mt-8">Claim your Trustedin profile</h1>
       {state === 'loading' && <p>Loading…</p>}
-      {state === 'error' && <p className="text-red-600">{msg}</p>}
+      {state === 'error' && <p className="text-destructive">{msg}</p>}
       {state === 'ready' && info && (
         <div className="space-y-4">
           <p><strong>{info.organization}</strong> added <strong>{info.full_name}</strong> to their talent list. Nobody else can see it unless you accept.</p>
-          <div className="flex gap-3">
-            <Link href={`/auth?redirect=${encodeURIComponent(`/claim-profile?token=${token}`)}`} className="px-4 py-2 rounded border">Sign in / create account</Link>
-            <button onClick={() => act('accept')} className="px-4 py-2 rounded bg-blue-600 text-white">Accept</button>
-            <button onClick={() => act('decline')} className="px-4 py-2 rounded border">Decline and delete my data</button>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild variant="outline"><Link href={`/auth?redirect=${encodeURIComponent(`/claim-profile?token=${token}`)}`}>Sign in or create an account</Link></Button>
+            <Button onClick={() => act('accept')}>Accept</Button>
+            <Button variant="outline" onClick={() => act('decline')}>Decline and delete my data</Button>
           </div>
-          {msg && <p className="text-red-600">{msg}</p>}
+          {msg && <p className="text-destructive">{msg}</p>}
         </div>
       )}
       {state === 'done' && <p>{msg}</p>}

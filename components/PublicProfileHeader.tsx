@@ -23,7 +23,7 @@ export const PublicProfileHeader = ({
   const getVerificationIcon = (level: string) => {
     switch (level) {
       case 'premium': return <Award className="h-4 w-4 text-spark" />;
-      case 'verified': return <Shield className="h-4 w-4 text-green-500" />;
+      case 'verified': return <Shield className="h-4 w-4 text-success" />;
       default: return null;
     }
   };
@@ -66,7 +66,7 @@ export const PublicProfileHeader = ({
           >
             <Avatar className="h-32 w-32 border-4 border-card">
               <AvatarImage src={profile?.avatar_url ?? undefined} alt={profile?.full_name || 'Avatar'} />
-              <AvatarFallback className="text-2xl font-bold bg-gradient-to-br from-primary to-secondary text-white">
+              <AvatarFallback className="text-2xl font-semibold bg-gradient-to-br from-primary to-secondary text-white">
                 {profile?.full_name ? getInitials(profile.full_name) : 'U'}
               </AvatarFallback>
             </Avatar>
@@ -79,7 +79,7 @@ export const PublicProfileHeader = ({
         {/* Name and Handle */}
         <div className="space-y-2 mb-4">
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-foreground">
+            <h1 className="text-2xl font-semibold text-foreground">
               {profile?.full_name || 'User Name'}
             </h1>
             {getVerificationIcon(profile?.verification_level || 'unverified')}

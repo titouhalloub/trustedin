@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
@@ -28,8 +29,8 @@ export default function AdminReports() {
   };
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">Reports and requests</h1>
+    <main className="page ">
+      <PageHeader title="Reports and requests" back={{ href: '/admin', label: 'Admin' }} />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {!data && !error && <p className="text-sm text-muted-foreground">Loading…</p>}
       {data && (

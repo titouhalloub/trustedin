@@ -88,7 +88,7 @@ export function SignUp() {
     <Card className="w-full max-w-sm">
       <CardHeader>
         <CardTitle>Sign Up</CardTitle>
-        <CardDescription>Create your TrustedIn account.</CardDescription>
+        <CardDescription>Create your Trustedin account.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSignUp} className="space-y-4">
@@ -108,8 +108,8 @@ export function SignUp() {
             <Label htmlFor="password">Password</Label>
             <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
-          {message && <p className="text-sm text-green-600">{message}</p>}
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {message && <p className="text-sm text-success">{message}</p>}
+          {error && <p className="text-sm text-destructive">{error}</p>}
           <Button type="submit" className="w-full" disabled={loading}>{loading ? 'Signing Up...' : 'Sign Up'}</Button>
         </form>
       </CardContent>

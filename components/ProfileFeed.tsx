@@ -178,7 +178,7 @@ function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onR
         </div>
 
         <footer className="flex items-center gap-1 border-t px-2 py-1 sm:px-3">
-          <Button variant="ghost" className={cn(action, post.user_has_liked && 'text-red-700 hover:text-red-700')} aria-pressed={!!post.user_has_liked} aria-label={`Like, ${post.likes}`} onClick={onLike}><Heart className="h-4 w-4" fill={post.user_has_liked ? 'currentColor' : 'none'} />{post.likes}</Button>
+          <Button variant="ghost" className={cn(action, post.user_has_liked && 'text-destructive hover:text-destructive')} aria-pressed={!!post.user_has_liked} aria-label={`Like, ${post.likes}`} onClick={onLike}><Heart className="h-4 w-4" fill={post.user_has_liked ? 'currentColor' : 'none'} />{post.likes}</Button>
           <Button variant="ghost" className={action} aria-expanded={showComments} aria-label={`Comments, ${post.comments}`} onClick={() => setShowComments((v) => !v)}><MessageCircle className="h-4 w-4" />{post.comments}</Button>
           <Button variant="ghost" className={action} aria-label={`Share, ${post.shares}`} onClick={onShare}><Share2 className="h-4 w-4" />{post.shares}</Button>
         </footer>

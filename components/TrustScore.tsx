@@ -11,8 +11,8 @@ const TrustScore = ({ score }: TrustScoreProps) => {
         <CardTitle>Trust Score</CardTitle>
       </CardHeader>
       <CardContent className="text-center">
-        <div className="text-5xl font-bold text-blue-600">{score}</div>
-        <p className="text-sm text-gray-500">out of 100</p>
+        <div className="text-5xl font-semibold text-link">{score}</div>
+        <p className="text-sm text-muted-foreground">out of 100</p>
       </CardContent>
     </Card>
   );

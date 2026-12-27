@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/PageHeader';
 import { useState, useEffect, useCallback } from 'react';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { listSubscriptionProfiles, type SubscriptionProfile as Profile } from '@/lib/adminLists';
@@ -69,7 +70,7 @@ const UserSubscriptionRow = ({ profile, onUpdate }: { profile: Profile, onUpdate
           <Badge variant="outline">No Subscription</Badge>
         )}
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-end">
         <div className="flex items-center justify-end gap-2">
           {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : (
             <>
@@ -109,23 +110,20 @@ export default function AdminSubscriptionsPage({ profiles, ssrError }: { profile
   );
 
   return (
-    <div className="container mx-auto py-10">
+    <main className="page">
+      <PageHeader title="Subscriptions" description="Switch a plan on after a Wise payment, or give a free trial." back={{ href: '/admin', label: 'Admin' }} />
       <Card>
-        <CardHeader>
-          <CardTitle>Subscription Management</CardTitle>
-          <CardDescription>Manually activate paid subscriptions after Wise payment, or grant free trials.</CardDescription>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           <Input
-            placeholder="Search by name or email..."
+            placeholder="Name or email" aria-label="Search by name or email"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="mb-4 max-w-sm"
           />
           {ssrError ? (
-            <div className="text-center py-10 text-red-500">
+            <div className="text-center py-10 text-destructive">
               <p>Error loading users: {ssrError}</p>
-              <Button onClick={refreshProfiles} className="mt-4">Try Again</Button>
+              <Button onClick={refreshProfiles} className="mt-4">Try again</Button>
             </div>
           ) : (
             <Table>
@@ -133,7 +131,7 @@ export default function AdminSubscriptionsPage({ profiles, ssrError }: { profile
                 <TableRow>
                   <TableHead>User</TableHead>
                   <TableHead>Current Subscription</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -145,7 +143,7 @@ export default function AdminSubscriptionsPage({ profiles, ssrError }: { profile
           )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }
 

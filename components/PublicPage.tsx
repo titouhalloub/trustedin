@@ -33,7 +33,7 @@ export function LegalSections({ updated, sections }: { updated: string; sections
       </p>
       {sections.map((section) => (
         <section key={section.heading}>
-          <h2 className="text-xl font-semibold tracking-tight">{section.heading}</h2>
+          <h2 className="text-xl font-semibold tracking-[-0.03em]">{section.heading}</h2>
           {section.body && <p className="mt-2 leading-7 text-muted-foreground">{section.body}</p>}
           {section.items && <ul className="mt-2 list-disc space-y-1 ps-5 leading-7 text-muted-foreground">{section.items.map((item) => <li key={item}>{item}</li>)}</ul>}
         </section>

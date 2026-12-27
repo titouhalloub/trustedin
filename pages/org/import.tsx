@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/PageHeader';
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import OrgNav from '@/components/org/OrgNav';
 import Papa from 'papaparse';
@@ -52,39 +54,39 @@ export default function OrgImport() {
     loadList(org.id);
   };
 
-  if (orgs === null) return <main className="p-6">Loading…</main>;
+  if (orgs === null) return <main className="page">Loading…</main>;
   return (
     <main className="mx-auto max-w-4xl p-6 space-y-6">
+      <PageHeader title={'Import candidates'} />
       <OrgNav />
-      <h1 className="text-2xl font-semibold">Import candidates</h1>
       {orgs.length === 0 ? (
         <div className="space-y-2">
           <p>Create your organization first.</p>
-          <input className="border rounded px-2 py-1 mr-2" value={name} onChange={(e) => setName(e.target.value)} placeholder="Organization name" />
-          <button className="px-3 py-1 rounded bg-blue-600 text-white" onClick={create}>Create</button>
+          <input className="field me-2" value={name} onChange={(e) => setName(e.target.value)} placeholder="Organization name" aria-label="Organization name" />
+          <Button size="sm" onClick={create}>Create</Button>
         </div>
       ) : (
-        <>
-          <p className="text-sm text-gray-600">
+        <div className="space-y-6">
+          <p className="text-sm text-muted-foreground">
             Organization: <strong>{org?.name}</strong>. Imported people stay private to your team until they accept an email invitation.
             CSV columns: email, full_name, headline, location, skills, languages, years_experience (skills and languages separated by ; or ,).
           </p>
-          <input type="file" accept=".csv" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+          <input type="file" accept=".csv" aria-label="CSV file" className="block text-sm" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
           {rows.length > 0 && (
             <div className="space-y-2">
               <p>{rows.length} rows ready.</p>
-              <button className="px-3 py-1 rounded bg-blue-600 text-white" onClick={doImport}>Import</button>
+              <Button size="sm" onClick={doImport}>Import</Button>
             </div>
           )}
           <div>
-            <button className="px-3 py-1 rounded border" onClick={invite}>Send invitations to pending people</button>
+            <Button size="sm" variant="outline" onClick={invite}>Send invitations to pending people</Button>
           </div>
           {msg && <p className="text-sm">{msg}</p>}
-          <table className="w-full text-sm">
-            <thead><tr className="text-left"><th>Name</th><th>Email</th><th>Location</th><th>Status</th></tr></thead>
+          <div className="overflow-x-auto rounded-md bg-card shadow-card"><table className="w-full text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_th]:font-medium [&_th]:text-muted-foreground">
+            <thead><tr className="text-start"><th>Name</th><th>Email</th><th>Location</th><th>Status</th></tr></thead>
             <tbody>{list.map((c) => <tr key={c.id} className="border-t"><td>{c.full_name}</td><td>{c.email}</td><td>{c.location}</td><td>{c.status}</td></tr>)}</tbody>
-          </table>
-        </>
+          </table></div>
+        </div>
       )}
     </main>
   );

@@ -38,5 +38,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <PublicPage title="Privacy" description="What TrustedIn stores about you, why, and what you can do about it."><LegalSections updated="27 December 2026" sections={SECTIONS} /></PublicPage>;
+  return <PublicPage title="Privacy" description="What Trustedin stores about you, why, and what you can do about it."><LegalSections updated="27 December 2026" sections={SECTIONS} /></PublicPage>;
 }

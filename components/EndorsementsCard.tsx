@@ -115,12 +115,12 @@ export function EndorsementsCard({ profileId, viewerId, canEndorse, name }: Prop
           </ul>
         )}
         {recs.map((r) => (
-          <blockquote key={r.id} className="border-l-2 pl-3">
+          <blockquote key={r.id} className="border-s-2 ps-3">
             <p>{r.body}</p>
             <footer className="mt-1 text-xs text-muted-foreground">
               {r.endorser?.full_name || r.endorser?.username || 'a connection'}
               {r.endorser_id === viewerId && (
-                <button className="ml-2 hover:underline" onClick={() => remove(r.id)}>Remove</button>
+                <button className="ms-2 hover:underline" onClick={() => remove(r.id)}>Remove</button>
               )}
             </footer>
           </blockquote>

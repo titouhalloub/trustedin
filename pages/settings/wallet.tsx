@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/PageHeader';
 import { GetServerSideProps, NextPage } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { User } from '@supabase/supabase-js';
@@ -58,34 +59,31 @@ const WalletPage: NextPage<{ user: User }> = () => {
   }
 
   if (error) {
-    return <div className="text-red-500 text-center py-20">Error loading credit history: {error}</div>;
+    return <div className="text-destructive text-center py-20">Error loading credit history: {error}</div>;
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <main className="page max-w-4xl space-y-6">
+      <PageHeader title="Credits" description="You spend credits on messages to people you are not connected with, and on live app Papos." />
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Wallet /> My Wallet</CardTitle>
-          <CardDescription>View your credit balance and transaction history.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-4xl font-bold">{creditData?.current_balance ?? 0}</p>
-          <p className="text-muted-foreground">Available Credits</p>
+        <CardContent className="pt-4 sm:pt-5">
+          <p className="text-4xl font-semibold tabular-nums tracking-[-0.04em]">{creditData?.current_balance ?? 0}</p>
+          <p className="text-muted-foreground">credits available</p>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Transaction History</CardTitle></CardHeader>
+        <CardHeader><CardTitle>History</CardTitle></CardHeader>
         <CardContent>
           {creditData?.history && creditData.history.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Reason</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Reason</TableHead><TableHead className="text-end">Amount</TableHead></TableRow></TableHeader>
               <TableBody>
                 {creditData.history.map((tx) => (
                   <TableRow key={tx.id}>
                     <TableCell>{new Date(tx.created_at).toLocaleString()}</TableCell>
                     <TableCell className="capitalize">{tx.reason.replace(/_/g, ' ')}</TableCell>
-                    <TableCell className={`text-right font-medium ${tx.amount > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    <TableCell className={`text-end font-medium ${tx.amount > 0 ? 'text-success' : 'text-destructive'}`}>
                       <div className="flex items-center justify-end gap-1">
                         {tx.amount > 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
                         {tx.amount > 0 ? `+${tx.amount}` : tx.amount}
@@ -100,14 +98,14 @@ const WalletPage: NextPage<{ user: User }> = () => {
           )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 };
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const supabase = createPagesServerClient(context);
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { redirect: { destination: '/login', permanent: false } };
+  if (!user) return { redirect: { destination: '/auth', permanent: false } };
   return { props: { user } };
 };
 

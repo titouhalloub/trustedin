@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/PageHeader';
 import { useEffect, useState } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
 import { useRouter } from 'next/router';
@@ -7,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
@@ -47,8 +47,8 @@ const NewPapoPage = () => {
     e.preventDefault();
     if (!user) {
       toast({
-        title: 'Authentication Error',
-        description: 'You must be logged in to create a Papo.',
+        title: 'Sign in first',
+        description: 'You need an account to create a Papo.',
         variant: 'destructive',
       });
       return;
@@ -94,7 +94,7 @@ const NewPapoPage = () => {
         if (error) throw error;
 
         toast({
-          title: 'Papo Created!',
+          title: 'Your Papo is ready',
           description: 'Your new Papo has been generated.',
         });
 
@@ -109,7 +109,7 @@ const NewPapoPage = () => {
         if (profileErr || !profileRow?.username) {
           console.warn('Papo created but profile.username missing; redirecting to dashboard.', profileErr);
           toast({
-            title: 'Papo Created!',
+            title: 'Your Papo is ready',
             description: 'Set a username in your profile to view it at a friendly URL.',
           });
           router.push('/papo');
@@ -159,7 +159,7 @@ const NewPapoPage = () => {
         // If we timed out but Papo exists, still redirect (the detail page will render
         // the pending state — user can refresh later).
         toast({
-          title: 'Live App Papo Created!',
+          title: 'Live App Your Papo is ready',
           description: 'Your AI app is ready to view.',
         });
         router.push(finalRedirect);
@@ -178,9 +178,9 @@ const NewPapoPage = () => {
   };
 
   return (
-    <div className="container mx-auto p-4">
-      <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold mb-6">Create a new Papo</h1>
+    <main className="page">
+      <div className="max-w-2xl">
+        <PageHeader title="New Papo" description="Describe a page or a small app, and it is made for you." back={{ href: '/papo', label: 'Papos' }} />
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="title">Title (Optional)</Label>
@@ -197,7 +197,7 @@ const NewPapoPage = () => {
               id="prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Describe the content you want the AI to generate..."
+              placeholder="Describe the content you want the AI to see on the page"
               required
               rows={5}
             />
@@ -209,28 +209,30 @@ const NewPapoPage = () => {
             <Label>Papo type</Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Basic */}
-              <Card
+              <button type="button"
+                aria-pressed={mode === 'basic'}
                 className={cn(
-                  'p-4 cursor-pointer transition-all hover:border-primary/50',
-                  mode === 'basic' && 'border-primary ring-1 ring-primary/30'
+                  'rounded-md bg-card p-4 text-start shadow-card hover:bg-accent',
+                  mode === 'basic' && 'ring-2 ring-foreground'
                 )}
                 onClick={() => setMode('basic')}
               >
                 <div className="flex items-center gap-2 mb-1">
                   <Layers className="h-4 w-4 text-muted-foreground" />
                   <span className="font-medium">Basic Papo</span>
-                  <Badge variant="secondary" className="ml-auto text-xs">Free</Badge>
+                  <Badge variant="secondary" className="ms-auto text-xs">Free</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   A rich JSON layout. Ready in a few seconds.
                 </p>
-              </Card>
+              </button>
 
               {/* Pro */}
-              <Card
+              <button type="button"
+                aria-pressed={mode === 'pro'}
                 className={cn(
-                  'p-4 cursor-pointer transition-all hover:border-primary/50',
-                  mode === 'pro' && 'border-primary ring-1 ring-primary/30',
+                  'rounded-md bg-card p-4 text-start shadow-card hover:bg-accent',
+                  mode === 'pro' && 'ring-2 ring-foreground',
                   credits !== null && credits < 5 && 'opacity-60'
                 )}
                 onClick={() => { if (credits === null || credits >= 5) setMode('pro'); }}
@@ -238,7 +240,7 @@ const NewPapoPage = () => {
                 <div className="flex items-center gap-2 mb-1">
                   <Sparkles className="h-4 w-4 text-primary" />
                   <span className="font-medium">Live App Papo</span>
-                  <Badge className="ml-auto text-xs">5 credits</Badge>
+                  <Badge className="ms-auto text-xs">5 credits</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   A real web app built by AI. Takes 30–60 seconds.
@@ -251,7 +253,7 @@ const NewPapoPage = () => {
                     Your balance: {credits} credits
                   </p>
                 )}
-              </Card>
+              </button>
             </div>
           </div>
 
@@ -281,7 +283,7 @@ const NewPapoPage = () => {
           </Button>
         </form>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -92,10 +92,10 @@ export function EncryptedChatPanel({ conversationId, currentUserId, peerUserId }
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto bg-muted/40 p-4">
         {status === 'starting' && <p className="text-sm text-muted-foreground">Starting secure session…</p>}
-        {status === 'error' && <p className="text-sm text-red-600">{error}</p>}
+        {status === 'error' && <p className="text-sm text-destructive">{error}</p>}
         {items.map((m) => (
-          <div key={m.id} className={m.senderId === currentUserId ? 'text-right' : 'text-left'}>
-            <span className={`inline-block max-w-[80%] rounded-2xl px-3.5 py-2 text-left text-sm ${m.senderId === currentUserId ? 'rounded-br-md bg-primary text-primary-foreground' : 'rounded-bl-md bg-card shadow-sm'}`}>{m.text}</span>
+          <div key={m.id} className={m.senderId === currentUserId ? 'text-end' : 'text-start'}>
+            <span className={`inline-block max-w-[80%] rounded-xl px-3.5 py-2 text-start text-sm ${m.senderId === currentUserId ? 'rounded-br-md bg-primary text-primary-foreground' : 'rounded-bl-md bg-card shadow-card'}`}>{m.text}</span>
           </div>
         ))}
       </div>

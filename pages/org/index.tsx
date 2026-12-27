@@ -1,3 +1,6 @@
+import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/PageHeader';
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import OrgNav from '@/components/org/OrgNav';
@@ -42,15 +45,15 @@ export default function OrgHome() {
   };
 
   return (
-    <main className="mx-auto max-w-4xl p-6">
-      <h1 className="mb-4 text-2xl font-semibold">Your organizations</h1>
+    <main className="page">
+      <PageHeader title={'Your organizations'} />
       <OrgNav />
       {orgs === null ? <p>Loading…</p> : orgs.length === 0 ? (
-        <div className="space-y-2">
-          <p>You are not part of an organization yet. Create one to manage a team and hiring workspace (sign in first if this fails).</p>
-          <input className="mr-2 rounded border px-2 py-1" placeholder="Organization name" value={name} onChange={(e) => setName(e.target.value)} />
-          <button className="rounded bg-blue-600 px-3 py-1 text-white" onClick={create}>Create organization</button>
-          {msg && <p className="text-sm text-red-600">{msg}</p>}
+        <div className="space-y-4">
+          <p className="text-sm">You are not part of an organization yet. Create one to manage a team and hiring workspace.</p>
+          <input className="field me-2" placeholder="Organization name" aria-label="Organization name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Button size="sm" onClick={create}>Create organization</Button>
+          {msg && <p className="text-sm text-destructive">{msg}</p>}
         </div>
       ) : (
         <div className="space-y-6">
@@ -65,22 +68,22 @@ export default function OrgHome() {
                 : []),
             ];
             return (
-              <section key={org.id} className="rounded-xl border p-4">
+              <section key={org.id} className="rounded-md bg-card p-5 shadow-card">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-semibold">{org.name}</h2>
-                    <p className="text-sm text-gray-600">Your role: {org.role}</p>
+                    <p className="text-sm text-muted-foreground">Your role: {org.role}</p>
                   </div>
                   <div className="flex flex-wrap gap-2 text-xs">
-                    {org.customer_status === 'active' && <span className="rounded-full bg-blue-100 px-3 py-1 text-blue-800">Enterprise customer</span>}
-                    {org.partner_status === 'approved' && <span className="rounded-full bg-green-100 px-3 py-1 text-green-800">Approved partner</span>}
+                    {org.customer_status === 'active' && <Badge variant="info">Enterprise customer</Badge>}
+                    {org.partner_status === 'approved' && <Badge variant="success">Approved partner</Badge>}
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {cards.map((card) => (
-                    <Link key={card.href} href={card.href} className="rounded-lg border bg-white p-4 hover:border-blue-400">
-                      <h3 className="mb-1 font-semibold">{card.title}</h3>
-                      <p className="text-sm text-gray-600">{card.text}</p>
+                    <Link key={card.href} href={card.href} className="rounded-md border p-4 hover:bg-accent">
+                      <h3 className="mb-1 text-sm font-medium">{card.title}</h3>
+                      <p className="text-sm text-muted-foreground">{card.text}</p>
                     </Link>
                   ))}
                 </div>

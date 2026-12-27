@@ -133,7 +133,7 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
                     {members.map((m) => (
                       <li key={m.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
                         <div className="min-w-0">
-                          <p className="truncate font-medium">{m.full_name || m.username}{m.verification_level === 'verified' && <span className="ms-2 text-xs text-green-700">Verified</span>}</p>
+                          <p className="truncate font-medium">{m.full_name || m.username}{m.verification_level === 'verified' && <span className="ms-2 text-xs text-success">Verified</span>}</p>
                           <p className="truncate text-xs text-muted-foreground">{m.headline || m.location || '@' + m.username}</p>
                         </div>
                         <Button type="button" size="sm" onClick={() => requestMember(m)}>Request</Button>
@@ -173,13 +173,13 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
               <Button type="button" variant="secondary" onClick={() => { setIsOpen(false); }}>Close</Button>
               {canReplace && (
                 <Button type="button" disabled={isLoading} onClick={() => requestInvitation(true)}>
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                   Send a new email
                 </Button>
               )}
               {!canReplace && (
                 <Button type="submit" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                  {isLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}
                   Send invitation
                 </Button>
               )}

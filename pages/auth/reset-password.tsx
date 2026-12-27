@@ -1,3 +1,4 @@
+import Logo from '@/components/Logo';
 import { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -38,9 +39,10 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Head><title>Set a new password | TrustedIn</title></Head>
-      <Card className="w-full max-w-md">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-background p-4">
+      <Logo />
+      <Head><title>Set a new password · Trustedin</title></Head>
+      <Card className="w-full max-w-sm">
         <CardHeader><CardTitle>Set a new password</CardTitle></CardHeader>
         <CardContent>
           {isLoading ? (
@@ -67,7 +69,7 @@ export default function ResetPasswordPage() {
               </div>
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
               <Button type="submit" className="w-full" disabled={saving}>
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save password
+                {saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}Save password
               </Button>
             </form>
           )}

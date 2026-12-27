@@ -314,7 +314,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
 
         <CardFooter className="flex justify-end">
           <Button type="submit" disabled={loading}>
-            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {loading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             Save
           </Button>
         </CardFooter>
@@ -329,7 +329,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
             <CardDescription>Manage your work experience.</CardDescription>
           </div>
           <Button variant="outline" size="sm" type="button" onClick={() => { setEditingExperience(null); setIsExperienceModalOpen(true); }}>
-            <Plus className="mr-2 h-4 w-4" /> Add Experience
+            <Plus className="me-2 h-4 w-4" /> Add Experience
           </Button>
         </CardHeader>
         <CardContent>
@@ -340,7 +340,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
                   <p className="text-sm font-medium">{exp.title}</p>
                   <p className="text-sm">{exp.company}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(exp.start_date).toLocaleDateString()} - {exp.is_current ? 'Present' : (exp.end_date ? new Date(exp.end_date).toLocaleDateString() : 'N/A')}
+                    {new Date(exp.start_date).toLocaleDateString()} - {exp.is_current ? 'Present' : (exp.end_date ? new Date(exp.end_date).toLocaleDateString() : '–')}
                   </p>
                 </div>
                 <div className="flex items-center">
@@ -363,7 +363,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
             <CardDescription>Manage your education history.</CardDescription>
           </div>
           <Button variant="outline" size="sm" type="button" onClick={() => { setEditingEducation(null); setIsEducationModalOpen(true); }}>
-            <Plus className="mr-2 h-4 w-4" /> Add Education
+            <Plus className="me-2 h-4 w-4" /> Add Education
           </Button>
         </CardHeader>
         <CardContent>

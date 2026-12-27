@@ -6,7 +6,9 @@ import { Progress } from '@/components/ui/progress';
 import { useLang } from '@/lib/useLang';
 import { trustT } from '@/lib/pageI18n';
 import type { Lang } from '@/lib/shareI18n';
-import { ShieldCheck, Github, BriefcaseBusiness, GraduationCap, BadgeCheck, Clock3, FileText } from 'lucide-react';
+import Head from 'next/head';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 type EvidenceStatus = 'approved' | 'pending' | 'declined' | 'rejected' | 'unknown';
 
@@ -48,14 +50,10 @@ function labelStatus(status: string | null | undefined, L: ReturnType<typeof tru
 function StatusPill({ status }: { status?: string | null }) {
   const [lang] = useLang();
   const value = (status || '').toLowerCase();
-  const style = value === 'approved' || value === 'verified'
-    ? 'bg-emerald-100 text-emerald-800'
-    : value === 'pending' || value === 'in_review' || value === 'in review'
-      ? 'bg-amber-100 text-amber-800'
-      : value === 'declined' || value === 'rejected'
-        ? 'bg-rose-100 text-rose-800'
-        : 'bg-slate-100 text-slate-700';
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${style}`}>{labelStatus(status, trustT(lang))}</span>;
+  const variant = value === 'approved' || value === 'verified' ? 'success'
+    : value === 'pending' || value === 'in_review' || value === 'in review' ? 'warning'
+      : value === 'declined' || value === 'rejected' ? 'destructive' : 'secondary';
+  return <Badge variant={variant} className="shrink-0">{labelStatus(status, trustT(lang))}</Badge>;
 }
 
 function dateLabel(value: string | null | undefined, na: string, lang: Lang) {
@@ -139,29 +137,31 @@ export default function TrustReport() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <header className="space-y-2">
-          <p className="text-sm font-semibold uppercase tracking-widest text-primary">{L.kicker}</p>
-          <div className="flex gap-2 text-sm"><button type="button" className={lang === 'en' ? 'font-semibold underline' : 'text-slate-500'} onClick={() => setLang('en')}>EN</button><button type="button" className={lang === 'fr' ? 'font-semibold underline' : 'text-slate-500'} onClick={() => setLang('fr')}>FR</button></div>
-          <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">{profile.full_name || profile.username || L.yourDossier}</h1>
-          {profile.headline && <p className="text-lg text-slate-600">{profile.headline}</p>}
-          {profile.bio && <p className="max-w-3xl text-slate-600">{profile.bio}</p>}
-          <p className="text-sm text-slate-500">{L.transparent}</p>
+    <main className="page">
+      <Head><title>{`${L.kicker} · Trustedin`}</title></Head>
+      <div className="space-y-6">
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="page-title">{L.kicker}</h1>
+            <p className="mt-1 text-sm">{[profile.full_name || profile.username || L.yourDossier, profile.headline].filter(Boolean).join(' · ')}</p>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{L.transparent}</p>
+          </div>
+          <div role="group" aria-label="Language" className="flex gap-1">
+            {(['en', 'fr'] as const).map((code) => <Button key={code} size="sm" variant={lang === code ? 'secondary' : 'ghost'} aria-pressed={lang === code} onClick={() => setLang(code)}>{code.toUpperCase()}</Button>)}
+          </div>
         </header>
 
-        <section className="grid gap-4 md:grid-cols-3">
+        <section className="grid gap-6 md:grid-cols-3">
           <Card className="md:col-span-2">
-            <CardHeader className="flex flex-row items-center gap-3">
-              <ShieldCheck className="h-7 w-7 text-primary" />
-              <div><CardTitle>{L.storedScore}</CardTitle><p className="text-sm text-slate-500">{L.scale}</p></div>
+            <CardHeader>
+              <div><CardTitle>{L.storedScore}</CardTitle><p className="text-sm text-muted-foreground">{L.scale}</p></div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex items-end gap-2"><span className="text-5xl font-bold text-primary">{data.scoreExplanation.storedScore ?? '—'}</span><span className="pb-1 text-slate-500">/ {data.scoreExplanation.maxScore}</span></div>
-              <Progress value={score / 10} className="h-3" />
+              <div className="flex items-end gap-2"><span className="text-5xl font-semibold tabular-nums tracking-[-0.05em]">{data.scoreExplanation.storedScore ?? '—'}</span><span className="pb-1 text-muted-foreground">/ {data.scoreExplanation.maxScore}</span></div>
+              <Progress value={score / 10}  />
               <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{profile.badge_level || L.noBadge}</span></div>
-              {data.scoreExplanation.capped && <p className="text-sm text-slate-600">{L.capped}</p>}
-              {data.scoreExplanation.computedAt && <p className="text-sm text-slate-600">{L.calculatedOn} {dl(data.scoreExplanation.computedAt)}</p>}
+              {data.scoreExplanation.capped && <p className="text-sm text-muted-foreground">{L.capped}</p>}
+              {data.scoreExplanation.computedAt && <p className="text-sm text-muted-foreground">{L.calculatedOn} {dl(data.scoreExplanation.computedAt)}</p>}
             </CardContent>
           </Card>
 
@@ -169,8 +169,8 @@ export default function TrustReport() {
             <CardHeader><CardTitle>{L.identity}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <StatusPill status={confirmedSubmissions.length ? 'approved' : latestSubmission?.status} />
-              <p className="text-sm text-slate-600">{confirmedDidit ? L.diditOk : confirmedSubmissions.length ? L.someOk : L.noIdentity}</p>
-              {latestSubmission && <p className="text-xs text-slate-500">{L.latest} {latestSubmission.verification_type} · {dl(latestSubmission.created_at)}</p>}
+              <p className="text-sm text-muted-foreground">{confirmedDidit ? L.diditOk : confirmedSubmissions.length ? L.someOk : L.noIdentity}</p>
+              {latestSubmission && <p className="text-xs text-muted-foreground">{L.latest} {latestSubmission.verification_type} · {dl(latestSubmission.created_at)}</p>}
               {profile.verification_level === 'verified' && !confirmedSubmissions.length && <p className="text-xs text-amber-700">{L.legacy}</p>}
             </CardContent>
           </Card>
@@ -178,74 +178,74 @@ export default function TrustReport() {
 
         <TrustBreakdownCard userId={profile.id} />
 
-        <section className="grid gap-4 md:grid-cols-2">
+        <section className="grid gap-6 md:grid-cols-2">
           <Card>
-            <CardHeader className="flex flex-row items-center gap-3"><Github className="h-5 w-5" /><CardTitle>{L.connected}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{L.connected}</CardTitle></CardHeader>
             <CardContent>
               {data.github ? <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2"><a className="font-semibold text-primary underline" href={`https://github.com/${encodeURIComponent(data.github.username)}`} target="_blank" rel="noreferrer">@{data.github.username}</a><StatusPill status="approved" /></div>
-                <div className="grid grid-cols-2 gap-3 text-sm"><div><p className="text-slate-500">{L.followers}</p><p className="text-xl font-semibold">{data.github.followers ?? 0}</p></div><div><p className="text-slate-500">{L.repos}</p><p className="text-xl font-semibold">{data.github.public_repos ?? 0}</p></div></div>
-                <p className="text-xs text-slate-500">{L.synced} {dl(data.github.synced_at)}. {L.providerNote}</p>
-              </div> : <p className="text-sm text-slate-600">{L.noGithub}</p>}
-              <div className="mt-3 border-t pt-3 text-sm text-slate-600">{L.linkedin}</div>
+                <div className="flex items-center justify-between gap-2"><a className="text-sm font-medium text-link hover:underline" href={`https://github.com/${encodeURIComponent(data.github.username)}`} target="_blank" rel="noreferrer">@{data.github.username}</a><StatusPill status="approved" /></div>
+                <div className="grid grid-cols-2 gap-3 text-sm"><div><p className="text-muted-foreground">{L.followers}</p><p className="text-xl font-semibold">{data.github.followers ?? 0}</p></div><div><p className="text-muted-foreground">{L.repos}</p><p className="text-xl font-semibold">{data.github.public_repos ?? 0}</p></div></div>
+                <p className="text-xs text-muted-foreground">{L.synced} {dl(data.github.synced_at)}. {L.providerNote}</p>
+              </div> : <p className="text-sm text-muted-foreground">{L.noGithub}</p>}
+              <div className="mt-3 border-t pt-3 text-sm text-muted-foreground">{L.linkedin}</div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center gap-3"><BadgeCheck className="h-5 w-5" /><CardTitle>{L.history}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{L.history}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {data.verificationSubmissions.length ? data.verificationSubmissions.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 border-b pb-3 last:border-0">
-                <div><p className="font-medium">{item.verification_type || L.submissionDefault}</p><p className="text-xs text-slate-500">{L.submitted} {dl(item.created_at)}{item.reviewed_at ? ` · ${L.reviewed} ${dl(item.reviewed_at)}` : ''}</p></div><StatusPill status={item.status} />
-              </div>) : <p className="text-sm text-slate-600">{L.noSubmissions}</p>}
+                <div><p className="font-medium">{item.verification_type || L.submissionDefault}</p><p className="text-xs text-muted-foreground">{L.submitted} {dl(item.created_at)}{item.reviewed_at ? ` · ${L.reviewed} ${dl(item.reviewed_at)}` : ''}</p></div><StatusPill status={item.status} />
+              </div>) : <p className="text-sm text-muted-foreground">{L.noSubmissions}</p>}
               {data.professionalVerifications.length > 0 && <div className="pt-2"><p className="mb-2 text-sm font-semibold">{L.profRequests}</p>{data.professionalVerifications.map((item) => <div key={item.id} className="flex justify-between gap-3 py-1 text-sm"><span>{item.candidate_id === user.id ? L.received : L.sent} · {dl(item.created_at)}</span><StatusPill status={item.status} /></div>)}</div>}
             </CardContent>
           </Card>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-2">
+        <section className="grid gap-6 md:grid-cols-2">
           <Card>
-            <CardHeader className="flex flex-row items-center gap-3"><BriefcaseBusiness className="h-5 w-5" /><CardTitle>{L.experience}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{L.experience}</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               {data.experiences.length ? data.experiences.map((item) => <article key={item.id} className="border-b pb-4 last:border-0">
-                <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{item.title}</h3><p className="text-sm text-slate-600">{item.company}</p></div><StatusPill status={itemVerificationStatus(item.id)} /></div>
-                <p className="mt-1 text-xs text-slate-500">{dl(item.start_date)} – {item.is_current ? L.present : dl(item.end_date)}</p>
-                {item.description && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{item.description}</p>}
-              </article>) : <p className="text-sm text-slate-600">{L.noExperience}</p>}
-              <p className="text-xs text-slate-500">{L.selfNote}</p>
+                <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-sm font-medium">{item.title}</h3><p className="text-sm text-muted-foreground">{item.company}</p></div><StatusPill status={itemVerificationStatus(item.id)} /></div>
+                <p className="mt-1 text-xs text-muted-foreground">{dl(item.start_date)} – {item.is_current ? L.present : dl(item.end_date)}</p>
+                {item.description && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{item.description}</p>}
+              </article>) : <p className="text-sm text-muted-foreground">{L.noExperience}</p>}
+              <p className="text-xs text-muted-foreground">{L.selfNote}</p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center gap-3"><GraduationCap className="h-5 w-5" /><CardTitle>{L.education}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{L.education}</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               {data.education.length ? data.education.map((item) => <article key={item.id} className="border-b pb-4 last:border-0">
-                <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{item.degree}</h3><p className="text-sm text-slate-600">{item.school}</p>{item.field_of_study && <p className="text-sm text-slate-500">{item.field_of_study}</p>}</div><StatusPill status={itemVerificationStatus(item.id)} /></div>
-                <p className="mt-1 text-xs text-slate-500">{dl(item.start_date)} – {dl(item.end_date)}</p>
-              </article>) : <p className="text-sm text-slate-600">{L.noEducation}</p>}
-              <p className="text-xs text-slate-500">{L.selfNote}</p>
+                <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-sm font-medium">{item.degree}</h3><p className="text-sm text-muted-foreground">{item.school}</p>{item.field_of_study && <p className="text-sm text-muted-foreground">{item.field_of_study}</p>}</div><StatusPill status={itemVerificationStatus(item.id)} /></div>
+                <p className="mt-1 text-xs text-muted-foreground">{dl(item.start_date)} – {dl(item.end_date)}</p>
+              </article>) : <p className="text-sm text-muted-foreground">{L.noEducation}</p>}
+              <p className="text-xs text-muted-foreground">{L.selfNote}</p>
             </CardContent>
           </Card>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-2">
+        <section className="grid gap-6 md:grid-cols-2">
           <Card>
-            <CardHeader className="flex flex-row items-center gap-3"><FileText className="h-5 w-5" /><CardTitle>{L.skills}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{L.skills}</CardTitle></CardHeader>
             <CardContent>
-              {data.skills.length ? <div className="flex flex-wrap gap-2">{data.skills.map((skill) => <span key={skill.id} className="rounded-full border bg-white px-3 py-1 text-sm">{skill.name} <span className="text-xs text-slate-400">· {L.selfReported}</span></span>)}</div> : <p className="text-sm text-slate-600">{L.noSkills}</p>}
+              {data.skills.length ? <div className="flex flex-wrap gap-2">{data.skills.map((skill) => <span key={skill.id} className="rounded-full border bg-card px-3 py-1 text-sm">{skill.name} <span className="text-xs text-muted-foreground">· {L.selfReported}</span></span>)}</div> : <p className="text-sm text-muted-foreground">{L.noSkills}</p>}
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center gap-3"><Clock3 className="h-5 w-5" /><CardTitle>{L.scoreHistory}</CardTitle></CardHeader>
+            <CardHeader><CardTitle>{L.scoreHistory}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {data.scoreHistory.length ? data.scoreHistory.map((item, index) => <div key={`${item.created_at}-${index}`} className="flex items-start justify-between gap-3 border-b pb-2 last:border-0">
-                <div><p className="text-sm font-medium">{item.reason || L.scoreUpdate}</p><p className="text-xs text-slate-500">{dl(item.created_at)}</p></div>
-                <div className="text-right"><p className={`font-semibold ${item.delta >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{item.delta > 0 ? '+' : ''}{item.delta}</p><p className="text-xs text-slate-500">{L.newScore} {item.new_score}</p></div>
-              </div>) : <p className="text-sm text-slate-600">{L.noHistory}</p>}
+                <div><p className="text-sm font-medium">{item.reason || L.scoreUpdate}</p><p className="text-xs text-muted-foreground">{dl(item.created_at)}</p></div>
+                <div className="text-end"><p className={`font-semibold ${item.delta >= 0 ? 'text-success' : 'text-destructive'}`}>{item.delta > 0 ? '+' : ''}{item.delta}</p><p className="text-xs text-muted-foreground">{L.newScore} {item.new_score}</p></div>
+              </div>) : <p className="text-sm text-muted-foreground">{L.noHistory}</p>}
             </CardContent>
           </Card>
         </section>
 
-        <footer className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+        <footer className="border-t pt-4 text-sm text-muted-foreground">
           <strong>{L.standardLabel}</strong> {L.standard}
         </footer>
       </div>

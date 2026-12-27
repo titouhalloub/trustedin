@@ -102,7 +102,7 @@ export function ExperienceFormModal({ isOpen, onClose, onSave, experience }: Exp
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               Save
             </Button>
           </DialogFooter>

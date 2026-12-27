@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
+import { Pager } from '@/components/Pager';
 import { Loader2, PlusCircle, Edit } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { ProjectFormModal } from './ProjectFormModal';
@@ -82,7 +82,7 @@ export const ProjectManagement = () => {
           <CardTitle>Recruiter Projects</CardTitle>
           <CardDescription>Organize your hiring efforts into projects.</CardDescription>
         </div>
-        <Button onClick={handleCreateProject}><PlusCircle className="mr-2 h-4 w-4" /> Create Project</Button>
+        <Button onClick={handleCreateProject}><PlusCircle className="me-2 h-4 w-4" /> Create Project</Button>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -99,7 +99,7 @@ export const ProjectManagement = () => {
                   <TableHead>Name</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Created</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-end">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -108,8 +108,8 @@ export const ProjectManagement = () => {
                     <TableCell className="font-medium">{project.name}</TableCell>
                     <TableCell><Badge variant={getStatusVariant(project.status)}>{project.status}</Badge></TableCell>
                     <TableCell>{new Date(project.created_at).toLocaleDateString()}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="outline" size="sm" onClick={() => handleEditProject(project)}><Edit className="mr-2 h-4 w-4" /> Edit</Button>
+                    <TableCell className="text-end">
+                      <Button variant="outline" size="sm" onClick={() => handleEditProject(project)}><Edit className="me-2 h-4 w-4" /> Edit</Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -117,23 +117,7 @@ export const ProjectManagement = () => {
             </Table>
             {totalPages > 1 && (
               <div className="mt-8">
-                <Pagination>
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious href="#" onClick={(e) => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }} className={currentPage === 1 ? 'pointer-events-none opacity-50' : ''} />
-                    </PaginationItem>
-                    {[...Array(totalPages).keys()].map(num => (
-                      <PaginationItem key={num}>
-                        <PaginationLink href="#" onClick={(e) => { e.preventDefault(); setCurrentPage(num + 1); }} isActive={currentPage === num + 1}>
-                          {num + 1}
-                        </PaginationLink>
-                      </PaginationItem>
-                    ))}
-                    <PaginationItem>
-                      <PaginationNext href="#" onClick={(e) => { e.preventDefault(); setCurrentPage(p => Math.min(totalPages, p + 1)); }} className={currentPage === totalPages ? 'pointer-events-none opacity-50' : ''} />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
+                <Pager page={currentPage} pages={totalPages} onPage={setCurrentPage} />
               </div>
             )}
           </>)}

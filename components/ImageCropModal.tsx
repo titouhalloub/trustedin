@@ -1,3 +1,5 @@
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { useState, useRef } from 'react';
 import ReactCrop, { Crop, PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
@@ -83,65 +85,19 @@ export default function ImageCropModal({ imageSrc, aspectRatio, onSave, onClose 
   };
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal-content">
-        <h2>Edit Image</h2>
-        <div className="crop-container">
-          <ReactCrop
-            crop={crop}
-            onChange={(_, percentCrop) => setCrop(percentCrop)}
-            onComplete={(c) => setCompletedCrop(c)}
-            aspect={aspectRatio}
-          >
-            <img ref={imgRef} src={imageSrc} onLoad={onImageLoad} alt="Crop preview" style={{ maxHeight: '70vh' }} />
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Choose the part to show</DialogTitle></DialogHeader>
+        <div className="flex max-h-[60vh] justify-center overflow-auto">
+          <ReactCrop crop={crop} onChange={(_, percentCrop) => setCrop(percentCrop)} onComplete={(c) => setCompletedCrop(c)} aspect={aspectRatio}>
+            <img ref={imgRef} src={imageSrc} onLoad={onImageLoad} alt="The picture you chose" className="max-h-[58vh]" />
           </ReactCrop>
         </div>
-        <div className="modal-actions">
-          <button onClick={onClose} className="button-secondary">Cancel</button>
-          <button onClick={handleSaveCrop} className="button-primary">Save</button>
-        </div>
-      </div>
-      <style jsx>{`
-        .modal-backdrop {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;
-          background-color: rgba(0, 0, 0, 0.7);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1050; /* Ensure it's above other UI */
-        }
-        .modal-content {
-          background-color: white;
-          padding: 20px;
-          border-radius: 8px;
-          max-width: 90vw;
-          max-height: 90vh;
-          display: flex;
-          flex-direction: column;
-          color: black;
-        }
-        .crop-container {
-          margin: 20px 0;
-        }
-        .modal-actions {
-          display: flex;
-          justify-content: flex-end;
-          gap: 10px;
-          margin-top: 20px;
-        }
-        button {
-          padding: 10px 20px;
-          border-radius: 5px;
-          border: none;
-          cursor: pointer;
-        }
-        .button-primary { background-color: #0070f3; color: white; }
-        .button-secondary { background-color: #e0e0e0; color: black; }
-      `}</style>
-    </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={handleSaveCrop}>Save</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

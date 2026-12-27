@@ -116,10 +116,10 @@ export const EditUserDialog = ({ isOpen, onClose, user, onUserUpdate }: EditUser
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4"><Label htmlFor="full_name" className="text-right">Full Name</Label><Input id="full_name" value={formData.full_name} onChange={handleInputChange} className="col-span-3" /></div>
-            <div className="grid grid-cols-4 items-center gap-4"><Label htmlFor="username" className="text-right">Username</Label><Input id="username" value={formData.username} onChange={handleInputChange} className="col-span-3" /></div>
+            <div className="grid grid-cols-4 items-center gap-4"><Label htmlFor="full_name" className="text-end">Full Name</Label><Input id="full_name" value={formData.full_name} onChange={handleInputChange} className="col-span-3" /></div>
+            <div className="grid grid-cols-4 items-center gap-4"><Label htmlFor="username" className="text-end">Username</Label><Input id="username" value={formData.username} onChange={handleInputChange} className="col-span-3" /></div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="role" className="text-right">Role</Label>
+              <Label htmlFor="role" className="text-end">Role</Label>
               <Select value={formData.role} onValueChange={handleRoleChange}>
                 <SelectTrigger className="col-span-3"><SelectValue placeholder="Select a role" /></SelectTrigger>
                 <SelectContent><SelectItem value="user">User</SelectItem><SelectItem value="admin">Admin</SelectItem></SelectContent>
@@ -128,7 +128,7 @@ export const EditUserDialog = ({ isOpen, onClose, user, onUserUpdate }: EditUser
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={isSaving}>{isSaving ? "Saving..." : "Save Changes"}</Button>
+            <Button type="submit" disabled={isSaving}>{isSaving ? "Saving…" : "Save Changes"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

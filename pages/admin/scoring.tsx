@@ -103,17 +103,17 @@ export default function ScoringAdminPage() {
     load();
   };
 
-  if (isAdmin === null) return <main className="p-6">Loading...</main>;
-  if (!isAdmin) return <main className="p-6">This page is for administrators.</main>;
+  if (isAdmin === null) return <main className="page text-sm">Loading…</main>;
+  if (!isAdmin) return <main className="page text-sm">This page is for administrators.</main>;
 
   const mine = profiles.filter((p) => p.persona === persona && (p as any).kind === 'platform');
   const pending = proposals.filter((p) => p.status === 'pending');
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-4 pb-24 sm:p-6">
+    <main className="page space-y-6 pb-24">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Trust Score configuration</h1>
+          <h1 className="page-title">Trust Score configuration</h1>
           <Link href="/admin" className="text-sm text-muted-foreground hover:underline">Back to admin</Link>
         </div>
         <Button variant="outline" disabled={busy} onClick={runAgent}>Run agent now</Button>

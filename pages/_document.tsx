@@ -13,11 +13,11 @@ export default function Document() {
 
         {/* Project Info */}
         <meta name="description" content="Profiles that carry evidence: confirmed identity, confirmed experience and a Trust Score you can check." />
-        <meta name="author" content="TrustedIn" />
+        <meta name="author" content="Trustedin" />
 
         {/* Open Graph / Facebook */}
-        <meta property="og:title" content="TrustedIn" />
-        <meta property="og:description" content="TrustedIn" />
+        <meta property="og:title" content="Trustedin" />
+        <meta property="og:description" content="A professional profile with a Trust Score, and the evidence behind it." />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="https://trustedin.xyz/opengraph-image.png" />
 

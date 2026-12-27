@@ -98,7 +98,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
 
   const cards = (
     <>
-      <TrustReportCard userId={profile.id} />
+      <TrustReportCard userId={profile.id} own />
       <PartnerCredentialsCard profileId={profile.id} />
       <TrustBreakdownCard userId={profile.id} />
       <EndorsementsCard profileId={profile.id} viewerId={profile.id} />

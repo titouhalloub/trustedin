@@ -101,13 +101,13 @@ export default function DocumentUploadForm({ onSubmission }: DocumentUploadFormP
           {file && <p className="text-sm text-muted-foreground">Selected: {file.name}</p>}
           <Button type="submit" disabled={!file || loading} className="w-full">
             {loading ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <UploadCloud className="h-4 w-4 mr-2" />
+              <UploadCloud className="h-4 w-4 me-2" />
             )}
             Submit for Verification
           </Button>
-          {error && <p className="text-sm text-red-500 text-center">{error}</p>}
+          {error && <p className="text-sm text-destructive text-center">{error}</p>}
         </form>
       </CardContent>
     </Card>

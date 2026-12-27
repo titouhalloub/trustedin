@@ -40,7 +40,7 @@ export default function ContactPage() {
         <form onSubmit={send} className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="topic">Subject</Label>
-            <select id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+            <select id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} className="field w-full">
               {TOPICS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>

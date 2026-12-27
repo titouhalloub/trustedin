@@ -119,7 +119,7 @@ const PapoCard = ({ papo }: { papo: PapoCardData }) => {
   };
 
   return (
-    <Card className="mb-6 overflow-hidden rounded-xl shadow-md transition-shadow duration-300 hover:shadow-xl group">
+    <Card className="mb-6 overflow-hidden rounded-xl shadow-card transition-shadow duration-300 hover:shadow-card group">
       <Link href={`/papo/${papo.author.username}/${papo.slug}`} className="block cursor-pointer">
         {papo.thumbnail_url && (
           <div className="relative h-48 w-full">
@@ -136,22 +136,22 @@ const PapoCard = ({ papo }: { papo: PapoCardData }) => {
           </div>
         )}
         <div className="p-4">
-          <h2 className="text-xl font-bold group-hover:text-primary transition-colors">{papo.title}</h2>
+          <h2 className="text-xl font-semibold group-hover:text-primary transition-colors">{papo.title}</h2>
           <p className="mt-2 text-sm text-muted-foreground line-clamp-3">{papo.content}</p>
         </div>
       </Link>
       <div className="px-4 pb-3 pt-2 border-t">
         <div className="flex items-center justify-start gap-1">
-          <Button variant="ghost" size="sm" className={`text-muted-foreground hover:text-red-500 ${isLiked ? 'text-red-500' : ''}`} onClick={handleLike}>
-            <Heart className="h-4 w-4 mr-2" fill={isLiked ? 'currentColor' : 'none'} />
+          <Button variant="ghost" size="sm" className={`text-muted-foreground hover:text-destructive ${isLiked ? 'text-destructive' : ''}`} onClick={handleLike}>
+            <Heart className="h-4 w-4 me-2" fill={isLiked ? 'currentColor' : 'none'} />
             <span>{likes}</span>
           </Button>
           <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-blue-500" onClick={handleComment}>
-            <MessageCircle className="h-4 w-4 mr-2" />
+            <MessageCircle className="h-4 w-4 me-2" />
             <span>{papo.engagement_metrics.comments}</span>
           </Button>
-          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-green-500" onClick={handleShare}>
-            <Share2 className="h-4 w-4 mr-2" />
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-success" onClick={handleShare}>
+            <Share2 className="h-4 w-4 me-2" />
             <span>Share</span>
           </Button>
         </div>
@@ -205,11 +205,11 @@ export const PapoFeed = () => {
   }, [supabase]);
 
   if (loading) return <div className="text-center p-8">Loading Papos...</div>;
-  if (error) return <div className="text-center p-8 text-red-500">Error: {error}</div>;
+  if (error) return <div className="text-center p-8 text-destructive">Error: {error}</div>;
 
   return (
     <div>
-      <h1 className="text-3xl font-bold mb-6">Latest Papos</h1>
+      <h1 className="text-3xl font-semibold mb-6">Latest Papos</h1>
       {papos.length > 0 ? (
         papos.map((papo) => (
           <PapoCard key={papo.id} papo={papo} />

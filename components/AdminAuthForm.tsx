@@ -51,10 +51,10 @@ export const AdminAuthForm = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50">
+    <div className="flex items-center justify-center min-h-screen bg-muted">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">TrustedIn Admin</CardTitle>
+          <CardTitle className="text-2xl font-semibold">Trustedin Admin</CardTitle>
           <CardDescription>Sign in to access the admin dashboard.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -80,7 +80,7 @@ export const AdminAuthForm = () => {
                 required
               />
             </div>
-            {error && <p className="text-sm text-red-500">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? 'Signing In...' : 'Sign In'}
             </Button>

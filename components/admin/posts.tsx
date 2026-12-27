@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from '@/components/PageHeader';
 import { useState, useEffect, useCallback } from "react";
 import { useUser } from "@supabase/auth-helpers-react";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -13,13 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Loader2, ArrowLeft } from "lucide-react";
@@ -99,50 +94,22 @@ const PostsManagementPage = () => {
 
   if (authLoading || roleLoading || !user || role !== "admin") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        <span className="ml-2">Verifying access...</span>
-      </div>
+      <p role="status" className="page text-sm text-muted-foreground">Loading…</p>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto">
-        <header className="mb-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button variant="outline" size="icon" asChild>
-                <Link href="/admin">
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
-              </Button>
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-                  Posts Management
-                </h1>
-                <p className="mt-1 text-md text-gray-600">
-                  Review and remove posts.
-                </p>
-              </div>
-            </div>
-          </div>
-        </header>
+      <main className="page">
+        <PageHeader title="Posts" description={`${total} posts, newest first.`} back={{ href: '/admin', label: 'Admin' }} />
 
         <Card>
-          <CardHeader>
-            <CardTitle>All Posts</CardTitle>
-            <CardDescription>
-              {total} posts, newest first.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-4">
             {loading ? (
               <div className="flex justify-center items-center py-10">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
             ) : error ? (
-              <div className="text-red-500 text-center py-10">
+              <div className="text-destructive text-center py-10">
                 Error loading posts: {error}
               </div>
             ) : (
@@ -152,7 +119,7 @@ const PostsManagementPage = () => {
                     <TableHead>Content</TableHead>
                     <TableHead>Author</TableHead>
                     <TableHead>Created At</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-end">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -163,16 +130,16 @@ const PostsManagementPage = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span>{post.author?.full_name || "N/A"}</span>
+                          <span>{post.author?.full_name || "–"}</span>
                           <span className="text-xs text-muted-foreground">
-                            @{post.author?.username || "N/A"}
+                            @{post.author?.username || "–"}
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
                         {new Date(post.created_at).toLocaleDateString()}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="h-8 w-8 p-0" disabled={deletingId === post.id}>
@@ -181,7 +148,7 @@ const PostsManagementPage = () => {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem className="text-red-600" onSelect={() => deletePost(post)}>
+                            <DropdownMenuItem className="text-destructive" onSelect={() => deletePost(post)}>
                               Delete
                             </DropdownMenuItem>
                           </DropdownMenuContent>
@@ -201,8 +168,7 @@ const PostsManagementPage = () => {
             )}
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </main>
   );
 };
 

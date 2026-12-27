@@ -32,7 +32,7 @@ export function ConnectNoteDialog({ open, onOpenChange, name, loading, onSend }:
           placeholder="Hi, I saw your work on... and would love to connect."
           rows={4}
         />
-        <p className="text-right text-xs text-muted-foreground">{note.length}/300</p>
+        <p className="text-end text-xs text-muted-foreground">{note.length}/300</p>
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="ghost" disabled={loading} onClick={() => onSend('')}>
             Send without a note

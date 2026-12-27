@@ -1,6 +1,6 @@
+import { EmptyState, PageHeader } from '@/components/PageHeader';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, ShieldCheck, Clock, AlertTriangle } from 'lucide-react'; 
@@ -49,69 +49,23 @@ export default function VerificationPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
+    return <p role="status" className="page text-sm text-muted-foreground">Loading…</p>;
   }
 
-  if (status === 'verified') {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Card className="w-full max-w-md text-center">
-          <CardHeader>
-            <CardTitle>You are Verified!</CardTitle>
-            <CardDescription>Your identity has been successfully verified.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ShieldCheck className="h-16 w-16 text-green-500 mx-auto mb-4" />
-            <Button asChild>
-              <Link href="/profile">Back to Profile</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (status === 'pending') {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Card className="w-full max-w-md text-center">
-          <CardHeader>
-            <CardTitle>Verification Pending</CardTitle>
-            <CardDescription>Your submission is under review. This can take up to 24 hours.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Clock className="h-16 w-16 text-blue-500 mx-auto mb-4" />
-            <Button asChild>
-              <Link href="/profile">Back to Profile</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-  
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <div className="w-full max-w-2xl space-y-8">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold">Verify Your Identity</h1>
-          <p className="text-muted-foreground">Choose your preferred verification method.</p>
-          {status === 'rejected' && (
-            <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center justify-center gap-2">
-              <AlertTriangle className="h-5 w-5 flex-shrink-0" />
-              <p>Your previous submission was rejected. Please try again.</p>
-            </div>
-          )}
+    <main className="page max-w-3xl">
+      <PageHeader title="Confirm your identity" back={{ href: '/settings', label: 'Settings' }} description="Until your identity is confirmed, your Trust Score cannot go above 399." />
+      {status === 'verified' || status === 'pending' ? (
+        <EmptyState title={status === 'verified' ? 'Your identity is confirmed' : 'We are checking your document'} action={<Button asChild variant="outline"><Link href="/profile">Go to my profile</Link></Button>}>
+          {status === 'verified' ? 'Other members see the check mark next to your name.' : 'This can take up to 24 hours. You do not need to do anything.'}
+        </EmptyState>
+      ) : (
+        <div className="space-y-6">
+          {status === 'rejected' && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">Your last document was not accepted. Please try again.</p>}
+          <DiditVerificationCard />
+          <DocumentUploadForm onSubmission={handleManualSubmission} />
         </div>
-
-        <DiditVerificationCard />
-        
-        <DocumentUploadForm onSubmission={handleManualSubmission} />
-      </div>
-    </div>
+      )}
+    </main>
   );
 }

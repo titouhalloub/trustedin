@@ -108,23 +108,23 @@ const AdminDashboard = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto">
         <header className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] text-foreground">
             Admin Dashboard
           </h1>
-          <p className="mt-1 text-md text-gray-600">
+          <p className="mt-1 text-md text-muted-foreground">
             Welcome back, Admin! Here’s what’s happening.
           </p>
         </header>
 
         <Tabs defaultValue="users" className="w-full">
           <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="users"><Users className="mr-2 h-4 w-4" /> Users</TabsTrigger>
-            <TabsTrigger value="subscriptions"><CreditCard className="mr-2 h-4 w-4" /> Subscriptions</TabsTrigger>
-            <TabsTrigger value="verifications"><CheckCircle className="mr-2 h-4 w-4" /> Verifications</TabsTrigger>
-            <TabsTrigger value="logs"><Activity className="mr-2 h-4 w-4" /> Logs</TabsTrigger>
+            <TabsTrigger value="users"><Users className="me-2 h-4 w-4" /> Users</TabsTrigger>
+            <TabsTrigger value="subscriptions"><CreditCard className="me-2 h-4 w-4" /> Subscriptions</TabsTrigger>
+            <TabsTrigger value="verifications"><CheckCircle className="me-2 h-4 w-4" /> Verifications</TabsTrigger>
+            <TabsTrigger value="logs"><Activity className="me-2 h-4 w-4" /> Logs</TabsTrigger>
           </TabsList>
           <TabsContent value="users" className="mt-6">
             <Card><CardHeader><CardTitle>User Management</CardTitle></CardHeader><CardContent><UserManagementTab /></CardContent></Card>

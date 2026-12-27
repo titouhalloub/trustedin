@@ -32,7 +32,7 @@ export const PostFeed = ({
   return (
     <div className="space-y-4">
       {posts.map((post) => (
-        <Card key={post.id} className="rounded-2xl shadow-sm border">
+        <Card key={post.id} className="rounded-xl shadow-card border">
           <CardContent className="p-4">
             {/* Header */}
             <div className="flex gap-3">
@@ -97,7 +97,7 @@ export const PostFeed = ({
                 {(post.comments ?? []).map((c) => (
                   <div
                     key={c.id}
-                    className="pl-2 border-l text-sm text-muted-foreground"
+                    className="ps-2 border-s text-sm text-muted-foreground"
                   >
                     {c.text}
                   </div>

@@ -76,19 +76,19 @@ export const AnalyticsDashboard = () => {
           <CardHeader>
             <CardTitle>Total Applicants</CardTitle>
           </CardHeader>
-          <CardContent><div className="text-4xl font-bold">{data.total_applicants}</div></CardContent>
+          <CardContent><div className="text-4xl font-semibold">{data.total_applicants}</div></CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>Open Jobs</CardTitle>
           </CardHeader>
-          <CardContent><div className="text-4xl font-bold">{data.open_jobs}</div></CardContent>
+          <CardContent><div className="text-4xl font-semibold">{data.open_jobs}</div></CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>Total Hires</CardTitle>
           </CardHeader>
-          <CardContent><div className="text-4xl font-bold">{data.total_hired}</div></CardContent>
+          <CardContent><div className="text-4xl font-semibold">{data.total_hired}</div></CardContent>
         </Card>
       </div>
 

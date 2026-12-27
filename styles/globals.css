@@ -118,6 +118,10 @@
     font: 600 24px/32px var(--font-sans);
     letter-spacing: -0.96px;
   }
+  /* Native inputs and lists that look like the Input component. */
+  .field {
+    @apply h-8 max-w-full rounded-md bg-card px-2.5 text-sm text-foreground shadow-field placeholder:text-muted-foreground hover:shadow-field-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

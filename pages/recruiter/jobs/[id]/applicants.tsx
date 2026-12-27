@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/PageHeader';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { canManageJob } from '@/lib/entitlements';
@@ -9,7 +10,7 @@ import { CandidatePipeline } from '@/components/recruiter/CandidatePipeline';
 const ApplicantsPage = ({ job }: { job: any }) => {
   return (
     <RecruiterDashboardLayout>
-      <h1 className="text-2xl font-bold mb-4">Applicants for {job.title}</h1>
+      <PageHeader title={`Applicants: ${job.title}`} back={{ href: '/recruiter/jobs', label: 'Jobs' }} />
       <CandidatePipeline applicants={job.applicants} />
     </RecruiterDashboardLayout>
   );

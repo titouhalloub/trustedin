@@ -144,7 +144,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
   if (!participant) return null;
 
   return (
-    <div className="w-80 h-[450px] bg-background border border-border rounded-t-lg shadow-2xl flex flex-col">
+    <div className="w-80 h-[450px] bg-background border border-border rounded-t-lg shadow-card flex flex-col">
       <header className="flex items-center justify-between p-2 border-b bg-card cursor-pointer rounded-t-lg">
         <div className="flex items-center gap-2">
           <Avatar className="h-8 w-8">
@@ -177,7 +177,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
             <div className="flex gap-3">
               {linkPreview.image && <img src={linkPreview.image} className="w-20 h-20 object-cover rounded-md" />}
               <div className="flex-1 overflow-hidden">
-                <p className="font-bold truncate">{linkPreview.title}</p>
+                <p className="font-semibold truncate">{linkPreview.title}</p>
                 <p className="text-sm text-muted-foreground line-clamp-2">{linkPreview.description}</p>
               </div>
             </div>

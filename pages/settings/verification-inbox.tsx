@@ -1,9 +1,10 @@
+import { PageHeader } from '@/components/PageHeader';
 import { GetServerSideProps, NextPage } from 'next';
 import Link from 'next/link';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { useCallback, useEffect, useState } from 'react';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
@@ -48,31 +49,25 @@ const VerificationInbox = () => {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Verification requests</CardTitle>
-        <CardDescription>
-          Members ask you to vouch for a job or degree. Confirm only what you can genuinely verify. Verified members earn more credits and carry more weight.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="divide-y pt-1 sm:pt-1">
         {items.length === 0 && <p className="py-8 text-center text-muted-foreground">No pending requests.</p>}
         {items.map((it) => (
-          <div key={it.id} className="space-y-3 rounded-lg border bg-white p-4">
+          <div key={it.id} className="space-y-3 py-5">
             <p className="text-sm text-muted-foreground">
-              <Link href={`/${it.candidate_id}`} className="font-medium text-blue-600 underline">{it.candidate_name || it.candidate_username || 'A member'}</Link> asks you to verify:
+              <Link href={`/${it.candidate_id}`} className="font-medium text-link hover:underline">{it.candidate_name || it.candidate_username || 'A member'}</Link> asks you to verify:
             </p>
             <div>
               <p className="font-semibold">{it.claim_title || it.claim_type}</p>
               {it.claim_org && <p>{it.claim_org}</p>}
               {it.claim_details && <p className="text-sm text-muted-foreground">{it.claim_details}</p>}
             </div>
-            <Input placeholder="Optional note (e.g. how you know them)" maxLength={500}
+            <Input aria-label="Note" placeholder="Optional note (e.g. how you know them)" maxLength={500}
               value={comments[it.id] || ''} onChange={(e) => setComments((c) => ({ ...c, [it.id]: e.target.value }))} />
             <div className="flex gap-2">
               <Button disabled={busy === it.id} onClick={() => respond(it.id, 'approve')}>
-                {busy === it.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />} I confirm this
+                {busy === it.id ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="me-2 h-4 w-4" />} I confirm this
               </Button>
-              <Button variant="outline" disabled={busy === it.id} onClick={() => respond(it.id, 'decline')}>I can't verify this</Button>
+              <Button variant="outline" disabled={busy === it.id} onClick={() => respond(it.id, 'decline')}>I can&apos;t confirm this</Button>
             </div>
           </div>
         ))}
@@ -82,18 +77,16 @@ const VerificationInbox = () => {
 };
 
 const VerificationInboxPage: NextPage = () => (
-  <div className="min-h-screen bg-gray-50/50 p-4 sm:p-6 lg:p-8">
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex gap-4 text-sm"><Link href="/settings" className="text-blue-600 underline">← Settings</Link><Link href="/settings/my-requests" className="text-blue-600 underline">My sent requests</Link></div>
-      <VerificationInbox />
-    </div>
-  </div>
+  <main className="page max-w-4xl">
+    <PageHeader title="Requests to confirm" description="Members ask you to vouch for a job or degree. Confirm only what you can really check." back={{ href: '/settings', label: 'Settings' }} actions={<Button asChild variant="outline"><Link href="/settings/my-requests">Requests I sent</Link></Button>} />
+    <VerificationInbox />
+  </main>
 );
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const supabase = createPagesServerClient(context);
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { redirect: { destination: '/login', permanent: false } };
+  if (!user) return { redirect: { destination: '/auth', permanent: false } };
   return { props: {} };
 };
 

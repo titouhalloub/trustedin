@@ -71,7 +71,7 @@ export const CommentSection = ({ papoId }: CommentSectionProps) => {
 
   return (
     <div className="mt-8">
-      <h2 className="text-2xl font-bold mb-4">Comments</h2>
+      <h2 className="text-2xl font-semibold mb-4">Comments</h2>
       <div>
         {comments.map((comment) => (
           <div key={comment.id} className="flex items-start space-x-4 mb-4">
@@ -87,9 +87,9 @@ export const CommentSection = ({ papoId }: CommentSectionProps) => {
               </div>
             )}
             <div>
-              <p className="font-bold">{comment.author.username}</p>
+              <p className="font-semibold">{comment.author.username}</p>
               <p>{comment.content}</p>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 {new Date(comment.created_at).toLocaleString()}
               </p>
             </div>

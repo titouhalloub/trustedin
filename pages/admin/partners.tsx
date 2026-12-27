@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/PageHeader';
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
@@ -15,17 +17,16 @@ export default function AdminPartners() {
     if (r.ok) load(); else setMsg((await r.json()).error);
   };
   return (
-    <main className="mx-auto max-w-3xl p-6 space-y-4">
-      <Link href="/admin" className="text-sm text-blue-600 hover:underline">← Admin</Link>
-      <h1 className="text-2xl font-semibold">Partner approvals</h1>
-      {msg && <p className="text-red-600">{msg}</p>}
+    <main className="page ">
+      <PageHeader title="Partner approvals" back={{ href: '/admin', label: 'Admin' }} />
+      {msg && <p className="text-destructive">{msg}</p>}
       <table className="w-full text-sm">
-        <thead><tr className="text-left"><th>Organization</th><th>Status</th><th /></tr></thead>
+        <thead><tr className="text-start"><th>Organization</th><th>Status</th><th /></tr></thead>
         <tbody>{rows.map((o) => (
           <tr key={o.id} className="border-t"><td>{o.name}</td><td>{o.partner_status}</td>
             <td className="space-x-2">
-              {o.partner_status !== 'approved' && <button className="text-green-700" onClick={() => decide(o.id, 'approved')}>Approve</button>}
-              {o.partner_status !== 'rejected' && <button className="text-red-600" onClick={() => decide(o.id, 'rejected')}>Reject</button>}
+              {o.partner_status !== 'approved' && <Button size="sm" variant="outline" onClick={() => decide(o.id, 'approved')}>Approve</Button>}
+              {o.partner_status !== 'rejected' && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => decide(o.id, 'rejected')}>Reject</Button>}
             </td></tr>
         ))}</tbody>
       </table>

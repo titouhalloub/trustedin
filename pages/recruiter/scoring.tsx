@@ -189,7 +189,7 @@ export default function RecruiterScoringPage() {
     <RecruiterDashboardLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold">Scoring models</h1>
+          <h1 className="page-title">Scoring models</h1>
           <p className="text-sm text-muted-foreground">Build a model for each role you hire for. It scores candidates in your search, out of 1000, on what matters for that role.</p>
         </div>
 
@@ -231,7 +231,7 @@ export default function RecruiterScoringPage() {
               <CardContent className="space-y-4">
                 <div className="space-y-1">
                   <Label>Starting point</Label>
-                  <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={baseId} onChange={(e) => setBaseId(e.target.value)}>
+                  <select className="field w-full" value={baseId} onChange={(e) => setBaseId(e.target.value)}>
                     <option value="general">General (Trust Score weights)</option>
                     {templates.map((t) => <option key={t.id} value={t.id}>{(t.persona || 'template').replace('_', ' ')} template</option>)}
                   </select>
@@ -313,15 +313,15 @@ export default function RecruiterScoringPage() {
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead><tr className="border-b text-left text-muted-foreground">
-                      <th className="py-1 pr-2">Candidate</th><th className="pr-2">Your label</th><th className="pr-2">v{backtest.model_version}</th>
-                      {backtest.compare_version && <th className="pr-2">v{backtest.compare_version}</th>}
+                    <thead><tr className="border-b text-start text-muted-foreground">
+                      <th className="py-1 pe-2">Candidate</th><th className="pe-2">Your label</th><th className="pe-2">v{backtest.model_version}</th>
+                      {backtest.compare_version && <th className="pe-2">v{backtest.compare_version}</th>}
                     </tr></thead>
                     <tbody>
                       {(backtest.rows || []).map((r: any) => (
                         <tr key={r.id} className="border-b">
-                          <td className="py-1 pr-2">{r.full_name || 'Unnamed'}{r.is_me && <span className="ml-1 text-xs text-muted-foreground">(you)</span>}</td>
-                          <td className="pr-2">
+                          <td className="py-1 pe-2">{r.full_name || 'Unnamed'}{r.is_me && <span className="ms-1 text-xs text-muted-foreground">(you)</span>}</td>
+                          <td className="pe-2">
                             <div className="flex flex-wrap gap-1">
                               <Button size="sm" className="h-7 px-2 text-xs" variant={r.verdict === 'fit' ? 'default' : 'outline'} aria-pressed={r.verdict === 'fit'}
                                 onClick={() => labelCandidate(r.id, r.verdict === 'fit' ? null : 'fit')}>Good fit</Button>
@@ -329,8 +329,8 @@ export default function RecruiterScoringPage() {
                                 onClick={() => labelCandidate(r.id, r.verdict === 'no_fit' ? null : 'no_fit')}>Not a fit</Button>
                             </div>
                           </td>
-                          <td className="pr-2">#{r.rank_a} ({r.score_a})</td>
-                          {backtest.compare_version && <td className="pr-2">#{r.rank_b} ({r.score_b})</td>}
+                          <td className="pe-2">#{r.rank_a} ({r.score_a})</td>
+                          {backtest.compare_version && <td className="pe-2">#{r.rank_b} ({r.score_b})</td>}
                         </tr>
                       ))}
                     </tbody>

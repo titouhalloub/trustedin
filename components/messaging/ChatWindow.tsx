@@ -162,7 +162,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
       <div className="flex flex-col h-full bg-card">
         <div className="p-4 border-b flex items-center gap-3">
           {onBack && (
-          <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ml-2 rounded-full p-2 hover:bg-muted md:hidden">
+          <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ms-2 rounded-full p-2 hover:bg-muted md:hidden">
             <ArrowLeft className="h-5 w-5" />
           </button>
         )}
@@ -183,7 +183,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
     <div className="flex flex-col h-full bg-card">
       <div className="flex items-center h-14 shrink-0 gap-3 border-b px-4">
         {onBack && (
-          <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ml-2 rounded-full p-2 hover:bg-muted md:hidden">
+          <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ms-2 rounded-full p-2 hover:bg-muted md:hidden">
             <ArrowLeft className="h-5 w-5" />
           </button>
         )}
@@ -226,7 +226,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
             <div className="flex gap-3">
               {linkPreview.image && <img src={linkPreview.image} className="w-20 h-20 object-cover rounded-md" />}
               <div className="flex-1 overflow-hidden">
-                <p className="font-bold truncate">{linkPreview.title}</p>
+                <p className="font-semibold truncate">{linkPreview.title}</p>
                 <p className="text-sm text-muted-foreground line-clamp-2">{linkPreview.description}</p>
               </div>
             </div>

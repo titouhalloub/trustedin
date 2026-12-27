@@ -18,5 +18,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <PublicPage title="Terms of use" description="The rules for using TrustedIn."><LegalSections updated="27 December 2026" sections={SECTIONS} /></PublicPage>;
+  return <PublicPage title="Terms of use" description="The rules for using Trustedin."><LegalSections updated="27 December 2026" sections={SECTIONS} /></PublicPage>;
 }
