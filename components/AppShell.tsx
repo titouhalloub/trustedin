@@ -7,6 +7,7 @@ import { Briefcase, Building2, Gift, Home, LayoutGrid, Mail, Search, Settings, S
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Logo from '@/components/Logo';
 import { NotificationBell } from '@/components/NotificationBell';
+import { NO_NAV_ROUTES } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
@@ -19,8 +20,6 @@ const LINKS = [
   { href: '/papo/dashboard', label: 'Papo', icon: LayoutGrid, match: '/papo' },
 ];
 
-// Public pages, plus the feed, which draws its own header and bottom bar.
-const NO_NAV = ['/', '/auth', '/feed', '/subscriptions'];
 
 const isActive = (pathname: string, match: string) => pathname === match || pathname.startsWith(`${match}/`);
 
@@ -30,7 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const supabase = useSupabaseClient();
   const { pathname } = useRouter();
   const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null; role?: string | null } | null>(null);
-  const show = !!user && !NO_NAV.includes(pathname);
+  const show = !!user && !NO_NAV_ROUTES.includes(pathname);
 
   useEffect(() => {
     if (!show || !user) return;

@@ -1,14 +1,14 @@
 import type { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
+import { NEXT_COOKIE, safeRedirectPath } from '@/lib/routes';
 
 // OAuth return point. The code is exchanged on the server in one step, so the
 // browser never has to detect it on the landing page (which could run the
 // exchange twice and leave the visitor signed out).
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   const code = typeof ctx.query.code === 'string' ? ctx.query.code : null;
-  const next = typeof ctx.query.next === 'string' && ctx.query.next.startsWith('/') && !ctx.query.next.startsWith('//')
-    ? ctx.query.next
-    : '/feed';
+  const cookieNext = ctx.req.cookies?.[NEXT_COOKIE];
+  const next = safeRedirectPath(ctx.query.next ?? cookieNext);
 
   if (code) {
     const supabase = createPagesServerClient(ctx);
@@ -22,10 +22,17 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
         : 'Your sign-in session was lost, often because the sign-in was started on a different address or browser. Please open trustedin.xyz and try again.';
       return { redirect: { destination: `/auth?error=${encodeURIComponent(message)}`, permanent: false } };
     }
+    if (cookieNext) {
+      const existing = ctx.res.getHeader('Set-Cookie');
+      const cookies = Array.isArray(existing) ? existing : existing ? [String(existing)] : [];
+      ctx.res.setHeader('Set-Cookie', [...cookies, `${NEXT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`]);
+    }
     return { redirect: { destination: next, permanent: false } };
   }
 
-  return { redirect: { destination: '/auth', permanent: false } };
+  // The provider or an expired email link sends the reason back instead of a code.
+  const reason = typeof ctx.query.error_description === 'string' ? ctx.query.error_description.slice(0, 200) : '';
+  return { redirect: { destination: reason ? `/auth?error=${encodeURIComponent(reason)}` : '/auth', permanent: false } };
 };
 
 export default function AuthCallback() {

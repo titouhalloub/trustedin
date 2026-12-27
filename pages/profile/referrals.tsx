@@ -1,3 +1,4 @@
+import { getBaseUrl } from '@/lib/baseUrl';
 import { useState, useEffect } from 'react';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
@@ -71,7 +72,7 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
     );
   }
 
-  const referralLink = `${process.env.NEXT_PUBLIC_APP_URL}/auth?ref=${referralCode}`;
+  const referralLink = `${getBaseUrl()}/auth?ref=${referralCode}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(referralLink);

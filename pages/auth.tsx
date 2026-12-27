@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ReloadIcon } from '@radix-ui/react-icons';
+import { getBaseUrl } from '@/lib/baseUrl';
+import { DEFAULT_SIGNED_IN_PATH, rememberNextPath, safeRedirectPath } from '@/lib/routes';
 import { Eye, EyeOff, Linkedin } from "lucide-react";
 
 function GoogleLogo() {
@@ -36,11 +38,22 @@ export default function AuthPage() {
   const router = useRouter();
   const supabase = useSupabaseClient();
 
+  const nextPath = safeRedirectPath(router.query.redirect);
+  const hasNext = nextPath !== DEFAULT_SIGNED_IN_PATH;
+
+  // Open the right tab for "Create my account" links and show why a Google, LinkedIn or email link failed.
+  useEffect(() => {
+    if (!router.isReady) return;
+    if (router.query.view === 'sign_up') setTab('signup');
+    if (typeof router.query.error === 'string') {
+      setError(router.query.error === 'not_signed_in' ? 'Please sign in first.' : router.query.error.slice(0, 300));
+    }
+  }, [router.isReady, router.query.view, router.query.error]);
+
   useEffect(() => {
     // Capture referral code from URL (e.g., /auth?ref=xyz) and store it in localStorage.
     if (router.query.ref && typeof router.query.ref === 'string') {
       localStorage.setItem('referral_code', router.query.ref);
-      console.log(`Referral code captured: ${router.query.ref}`);
     }
   }, [router.query]);
 
@@ -51,6 +64,7 @@ export default function AuthPage() {
     setLoading(true);
 
     try {
+      rememberNextPath(hasNext ? nextPath : null);
       if (tab === 'login') {
         const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
         if (loginError) throw loginError;
@@ -61,14 +75,19 @@ export default function AuthPage() {
           setLoading(false);
           return;
         }
- 
+        if (password.length < 8) {
+          setError('Use a password with at least 8 characters.');
+          setLoading(false);
+          return;
+        }
+
         // ✅ Signup
         const referralCode = localStorage.getItem('referral_code');
         const signUpOptions: {
           emailRedirectTo: string;
           data?: { [key: string]: any };
         } = {
-          emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+          emailRedirectTo: `${getBaseUrl()}/auth/callback`,
         };
 
         if (referralCode) {
@@ -83,11 +102,10 @@ export default function AuthPage() {
  
         if (signUpError) throw signUpError;
  
-        // This case handles when the user exists but is not confirmed.
-        // Supabase returns a user object with an empty identities array.
+        // Supabase answers with an empty identities array when the address already has an account.
         if (signUpData.user && signUpData.user.identities?.length === 0) {
-          setMessage("This user already exists but is not confirmed. We've re-sent the confirmation email. Please check your inbox.");
-          setSentTo(email);
+          setMessage('This email may already have an account. Try signing in, or use "Forgot password?" to set a new one.');
+          setTab('login');
           // Clear the referral code as the user already exists.
           localStorage.removeItem('referral_code');
         } else {
@@ -109,9 +127,28 @@ export default function AuthPage() {
     const { error: resendError } = await supabase.auth.resend({
       type: 'signup',
       email: sentTo,
-      options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` },
+      options: { emailRedirectTo: `${getBaseUrl()}/auth/callback` },
     });
     setResendNote(resendError ? resendError.message : 'Email sent again. It can take a minute to arrive.');
+    setLoading(false);
+  };
+
+  const handleForgotPassword = async () => {
+    setError(null);
+    setMessage(null);
+    if (!email) {
+      setError('Enter your email address above, then choose "Forgot password?" again.');
+      return;
+    }
+    setLoading(true);
+    rememberNextPath('/auth/reset-password');
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${getBaseUrl()}/auth/callback`,
+    });
+    // The same answer either way, so this form does not reveal who has an account.
+    if (resetError && resetError.status === 429) setError('Too many attempts. Please wait a few minutes and try again.');
+    else setMessage('If this email has an account, a link to set a new password is on its way. Open it in this browser.');
+    if (resetError) console.error('Password reset request failed:', resetError.message);
     setLoading(false);
   };
 
@@ -119,10 +156,11 @@ export default function AuthPage() {
     setError(null);
     setMessage(null);
     setLoading(true);
+    rememberNextPath(hasNext ? nextPath : null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+        redirectTo: `${getBaseUrl()}/auth/callback`,
         // Let people with several Google accounts choose which one to use.
         queryParams: { prompt: 'select_account' },
       },
@@ -137,11 +175,12 @@ export default function AuthPage() {
 
   const handleLinkedInSignIn = async () => {
     setError(null);
+    rememberNextPath(hasNext ? nextPath : null);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'linkedin_oidc',
       options: {
         scopes: 'openid profile email w_member_social',
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`,
+        redirectTo: `${getBaseUrl()}/auth/callback`,
       },
     });
 
@@ -151,9 +190,9 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-background flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="text-center text-4xl font-extrabold text-blue-600 block">
+        <Link href="/" className="text-center text-4xl font-extrabold text-primary block">
           Trustedin
         </Link>
       </div>
@@ -217,12 +256,23 @@ export default function AuthPage() {
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(prev => !prev)}
                     className="absolute inset-y-0 right-3 flex items-center text-gray-500"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
+                {tab === 'login' && (
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={loading}
+                    className="justify-self-end text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                )}
               </div>
 
               {/* Confirm Password (Signup only) */}
@@ -239,6 +289,7 @@ export default function AuthPage() {
                     />
                     <button
                       type="button"
+                      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                       onClick={() => setShowConfirmPassword(prev => !prev)}
                       className="absolute inset-y-0 right-3 flex items-center text-gray-500"
                     >
@@ -275,8 +326,14 @@ export default function AuthPage() {
                 <Linkedin className="mr-2 h-4 w-4" /> Sign in with LinkedIn
               </Button>
 
-              {error && <p className="text-red-600 text-sm mt-2 text-center">{error}</p>}
-              {message && <p className="text-green-600 text-sm mt-2 text-center">{message}</p>}
+              {tab === 'signup' && (
+                <p className="text-center text-xs text-muted-foreground">
+                  By creating an account you agree to the <Link href="/terms" className="underline">Terms</Link> and{' '}
+                  <Link href="/privacy" className="underline">Privacy Policy</Link>.
+                </p>
+              )}
+              {error && <p role="alert" className="text-red-600 text-sm mt-2 text-center">{error}</p>}
+              {message && <p role="status" className="text-green-600 text-sm mt-2 text-center">{message}</p>}
             </form>
             )}
           </CardContent>

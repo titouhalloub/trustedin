@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
+import { getBaseUrl } from '@/lib/baseUrl';
 import { INVITATION_VALID_DAYS } from '@/lib/professionalInvitations';
 
 function escapeHtml(value: string) {
@@ -21,12 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const resendApiKey = process.env.RESEND_API_KEY;
   const fromEmail = process.env.TRUSTEDIN_FROM_EMAIL;
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    ''
-  ).replace(/\/+$/, '');
+  const baseUrl = getBaseUrl();
 
   if (!resendApiKey || !fromEmail || !baseUrl) {
     return res.status(503).json({
@@ -96,16 +92,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       claimDetails = education.field_of_study || '';
     }
 
-    // An address that belongs to a TrustedIn member is verified in-app (inbox), not by the marketing email.
-    const { data: memberId } = await admin.rpc('find_member_by_email', { p_email: email });
-    if (memberId && memberId !== candidate.id) {
-      const { error: requestError } = await admin.from('verification_requests').insert({
-        candidate_id: candidate.id, verifier_id: memberId, related_entity_id: relatedEntityId, entity_type: entityType,
-      });
-      if (requestError && requestError.code !== '23505') throw requestError;
-      return res.status(201).json({ message: 'Verification request sent.', email, emailSent: false, inApp: true });
-    }
-
     const { count, error: rateLimitError } = await admin
       .from('professional_verification_invitations')
       .select('id', { count: 'exact', head: true })
@@ -115,6 +101,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (rateLimitError) throw rateLimitError;
     if ((count || 0) >= 10) {
       return res.status(429).json({ error: 'You have reached the hourly invitation limit. Please try again later.' });
+    }
+
+    // An address that belongs to a TrustedIn member is verified in-app (inbox), not by the marketing email.
+    const { data: memberId } = await admin.rpc('find_member_by_email', { p_email: email });
+    if (memberId && memberId !== candidate.id) {
+      const { error: requestError } = await admin.from('verification_requests').insert({
+        candidate_id: candidate.id, verifier_id: memberId, related_entity_id: relatedEntityId, entity_type: entityType,
+      });
+      if (requestError?.code === '23505') return res.status(409).json({ error: 'A request to this person is already pending.' });
+      if (requestError) throw requestError;
+      return res.status(201).json({ message: 'Verification request sent.', email, emailSent: false, inApp: true });
     }
 
     const { data: pending, error: pendingError } = await admin
@@ -159,17 +156,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (insertError || !invitation) throw insertError || new Error('Could not create the invitation.');
 
-    // Replacing a lost link: retire the old ones only after the new one exists.
-    if (pending?.length) {
-      const { error: retireError } = await admin
-        .from('professional_verification_invitations')
-        .update({ expires_at: new Date().toISOString() })
-        .in('id', pending.map((row: { id: string }) => row.id))
-        .is('accepted_at', null)
-        .is('declined_at', null);
-      if (retireError) throw retireError;
-    }
-
     const inviteUrl = baseUrl + '/professional-verification/accept?token=' + encodeURIComponent(token);
     const candidateName = candidateProfile?.full_name || 'A TrustedIn member';
     const safeCandidateName = escapeHtml(candidateName);
@@ -205,7 +191,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         body: JSON.stringify({
           from: fromEmail,
           to: [email],
-          subject: candidateName + ' invited you to verify a professional claim on TrustedIn',
+          subject: candidateName.replace(/[\r\n]+/g, ' ') + ' invited you to verify a professional claim on TrustedIn',
           html,
           text: textBody,
         }),
@@ -218,23 +204,30 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const providerError = emailResponse ? await emailResponse.text() : emailDeliveryError;
       console.error('Resend failed to send professional verification invitation:', providerError);
 
-      // Keep the invitation alive so the candidate can share the secure link manually.
-      // The token is only returned to the authenticated candidate; the database stores its hash.
-      // The same link is also returned after a successful email so it can always be shared manually.
-      return res.status(201).json({
-        message: 'Invitation link created, but email delivery failed.',
-        email,
-        emailSent: false,
-        inviteUrl,
+      // Whoever holds the link can confirm the claim, so it is never shown to the candidate. Retire it and let them retry.
+      const { error: expireError } = await admin
+        .from('professional_verification_invitations')
+        .update({ expires_at: new Date().toISOString() })
+        .eq('id', invitation.id);
+      if (expireError) console.error('Could not retire an undelivered invitation:', expireError);
+
+      return res.status(502).json({
+        error: 'The invitation email could not be delivered. Check the address and try again, or ask a TrustedIn member to verify you instead.',
       });
     }
 
-    return res.status(201).json({
-      message: 'Invitation email sent.',
-      email,
-      emailSent: true,
-      inviteUrl,
-    });
+    // Replacing an unanswered invitation: retire the old ones only once the new email is on its way.
+    if (pending?.length) {
+      const { error: retireError } = await admin
+        .from('professional_verification_invitations')
+        .update({ expires_at: new Date().toISOString() })
+        .in('id', pending.map((row: { id: string }) => row.id))
+        .is('accepted_at', null)
+        .is('declined_at', null);
+      if (retireError) console.error('Could not retire a replaced invitation:', retireError);
+    }
+
+    return res.status(201).json({ message: 'Invitation email sent.', email, emailSent: true });
   } catch (error: any) {
     console.error('Error creating professional verification invitation:', error);
     return res.status(500).json({ error: 'Could not send the professional verification invitation.' });
