@@ -1,8 +1,16 @@
+import { useState } from 'react';
 import { JobWithProfile } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Briefcase, MapPin, DollarSign, Clock, ExternalLink } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
+import { applyAction } from '@/lib/jobs';
+import { Briefcase, CheckCircle2, MapPin, DollarSign, Clock, ExternalLink, Loader2 } from 'lucide-react';
+
+interface JobDetailsProps {
+  job: JobWithProfile;
+  onAppliedChange?: (jobId: number, applied: boolean) => void;
+}
 
 const Section = ({ title, content }: { title: string; content: string | null | undefined }) => {
   if (!content) return null;
@@ -14,7 +22,56 @@ const Section = ({ title, content }: { title: string; content: string | null | u
   );
 };
 
-const JobDetails = ({ job }: { job: JobWithProfile }) => {
+const ApplyControls = ({ job, onAppliedChange }: JobDetailsProps) => {
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const action = applyAction(job);
+
+  if (action.kind === 'none') return <p className="text-sm text-muted-foreground">The employer has not added a working way to apply yet.</p>;
+  if (action.kind !== 'platform') {
+    return (
+      <Button asChild className="w-full md:w-auto">
+        <a href={action.href} {...(action.kind === 'link' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+          {job.is_external ? 'View original job' : action.kind === 'email' ? 'Apply by email' : 'Apply on the employer’s site'}
+          <ExternalLink className="ml-2 h-4 w-4" />
+        </a>
+      </Button>
+    );
+  }
+
+  const send = async (method: 'POST' | 'DELETE') => {
+    setBusy(true);
+    const response = await fetch('/api/jobs/apply', {
+      method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jobId: job.id }),
+    }).catch(() => null);
+    const answer = await response?.json().catch(() => null);
+    setBusy(false);
+    if (!response?.ok) return toast({ variant: 'destructive', title: 'That did not work', description: answer?.error || 'Please try again.' });
+    onAppliedChange?.(job.id, answer.applied);
+    toast(answer.applied
+      ? { title: 'Application sent', description: 'The recruiter can now see your TrustedIn profile.' }
+      : { title: 'Application withdrawn' });
+  };
+
+  if (job.has_applied) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="inline-flex items-center gap-2 text-sm font-medium"><CheckCircle2 className="h-4 w-4 text-success" /> You applied to this job</span>
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => send('DELETE')}>Withdraw</Button>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      <Button className="w-full md:w-auto" disabled={busy} onClick={() => send('POST')}>
+        {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Apply with your profile
+      </Button>
+      <p className="text-xs text-muted-foreground">Your TrustedIn profile is shared with the recruiter.</p>
+    </div>
+  );
+};
+
+const JobDetails = ({ job, onAppliedChange }: JobDetailsProps) => {
   const formatSalary = () => {
     if (!job.salary_min && !job.salary_max) return null;
     const min = job.salary_min ? `${job.salary_min.toLocaleString()} ` : '';
@@ -45,18 +102,7 @@ const JobDetails = ({ job }: { job: JobWithProfile }) => {
       </CardHeader>
       <CardContent className="space-y-6">
         <div>
-          {job.is_external && job.source_url ? (
-            <a
-              href={job.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              View original job <ExternalLink className="h-4 w-4" />
-            </a>
-          ) : (
-            <Button className="w-full md:w-auto">Apply Now</Button>
-          )}
+          <ApplyControls job={job} onAppliedChange={onAppliedChange} />
         </div>
         <Section title={job.is_external ? "Job summary" : "Job Description"} content={job.description} />
         <Section title="Responsibilities" content={job.responsibilities} />

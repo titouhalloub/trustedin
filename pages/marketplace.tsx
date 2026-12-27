@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ProfileSidebar } from '../components/ProfileSidebar';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
-// The hooks `useSubscriptionStatus` and `useUserRole` were tied to the old auth context.
-// The logic is now handled directly within this component.
+import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,35 +27,15 @@ export default function MarketplacePage() {
   const supabase = useSupabaseClient();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [canAccessMarketplace, setCanAccessMarketplace] = useState(false);
+  const { isActive: canAccessMarketplace, loading: accessLoading } = useSubscriptionStatus();
 
   useEffect(() => {
     if (user && supabase) {
       const checkAccessAndFetchData = async () => {
         setLoading(true);
-        console.log('[Marketplace Debug] Checking access for user:', user.id);
-
-        // Fetch profile and subscription status in one go
-        const { data: profileData, error } = await supabase
-          .from('profiles')
-          .select('*, subscription:subscriptions(*)')
-          .eq('id', user.id)
-          .single();
-
-        if (error) {
-          console.error('[Marketplace Debug] Error fetching profile for access check:', error);
-          setCanAccessMarketplace(false);
-        } else {
-          console.log('[Marketplace Debug] Fetched profile data:', profileData);
-          setProfile(profileData); // Set the profile for the sidebar
-
-          const subscription = profileData?.subscription;
-          const isAdmin = profileData?.role === 'admin';
-          const isSubscribed = subscription && (subscription.status === 'active' || subscription.status === 'trialing') && new Date(subscription.current_period_ends_at) > new Date();
-
-          console.log(`[Marketplace Debug] isAdmin: ${isAdmin}, isSubscribed: ${isSubscribed}`);
-          setCanAccessMarketplace(isAdmin || isSubscribed);
-        }
+        const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+        if (error) console.error('Could not load your profile:', error.message);
+        else setProfile(data); // for the sidebar
         setLoading(false);
       };
 
@@ -108,7 +87,7 @@ export default function MarketplacePage() {
       </aside>
       <main className="w-full md:w-4/5 xl:w-3/4 p-8">
         <h1 className="text-3xl font-bold mb-6">Recruiter Marketplace</h1>
-        {loading ? (
+        {loading || accessLoading ? (
           <div className="space-y-4">
             <Skeleton className="h-10 w-1/2" />
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -1,14 +1,18 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import Link from 'next/link';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { useToast } from '@/components/ui/use-toast';
+import { APPLICATION_STATUSES } from '@/lib/jobs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
-const pipelineStatuses = ['applied', 'screening', 'interview', 'offer', 'hired'];
+const pipelineStatuses = APPLICATION_STATUSES;
 
-export const CandidatePipeline = ({ applicants: initialApplicants, jobId }: { applicants: any[], jobId: string }) => {
+export const CandidatePipeline = ({ applicants: initialApplicants }: { applicants: any[] }) => {
   const [applicants, setApplicants] = useState(initialApplicants);
+  const { toast } = useToast();
 
   const onDragEnd = async (result: any) => {
     const { destination, source, draggableId } = result;
@@ -24,25 +28,30 @@ export const CandidatePipeline = ({ applicants: initialApplicants, jobId }: { ap
       return;
     }
 
-    const newApplicants = Array.from(applicants);
-    const movedApplicant = newApplicants.find(app => app.id.toString() === draggableId);
+    await moveTo(draggableId, destination.droppableId);
+  };
 
-    if (movedApplicant) {
-      movedApplicant.status = destination.droppableId;
-      setApplicants(newApplicants);
-
-      // API call to update status
-      await fetch('/api/recruiter/jobs/applicants/update', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ applicationId: draggableId, status: destination.droppableId }),
-      });
+  const moveTo = async (applicationId: string, status: string) => {
+    const previous = applicants.find((app) => app.id.toString() === applicationId)?.status;
+    if (!previous || previous === status) return;
+    const setStatus = (value: string) =>
+      setApplicants((list) => list.map((app) => (app.id.toString() === applicationId ? { ...app, status: value } : app)));
+    setStatus(status);
+    const response = await fetch('/api/recruiter/jobs/applicants/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ applicationId, status }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      setStatus(previous);
+      const answer = await response?.json().catch(() => null);
+      toast({ variant: 'destructive', title: 'Status not saved', description: answer?.error || 'Please try again.' });
     }
   };
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4">
         {pipelineStatuses.map((status) => (
           <Droppable key={status} droppableId={status}>
             {(provided) => (
@@ -70,8 +79,17 @@ export const CandidatePipeline = ({ applicants: initialApplicants, jobId }: { ap
                                 <AvatarFallback>{applicant.candidate.full_name?.charAt(0)}</AvatarFallback>
                               </Avatar>
                               <div>
-                                <p className="font-semibold">{applicant.candidate.full_name}</p>
+                                <Link href={`/${applicant.candidate.id}`} className="font-semibold hover:underline">{applicant.candidate.full_name}</Link>
                                 <p className="text-sm text-muted-foreground">{applicant.candidate.headline}</p>
+                                <label className="sr-only" htmlFor={`status-${applicant.id}`}>Status of {applicant.candidate.full_name}</label>
+                                <select
+                                  id={`status-${applicant.id}`}
+                                  value={applicant.status}
+                                  onChange={(event) => moveTo(applicant.id.toString(), event.target.value)}
+                                  className="mt-2 h-8 rounded-md border bg-background px-2 text-sm capitalize"
+                                >
+                                  {pipelineStatuses.map((option) => <option key={option} value={option}>{option}</option>)}
+                                </select>
                               </div>
                             </CardContent>
                           </Card>

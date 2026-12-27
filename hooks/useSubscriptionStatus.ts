@@ -1,63 +1,37 @@
-import { useState, useEffect } from 'react';
-import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
-import { useUserRole } from '@/hooks/useUserRole';
+import { useEffect, useState } from 'react';
+import { useSessionContext } from '@supabase/auth-helpers-react';
 
-// ✅ Define the status type
-export type SubscriptionStatus = 'active' | 'trialing' | 'inactive' | 'canceled' | 'past_due';
+// One answer per member, shared by every component on the page and kept for a minute.
+let cached: { userId: string; at: number; answer: Promise<boolean> } | null = null;
 
-// ✅ Define what a subscription looks like
-interface Subscription {
-  id: string;
-  status: SubscriptionStatus;
-  current_period_start?: number;
-  current_period_end?: number;
+function loadAccess(userId: string): Promise<boolean> {
+  if (cached && cached.userId === userId && Date.now() - cached.at < 60_000) return cached.answer;
+  const answer = fetch('/api/me/access').then(async (response) => {
+    if (!response.ok) throw new Error(`Access check failed: ${response.status}`);
+    return !!(await response.json()).recruiter;
+  });
+  cached = { userId, at: Date.now(), answer };
+  answer.catch(() => { cached = null; });
+  return answer;
 }
 
-// ✅ Main hook
-export function useSubscriptionStatus(userId?: string) {
-  const user = useUser();
-  const { role } = useUserRole();
-  const supabase = useSupabaseClient();
-  const [status, setStatus] = useState<SubscriptionStatus>('inactive');
-  const [loading, setLoading] = useState(true);
+export const clearAccessCache = () => { cached = null; };
+
+/** Whether the signed-in member may use the recruiter tools. The server applies the same rule to each request. */
+export function useSubscriptionStatus(_userId?: string) {
+  const { isLoading, session } = useSessionContext();
+  const userId = session?.user?.id;
+  const [state, setState] = useState<{ userId?: string; isActive: boolean }>({ isActive: false });
 
   useEffect(() => {
-    // No user? Stay inactive
-    if (!userId && !user?.id) {
-      setLoading(false);
-      return;
-    }
+    if (!userId) return;
+    let cancelled = false;
+    loadAccess(userId)
+      .catch((error) => { console.error(error); return false; })
+      .then((isActive) => { if (!cancelled) setState({ userId, isActive }); });
+    return () => { cancelled = true; };
+  }, [userId]);
 
-    const uid = userId || user?.id;
-
-    async function fetchSubscription() {
-      try {
-        const { data, error } = await supabase
-          .from('subscriptions')
-          .select('status')
-          .eq('user_id', uid)
-          .in('status', ['active', 'trialing'])
-          .maybeSingle();
-
-        if (error) throw error;
-
-        if (data?.status) {
-          setStatus(data.status as SubscriptionStatus);
-        }
-      } catch (err) {
-        console.error('Error fetching subscription:', err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchSubscription();
-  }, [userId, user?.id, supabase]);
-
-  // Admins get full access to all subscription-gated features
-  if (role === 'admin') {
-    return { isActive: true, loading: false };
-  }
-
-  return { isActive: status === 'active' || status === 'trialing', loading };
+  const known = !!userId && state.userId === userId;
+  return { isActive: known && state.isActive, loading: isLoading || (!!userId && !known) };
 }

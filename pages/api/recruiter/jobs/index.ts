@@ -4,16 +4,16 @@ import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs';
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   if (req.method === 'GET') {
     const supabase = createServerSupabaseClient({ req, res });
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { user } } = await supabase.auth.getUser();
 
-    if (!session) {
+    if (!user) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
     const { data, error } = await supabase
       .from('jobs')
       .select('*')
-      .eq('recruiter_id', session.user.id)
+      .eq('recruiter_id', user.id)
       .order('created_at', { ascending: false });
 
     if (error) {

@@ -109,6 +109,11 @@ const JobsPage = () => {
     }
   }, [currentJobs, selectedJob]);
 
+  const handleAppliedChange = (jobId: number, applied: boolean) => {
+    setJobs(list => list.map(job => (job.id === jobId ? { ...job, has_applied: applied } : job)));
+    setSelectedJob(job => (job?.id === jobId ? { ...job, has_applied: applied } : job));
+  };
+
   const handleJobSelect = (job: JobWithProfile) => setSelectedJob(job);
 
   return (
@@ -246,7 +251,7 @@ const JobsPage = () => {
 
           <div className="min-w-0 lg:col-span-7 xl:col-span-8">
             <div className="sticky top-24">
-              {selectedJob ? <JobDetails job={selectedJob} /> : <div className="rounded-lg border p-10 text-center text-muted-foreground">Select a job to see the details.</div>}
+              {selectedJob ? <JobDetails key={selectedJob.id} job={selectedJob} onAppliedChange={handleAppliedChange} /> : <div className="rounded-lg border p-10 text-center text-muted-foreground">Select a job to see the details.</div>}
             </div>
           </div>
         </div>

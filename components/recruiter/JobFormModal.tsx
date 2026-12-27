@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
+import { applyAction } from '@/lib/jobs';
 import { Loader2 } from 'lucide-react';
 
 interface Project {
@@ -147,9 +148,17 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (applicationMethod !== 'platform' && applyAction({ title, application_method: applicationMethod, application_contact: applicationContact }).kind === 'none') {
+      toast({ variant: 'destructive', title: 'Check how candidates apply', description: applicationMethod === 'email' ? 'Enter a valid email address.' : 'Enter a full web address that starts with https://' });
+      return;
+    }
+    if (salaryMin && salaryMax && salaryMin > salaryMax) {
+      toast({ variant: 'destructive', title: 'Check the salary', description: 'The minimum is higher than the maximum.' });
+      return;
+    }
     setIsLoading(true);
 
-    const jobData = { title, description, location, status, recruiter_id: user.id, organization_id: organizationId || null, employment_type: employmentType, seniority_level: seniorityLevel, salary_min: salaryMin || null, salary_max: salaryMax || null, salary_currency: salaryCurrency, salary_type: salaryType, responsibilities, requirements, benefits, application_method: applicationMethod, application_contact: applicationContact, project_id: projectId || null };
+    const jobData = { title, description, location, status, organization_id: organizationId || null, employment_type: employmentType, seniority_level: seniorityLevel, salary_min: salaryMin || null, salary_max: salaryMax || null, salary_currency: salaryCurrency, salary_type: salaryType, responsibilities, requirements, benefits, application_method: applicationMethod, application_contact: applicationContact, project_id: projectId || null };
     let error;
 
     if (job) {
@@ -158,7 +167,7 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
       error = updateError;
     } else {
       // Create new job
-      const { error: insertError } = await supabase.from('jobs').insert(jobData);
+      const { error: insertError } = await supabase.from('jobs').insert({ ...jobData, recruiter_id: user.id });
       error = insertError;
     }
 

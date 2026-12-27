@@ -1,54 +1,40 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs';
+import type { NextApiRequest, NextApiResponse } from 'next';
 import Stripe from 'stripe';
+import { getBaseUrl } from '@/lib/baseUrl';
+import { requireUser } from '@/lib/orgAccess';
+import { planPriceIds } from '@/lib/plans';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2025-08-27.basil',
-});
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).end('Method Not Allowed'); }
+  const ctx = await requireUser(req, res);
+  if (!ctx) return;
 
-const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  if (req.method === 'POST') {
-    const { priceId } = req.body;
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+  if (!secretKey) return res.status(503).json({ error: 'Card payments are not available yet.' });
+  const priceId = req.body?.priceId;
+  if (!planPriceIds().includes(priceId)) return res.status(400).json({ error: 'Unknown plan.' });
 
-    const supabase = createServerSupabaseClient({ req, res });
-    const { data: { session } } = await supabase.auth.getSession();
+  const [{ data: customer }, { data: referral }] = await Promise.all([
+    ctx.admin.from('customers').select('stripe_customer_id').eq('id', ctx.user.id).maybeSingle(),
+    ctx.admin.from('referrals').select('id').eq('referred_user_id', ctx.user.id).limit(1).maybeSingle(),
+  ]);
 
-    if (!session) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    const { data: customer } = await supabase
-      .from('customers')
-      .select('stripe_customer_id')
-      .eq('id', session.user.id)
-      .single();
-
-    try {
-      const stripeSession = await stripe.checkout.sessions.create({
-        payment_method_types: ['card'],
-        billing_address_collection: 'required',
-        customer: customer?.stripe_customer_id || undefined,
-        line_items: [
-          {
-            price: priceId,
-            quantity: 1,
-          },
-        ],
-        mode: 'subscription',
-        success_url: `${process.env.NEXT_PUBLIC_APP_URL}/profile`,
-        cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/subscriptions`,
-        client_reference_id: session.user.id,
-      });
-
-      res.status(200).json({ sessionId: stripeSession.id });
-    } catch (err: any) {
-      console.error(err);
-      res.status(500).json({ error: { statusCode: 500, message: err.message } });
-    }
-  } else {
-    res.setHeader('Allow', 'POST');
-    res.status(405).end('Method Not Allowed');
+  try {
+    const customerId = customer?.stripe_customer_id;
+    const session = await new Stripe(secretKey).checkout.sessions.create({
+      billing_address_collection: 'required',
+      ...(customerId ? { customer: customerId } : { customer_email: ctx.user.email }),
+      line_items: [{ price: priceId, quantity: 1 }],
+      mode: 'subscription',
+      success_url: `${getBaseUrl()}/profile`,
+      cancel_url: `${getBaseUrl()}/subscriptions`,
+      client_reference_id: ctx.user.id,
+      metadata: { user_id: ctx.user.id, ...(referral ? { referral_id: String(referral.id) } : {}) },
+      subscription_data: { metadata: { user_id: ctx.user.id } },
+    });
+    return res.status(200).json({ sessionId: session.id, url: session.url });
+  } catch (error: any) {
+    console.error('Stripe checkout failed:', error?.message);
+    return res.status(502).json({ error: 'The payment page could not be opened. Please try again.' });
   }
-};
-
-export default handler;
+}

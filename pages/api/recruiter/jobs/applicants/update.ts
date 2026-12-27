@@ -1,32 +1,23 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs';
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { canManageJob, requireRecruiter } from '@/lib/entitlements';
+import { APPLICATION_STATUSES } from '@/lib/jobs';
 
-const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  if (req.method === 'POST') {
-    const { applicationId, status } = req.body;
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).end('Method Not Allowed'); }
+  const { applicationId, status } = req.body || {};
+  if (!applicationId || !APPLICATION_STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid application or status.' });
+  const ctx = await requireRecruiter(req, res);
+  if (!ctx) return;
 
-    const supabase = createServerSupabaseClient({ req, res });
-    const { data: { session } } = await supabase.auth.getSession();
+  const { data: application } = await ctx.admin.from('job_applications')
+    .select('id, jobs(recruiter_id, organization_id)').eq('id', applicationId).maybeSingle();
+  const job = (application as any)?.jobs;
+  if (!job || !(await canManageJob(ctx.admin, ctx.user.id, job))) return res.status(404).json({ error: 'Application not found.' });
 
-    if (!session) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    const { data, error } = await supabase
-      .from('job_applications')
-      .update({ status })
-      .eq('id', applicationId);
-
-    if (error) {
-      console.error('Error updating application status:', error);
-      return res.status(500).json({ error: 'Internal Server Error' });
-    }
-
-    res.status(200).json(data);
-  } else {
-    res.setHeader('Allow', 'POST');
-    res.status(405).end('Method Not Allowed');
+  const { error } = await ctx.admin.from('job_applications').update({ status }).eq('id', applicationId);
+  if (error) {
+    console.error('Application status update failed:', error.message);
+    return res.status(500).json({ error: 'The status could not be saved.' });
   }
-};
-
-export default handler;
+  return res.status(200).json({ ok: true });
+}

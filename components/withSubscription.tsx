@@ -1,23 +1,22 @@
+import { useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { useUser } from '@supabase/auth-helpers-react';
+import { Loader2 } from 'lucide-react';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 
 const withSubscription = <P extends object>(WrappedComponent: React.ComponentType<P>) => {
   const WithSubscriptionComponent = (props: P) => {
     const router = useRouter();
-    console.log('WithSubscriptionComponent rendered for path:', router.pathname);
-    const user = useUser();
-    const { isActive, loading } = useSubscriptionStatus(user?.id);
+    const { isActive, loading } = useSubscriptionStatus();
+    const blocked = !loading && !isActive;
 
-    if (loading) {
-      return <div>Loading...</div>; // Or a spinner component
-    }
+    useEffect(() => {
+      if (blocked) router.replace('/subscriptions');
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [blocked]);
 
     if (!isActive) {
-      router.replace('/subscriptions');
-      return null;
+      return <div role="status" aria-label="Loading" className="flex min-h-[50vh] items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" /></div>;
     }
-
     return <WrappedComponent {...props} />;
   };
 

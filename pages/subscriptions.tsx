@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { clearAccessCache } from '@/hooks/useSubscriptionStatus';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
 import { PublicNavbar } from '@/components/PublicNavbar';
@@ -163,6 +164,7 @@ const PlanCard = ({ plan, highlight = false, metadata }: { plan: any, highlight?
     });
 
     if (res.ok) {
+      clearAccessCache();
       toast({
         title: 'Trial Started!',
         description: `You are now on a trial for the ${plan.name} plan.`,

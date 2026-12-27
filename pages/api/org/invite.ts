@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { requireOrgUser } from '@/lib/orgAccess';
+import { enforceRateLimit } from '@/lib/rateLimit';
 import { INVITATION_VALID_DAYS } from '@/lib/professionalInvitations';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]);
@@ -16,6 +17,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const base = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
   if (!key || !from || !base) return res.status(503).json({ error: 'Invitation email is not configured yet. Records stay saved; send invites once email is set up.' });
 
+  if (!(await enforceRateLimit(ctx.admin, res, { action: 'org-invite', userId: ctx.user.id, max: 10, windowSeconds: 3600 }))) return;
   const { data: org } = await ctx.admin.from('organizations').select('name').eq('id', orgId).single();
   const ids: string[] | null = Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 200) : null;
   let q = ctx.admin.from('org_imported_candidates').select('id, email, full_name').eq('organization_id', orgId).in('status', ['pending', 'invited']).limit(200);
