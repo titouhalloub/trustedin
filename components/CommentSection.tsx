@@ -1,116 +1,79 @@
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { useUser } from '@supabase/auth-helpers-react';
+import { UserAvatar } from '@/components/UserAvatar';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Comment {
   id: string;
   content: string;
   created_at: string;
-  author: {
-    username: string;
-    full_name?: string | null;
-    avatar_url: string | null;
-  };
+  author: { username: string; full_name?: string | null; avatar_url: string | null } | null;
 }
 
-interface CommentSectionProps {
-  papoId: string;
-}
-
-export const CommentSection = ({ papoId }: CommentSectionProps) => {
-  const [comments, setComments] = useState<Comment[]>([]);
+/** Comments of a Papo. Anyone can read them; writing needs an account. */
+export const CommentSection = ({ papoId }: { papoId: string }) => {
+  const user = useUser();
+  const router = useRouter();
+  const [comments, setComments] = useState<Comment[] | null>(null);
   const [newComment, setNewComment] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
 
   const loadComments = useCallback(async () => {
-    if (!papoId) return;
-    setLoading(true);
-    try {
-      const response = await fetch(`/api/papo/${papoId}/comments`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch comments');
-      }
-      const data = await response.json();
-      setComments(data);
-    } catch (error) {
-      console.error('Error fetching comments:', error);
-    } finally {
-      setLoading(false);
-    }
+    const response = await fetch(`/api/papo/${papoId}/comments`).catch(() => null);
+    const data = response?.ok ? await response.json().catch(() => null) : null;
+    if (data) setComments(data);
+    else setError('The comments could not be loaded.');
   }, [papoId]);
 
-  useEffect(() => {
-    loadComments();
-  }, [loadComments]);
+  useEffect(() => { loadComments(); }, [loadComments]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim()) return;
-
-    try {
-      const response = await fetch(`/api/papo/${papoId}/comment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ content: newComment }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to add comment');
-      }
-
-      setNewComment('');
-      await loadComments();
-    } catch (error) {
-      console.error('Error adding comment:', error);
-    }
+    setSending(true);
+    setError('');
+    const response = await fetch(`/api/papo/${papoId}/comment`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: newComment }),
+    }).catch(() => null);
+    setSending(false);
+    if (!response?.ok) return setError('Your comment was not saved. Please try again.');
+    setNewComment('');
+    await loadComments();
   };
 
-  if (loading) {
-    return <div>Loading comments...</div>;
-  }
-
   return (
-    <div className="mt-8">
-      <h2 className="text-2xl font-bold mb-4">Comments</h2>
-      <div>
-        {comments.map((comment) => (
-          <div key={comment.id} className="flex items-start space-x-4 mb-4">
-            {comment.author.avatar_url ? (
-              <img
-                src={comment.author.avatar_url}
-                alt={comment.author.full_name || comment.author.username}
-                className="w-10 h-10 rounded-full object-cover"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium">
-                {(comment.author.full_name?.[0] || comment.author.username?.[0] || '?').toUpperCase()}
+    <div className="space-y-4">
+      <h2 className="text-base font-semibold">Comments</h2>
+      {comments?.length === 0 && <p className="text-sm text-muted-foreground">No comments yet.</p>}
+      <ul className="space-y-4">
+        {comments?.map((comment) => {
+          const name = comment.author?.full_name || comment.author?.username || 'Member';
+          return (
+            <li key={comment.id} className="flex items-start gap-3">
+              <UserAvatar name={name} src={comment.author?.avatar_url} className="h-8 w-8" />
+              <div className="min-w-0 text-sm">
+                <p><span className="font-medium">{name}</span> <span className="text-xs text-muted-foreground">{new Date(comment.created_at).toLocaleString()}</span></p>
+                <p dir="auto" className="mt-0.5 whitespace-pre-wrap break-words">{comment.content}</p>
               </div>
-            )}
-            <div>
-              <p className="font-bold">{comment.author.username}</p>
-              <p>{comment.content}</p>
-              <p className="text-sm text-gray-500">
-                {new Date(comment.created_at).toLocaleString()}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-      <form onSubmit={handleSubmit} className="mt-4">
-        <textarea
-          className="w-full p-2 border rounded"
-          rows={3}
-          value={newComment}
-          onChange={(e) => setNewComment(e.target.value)}
-          placeholder="Add a comment..."
-        />
-        <button
-          type="submit"
-          className="mt-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-        >
-          Submit
-        </button>
-      </form>
+            </li>
+          );
+        })}
+      </ul>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {user ? (
+        <form onSubmit={handleSubmit} className="space-y-2">
+          <Label htmlFor="papo-comment">Add a comment</Label>
+          <Textarea id="papo-comment" rows={3} value={newComment} onChange={(e) => setNewComment(e.target.value)} />
+          <Button type="submit" size="sm" disabled={sending || !newComment.trim()}>{sending ? 'Sending…' : 'Comment'}</Button>
+        </form>
+      ) : (
+        <p className="text-sm text-muted-foreground"><Link href={`/auth?redirect=${encodeURIComponent(router.asPath)}`} className="text-link hover:underline">Sign in</Link> to write a comment.</p>
+      )}
     </div>
   );
 };

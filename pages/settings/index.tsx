@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
 
 type Card = { href: string; title: string; text: string };
 
 const CARDS: Card[] = [
+  { href: '/settings/verification', title: 'Confirm your identity', text: 'Check your identity document once to raise the limit on your Trust Score.' },
   { href: '/settings/share', title: 'Share your verified profile', text: 'Create a link a client can open, in English or French, and revoke it any time.' },
   { href: '/settings/verification-inbox', title: 'Verification inbox', text: 'Requests from other members asking you to verify their experience.' },
   { href: '/settings/my-requests', title: 'My verification requests', text: 'Requests you sent and where each one stands.' },
   { href: '/trust-report', title: 'Trust report', text: 'The evidence behind your trust score.' },
   { href: '/settings/org-requests', title: 'Organization requests', text: 'Accept or decline organizations that want to link with your profile.' },
+  { href: '/settings/account', title: 'Account and data', text: 'Email summary, blocked members, your data and account deletion.' },
   { href: '/org', title: 'Organization', text: 'Import candidates, run a hiring board and issue partner credentials.' },
 ];
 
@@ -23,18 +27,20 @@ export default function SettingsHome() {
     supabase.from('profiles').select('role').eq('id', user.id).maybeSingle().then(({ data }) => setIsAdmin(data?.role === 'admin'));
   }, [user, supabase]);
 
-  const cards = isAdmin ? [...CARDS, { href: '/admin/partners', title: 'Partner approvals (admin)', text: 'Approve organizations that may issue credentials.' }] : CARDS;
+  const cards = isAdmin ? [...CARDS, { href: '/admin/partners', title: 'Partner approvals (admin)', text: 'Approve organizations that may issue credentials.' }, { href: '/admin/reports', title: 'Reports (admin)', text: 'Reports from members and account deletion requests.' }] : CARDS;
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-4 text-2xl font-semibold">Settings</h1>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <main className="page max-w-4xl">
+      <PageHeader title="Settings" />
+      <ul className="overflow-hidden rounded-md bg-card shadow-card">
         {cards.map((c) => (
-          <Link key={c.href} href={c.href} className="rounded-lg border bg-white p-4 hover:border-blue-400">
-            <h2 className="mb-1 font-semibold">{c.title}</h2>
-            <p className="text-sm text-gray-600">{c.text}</p>
-          </Link>
+          <li key={c.href} className="border-b last:border-b-0">
+            <Link href={c.href} className="flex items-center gap-4 px-4 py-4 hover:bg-accent sm:px-5">
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{c.title}</span><span className="mt-0.5 block text-sm text-muted-foreground">{c.text}</span></span>
+              <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </main>
   );
 }

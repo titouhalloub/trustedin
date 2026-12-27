@@ -2,6 +2,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
 import { parse, serialize } from "cookie";
+import { appendCookie } from "@/lib/apiHelpers";
+import { getBaseUrl } from "@/lib/baseUrl";
+import { encryptToken } from "@/lib/tokenCrypto";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID!;
 const CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET!;
@@ -12,7 +15,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const { code, state } = req.query;
 
   if (!state || typeof state !== "string" || state !== storedState) {
-    return res.status(403).send("Invalid state parameter. CSRF attack detected.");
+    return res.status(403).send("This GitHub sign-in link has expired. Please go back to your profile and connect again.");
   }
   if (!code || typeof code !== "string") {
     return res.status(400).send("Missing code parameter.");
@@ -23,9 +26,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     params.append("client_id", CLIENT_ID);
     params.append("client_secret", CLIENT_SECRET);
     params.append("code", code);
-    params.append("redirect_uri", `${process.env.NEXT_PUBLIC_SITE_URL}/api/github/callback`);
+    params.append("redirect_uri", `${getBaseUrl()}/api/github/callback`);
 
     const tokenResp = await fetch("https://github.com/login/oauth/access_token", {
+      signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -44,7 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return res.redirect("/auth?error=not_signed_in");
 
-    res.setHeader("Set-Cookie", serialize("github_oauth_state", "", {
+    appendCookie(res, serialize("github_oauth_state", "", {
       httpOnly: true,
       path: "/",
       expires: new Date(0),
@@ -53,6 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }));
 
     const ghProfileResp = await fetch("https://api.github.com/user", {
+      signal: AbortSignal.timeout(15000),
       headers: {
         Authorization: `Bearer ${githubToken}`,
         Accept: "application/vnd.github.v3+json",
@@ -67,7 +72,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const { error: githubUpsertError } = await supabase.from("github_profiles").upsert({
       id: user.id,
       username: gh.login,
-      token: githubToken,
+      token: encryptToken(githubToken),
       followers: gh.followers ?? 0,
       public_repos: gh.public_repos ?? 0,
       synced_at: new Date().toISOString(),

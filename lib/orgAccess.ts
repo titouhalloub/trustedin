@@ -15,3 +15,17 @@ export async function requireOrgUser(req: NextApiRequest, res: NextApiResponse, 
   if (!role || !allowed.includes(role as OrgRole)) { res.status(403).json({ error: 'You do not have access to this organization.' }); return null; }
   return { user, admin, role: role as OrgRole };
 }
+
+/** Returns the signed-in user, or sends 401 and returns null. */
+export const requireUser = (req: NextApiRequest, res: NextApiResponse) => requireOrgUser(req, res);
+
+/** Like requireUser, but only for admins (role "admin", or the SUPER_ADMIN_EMAIL account). Sends 401/403 itself. */
+export async function requireAdmin(req: NextApiRequest, res: NextApiResponse) {
+  const ctx = await requireOrgUser(req, res);
+  if (!ctx) return null;
+  const superAdmin = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+  if (superAdmin && ctx.user.email_confirmed_at && ctx.user.email?.toLowerCase() === superAdmin) return ctx;
+  const { data: profile } = await ctx.admin.from('profiles').select('role').eq('id', ctx.user.id).maybeSingle();
+  if (profile?.role !== 'admin') { res.status(403).json({ error: 'Admins only.' }); return null; }
+  return ctx;
+}

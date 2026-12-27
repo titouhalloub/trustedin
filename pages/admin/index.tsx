@@ -1,52 +1,35 @@
-import Link from "next/link";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import VerificationsManagementPage from "@/components/admin/verifications";
+import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
+import VerificationsManagementPage from '@/components/admin/verifications';
+import { PageHeader } from '@/components/PageHeader';
+
+const AREAS = [
+  { href: '/admin/reports', title: 'Reports and requests', text: 'Reports from members and requests to delete an account.' },
+  { href: '/admin/users', title: 'Users', text: 'Members, their roles and their profiles.' },
+  { href: '/admin/posts', title: 'Posts', text: 'Remove posts that break the rules.' },
+  { href: '/admin/subscriptions', title: 'Subscriptions', text: 'Switch a plan on after a payment, or give a trial.' },
+  { href: '/admin/partners', title: 'Partners', text: 'Organizations that may issue assessed-by credentials.' },
+  { href: '/admin/scoring', title: 'Trust Score', text: 'How the score is calculated for each kind of profession.' },
+  { href: '/admin/job-import', title: 'Import jobs', text: 'Add many jobs at once from a CSV file.' },
+];
 
 export default function AdminDashboard() {
   return (
-    <div className="p-16">
-      <h1 className="text-2xl font-bold mb-2">Admin Dashboard</h1>
-      <p className="text-gray-600 mb-4">Welcome back, Admin! Here’s what’s happening.</p>
-
-      <Tabs defaultValue="users">
-        <TabsList className="mb-6">
-          <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="posts">Posts</TabsTrigger>
-          <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
-          <TabsTrigger value="verifications">Verifications</TabsTrigger>
-          <TabsTrigger value="partners">Partners</TabsTrigger>
-          <TabsTrigger value="logs">Logs</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="users">
-          <h2 className="text-xl font-semibold mb-2">User Management</h2>
-          <p>View and manage all user profiles. <Link href="/admin/users" className="text-blue-600 hover:underline">Manage Users</Link></p>
-        </TabsContent>
-
-        <TabsContent value="subscriptions">
-          <h2 className="text-xl font-semibold mb-2">Subscription Management</h2>
-          <p>Manually activate user subscriptions. <Link href="/admin/subscriptions" className="text-blue-600 hover:underline">Manage Subscriptions</Link></p>
-          <p>Tune how the Trust Score is computed per professional type. <Link href="/admin/scoring" className="text-blue-600 hover:underline">Trust Score configuration</Link></p>
-        </TabsContent>
-
-        <TabsContent value="partners">
-          <h2 className="text-xl font-semibold mb-2">Partner Approvals</h2>
-          <p>Approve organizations that may issue assessed-by credentials and confirm placements. <Link href="/admin/partners" className="text-blue-600 hover:underline">Review partner requests</Link></p>
-        </TabsContent>
-
-        <TabsContent value="verifications">
-          <VerificationsManagementPage />
-        </TabsContent>
-
-        <TabsContent value="posts">
-          <h2 className="text-xl font-semibold mb-2">Post Management</h2>
-          <p>Post management content goes here.{" "}
-            <Link href="/admin/posts" className="text-green-600 hover:underline">
-              Manage Posts
-            </Link>
-          </p>
-        </TabsContent>
-      </Tabs>
-    </div>
+    <main className="page">
+      <PageHeader title="Admin" />
+      <div className="space-y-6">
+        <VerificationsManagementPage />
+        <ul className="grid gap-px overflow-hidden rounded-md bg-border shadow-card sm:grid-cols-2">
+          {AREAS.map((area) => (
+            <li key={area.href} className="bg-card sm:last:odd:col-span-2">
+              <Link href={area.href} className="flex h-full items-center gap-4 p-4 hover:bg-accent sm:px-5">
+                <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{area.title}</span><span className="mt-0.5 block text-[13px] text-muted-foreground">{area.text}</span></span>
+                <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </main>
   );
 }

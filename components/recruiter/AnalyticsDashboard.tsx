@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
@@ -15,6 +15,8 @@ interface AnalyticsData {
   pipeline_stats: { [key: string]: number };
 }
 
+
+const AXIS = { fontSize: 12, stroke: 'hsl(var(--muted-foreground))', tickLine: false, axisLine: false };
 
 export const AnalyticsDashboard = () => {
   const supabase = useSupabaseClient();
@@ -58,15 +60,15 @@ export const AnalyticsDashboard = () => {
   }
 
   if (!data) {
-    return <p>Could not load analytics data.</p>;
+    return <p className="text-sm text-muted-foreground">The numbers could not be loaded. Please try again later.</p>;
   }
 
   const pipelineData = [
-    { name: 'Applied', count: data.pipeline_stats.applied || 0 },
-    { name: 'Screening', count: data.pipeline_stats.screening || 0 },
-    { name: 'Interview', count: data.pipeline_stats.interview || 0 },
-    { name: 'Offer', count: data.pipeline_stats.offer || 0 },
-    { name: 'Hired', count: data.pipeline_stats.hired || 0 },
+    { name: 'Applied', count: data.pipeline_stats?.applied || 0 },
+    { name: 'Screening', count: data.pipeline_stats?.screening || 0 },
+    { name: 'Interview', count: data.pipeline_stats?.interview || 0 },
+    { name: 'Offer', count: data.pipeline_stats?.offer || 0 },
+    { name: 'Hired', count: data.pipeline_stats?.hired || 0 },
   ];
 
   return (
@@ -74,37 +76,36 @@ export const AnalyticsDashboard = () => {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Total Applicants</CardTitle>
+            <CardTitle>Applicants</CardTitle>
           </CardHeader>
-          <CardContent><div className="text-4xl font-bold">{data.total_applicants}</div></CardContent>
+          <CardContent><div className="text-4xl font-semibold">{data.total_applicants}</div></CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Open Jobs</CardTitle>
+            <CardTitle>Open jobs</CardTitle>
           </CardHeader>
-          <CardContent><div className="text-4xl font-bold">{data.open_jobs}</div></CardContent>
+          <CardContent><div className="text-4xl font-semibold">{data.open_jobs}</div></CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Total Hires</CardTitle>
+            <CardTitle>Hired</CardTitle>
           </CardHeader>
-          <CardContent><div className="text-4xl font-bold">{data.total_hired}</div></CardContent>
+          <CardContent><div className="text-4xl font-semibold">{data.total_hired}</div></CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Applicants per Month</CardTitle>
+          <CardTitle>Applicants per month</CardTitle>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={data.applicants_per_month}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="applicants" fill="#8884d8" />
+              <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+              <XAxis dataKey="name" {...AXIS} />
+              <YAxis allowDecimals={false} {...AXIS} width={32} />
+              <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 6, fontSize: 13 }} />
+              <Bar dataKey="applicants" name="Applicants" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} maxBarSize={40} />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>
@@ -112,17 +113,16 @@ export const AnalyticsDashboard = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Hiring Pipeline</CardTitle>
+          <CardTitle>Hiring pipeline</CardTitle>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={pipelineData} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" />
-              <YAxis type="category" dataKey="name" />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="count" fill="#82ca9d" />
+              <CartesianGrid horizontal={false} stroke="hsl(var(--border))" />
+              <XAxis type="number" allowDecimals={false} {...AXIS} />
+              <YAxis type="category" dataKey="name" {...AXIS} width={80} />
+              <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 6, fontSize: 13 }} />
+              <Bar dataKey="count" name="People" fill="hsl(var(--primary))" radius={[0, 3, 3, 0]} maxBarSize={24} />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>

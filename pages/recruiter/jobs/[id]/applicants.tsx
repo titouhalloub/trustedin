@@ -1,5 +1,8 @@
+import { PageHeader } from '@/components/PageHeader';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
+import { canManageJob } from '@/lib/entitlements';
+import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 import RecruiterDashboardLayout from '../../RecruiterDashboardLayout';
 import withSubscription from '@/components/withSubscription';
 import { CandidatePipeline } from '@/components/recruiter/CandidatePipeline';
@@ -7,30 +10,33 @@ import { CandidatePipeline } from '@/components/recruiter/CandidatePipeline';
 const ApplicantsPage = ({ job }: { job: any }) => {
   return (
     <RecruiterDashboardLayout>
-      <h1 className="text-2xl font-bold mb-4">Applicants for {job.title}</h1>
-      <CandidatePipeline applicants={job.applicants} jobId={job.id} />
+      <PageHeader title={`Applicants: ${job.title}`} back={{ href: '/recruiter/jobs', label: 'Jobs' }} />
+      <CandidatePipeline applicants={job.applicants} />
     </RecruiterDashboardLayout>
   );
 };
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
-  const { id } = ctx.params!;
-  const supabase = createPagesServerClient(ctx);
+  const id = Number(ctx.params?.id);
+  const { data: { user } } = await createPagesServerClient(ctx).auth.getUser();
+  if (!user) return { redirect: { destination: `/auth?redirect=${encodeURIComponent(ctx.resolvedUrl)}`, permanent: false } };
+  if (!Number.isInteger(id)) return { notFound: true };
 
-  const { data: job, error } = await supabase
-    .from('jobs')
-    .select('*, applicants:job_applications(*, candidate:profiles(*))')
-    .eq('id', id)
-    .single();
+  const admin = createSupabaseAdminClient();
+  const { data: job } = await admin.from('jobs').select('id, title, recruiter_id, organization_id').eq('id', id).maybeSingle();
+  if (!job || !(await canManageJob(admin, user.id, job))) return { notFound: true };
 
-  if (error || !job) {
-    console.error('Error fetching job and applicants:', error);
-    return { notFound: true };
-  }
+  const { data: applicants, error } = await admin
+    .from('job_applications')
+    .select('id, status, created_at, candidate:profiles(id, username, full_name, avatar_url, headline, trust_score)')
+    .eq('job_id', id)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (error) console.error('Error fetching applicants:', error.message);
 
   return {
     props: {
-      job,
+      job: { id: job.id, title: job.title, applicants: (applicants || []).filter((row) => row.candidate) },
     },
   };
 };

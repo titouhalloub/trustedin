@@ -1,4 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { requireUser } from '@/lib/orgAccess';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 // A simplified type for the Apollo Person data we expect.
 // You can expand this based on the fields you need.
@@ -29,6 +31,10 @@ export default async function handler(
     return res.status(405).end(`Method ${req.method} Not Allowed`);
   }
 
+  const ctx = await requireUser(req, res);
+  if (!ctx) return;
+  if (!(await enforceRateLimit(ctx.admin, res, { action: 'apollo', userId: ctx.user.id, max: 20, windowSeconds: 86400 }))) return;
+
   // Get and validate the email from the query parameters
   const { email } = req.query;
   if (typeof email !== 'string' || !email) {
@@ -45,6 +51,7 @@ export default async function handler(
   try {
     // Call the Apollo API using a POST request as required by their docs
     const apolloResponse = await fetch('https://api.apollo.io/v1/people/match', {
+      signal: AbortSignal.timeout(15000),
       method: 'POST',
       headers: {
         'X-Api-Key': apiKey,

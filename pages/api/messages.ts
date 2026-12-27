@@ -19,14 +19,14 @@ export default async function handler(
   }
 
   const supabase = createPagesServerClient({ req, res });
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
   const { recipientId } = req.body;
-  const currentUserId = session.user.id;
+  const currentUserId = user.id;
 
   if (!recipientId || typeof recipientId !== 'string') {
     return res.status(400).json({ error: 'recipientId is required' });
@@ -47,6 +47,6 @@ export default async function handler(
     res.status(200).json({ conversation_id: data });
   } catch (error: any) {
     console.error('Error finding or creating conversation:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'The conversation could not be opened.' });
   }
 }

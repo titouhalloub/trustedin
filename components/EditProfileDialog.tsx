@@ -218,7 +218,7 @@ export const EditProfileDialog = ({ isOpen, onClose, profile, onProfileUpdate }:
             <div className="relative group">
               <Avatar className="h-24 w-24">
                 <AvatarImage src={formData.avatar_url ?? undefined} alt="Profile" />
-                <AvatarFallback className="text-lg font-bold bg-gradient-trust text-white">
+                <AvatarFallback className="text-lg font-semibold bg-gradient-trust text-white">
                   {formData.full_name ? getInitials(formData.full_name) : 'U'}
                 </AvatarFallback>
               </Avatar>
@@ -288,7 +288,7 @@ export const EditProfileDialog = ({ isOpen, onClose, profile, onProfileUpdate }:
               <span className="font-medium">GitHub</span>
               {isGitHubConnected ? (
                 <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-1.5 text-sm font-medium text-green-600">
+                  <div className="flex items-center gap-1.5 text-sm font-medium text-success">
                     <CheckCircle className="h-4 w-4" />
                     <span>Connected</span>
                   </div>
@@ -316,8 +316,8 @@ export const EditProfileDialog = ({ isOpen, onClose, profile, onProfileUpdate }:
             <Button type="submit" disabled={loading}>
               {loading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Saving...
+                  <Loader2 className="h-4 w-4 animate-spin me-2" />
+                  Saving…
                 </>
               ) : (
                 'Save Changes'

@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/router';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Award, ArrowUpRight, Shield, TrendingUp, User, UserCheck } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,29 +19,22 @@ interface ScoreData {
 
 interface TrustReportCardProps {
   userId: string;
+  /** The viewer looks at their own score. The full report is only for its owner. */
+  own?: boolean;
 }
-
-const badgeIcons: { [key: string]: React.ReactNode } = {
-  'Newcomer': <User className="h-5 w-5 text-gray-500" />,
-  'Contributor': <UserCheck className="h-5 w-5 text-blue-500" />,
-  'Trusted': <Shield className="h-5 w-5 text-green-500" />,
-  'Highly Trusted': <Award className="h-5 w-5 text-spark" />,
-  'Authority': <TrendingUp className="h-5 w-5 text-yellow-500" />,
-};
 
 const reasonText: { [key:string]: string } = {
-    'identity_verification': 'Identity Verified',
-    'endorsement_received': 'New Endorsement',
-    'endorsement_given': 'Gave Endorsement',
-    'post_engagement': 'Post Engagement',
-    'engagement_quality': 'Message Activity',
-    'inactivity_decay': 'Inactive Period',
-    'manual_adjustment': 'Manual Adjustment',
-    'initial_calculation': 'Initial Score'
+    'identity_verification': 'Identity confirmed',
+    'endorsement_received': 'New endorsement',
+    'endorsement_given': 'Endorsement given',
+    'post_engagement': 'Activity on posts',
+    'engagement_quality': 'Activity in messages',
+    'inactivity_decay': 'No activity',
+    'manual_adjustment': 'Changed by the team',
+    'initial_calculation': 'First score'
 }
 
-export function TrustReportCard({ userId }: TrustReportCardProps) {
-  const router = useRouter();
+export function TrustReportCard({ userId, own = false }: TrustReportCardProps) {
   const [scoreData, setScoreData] = useState<ScoreData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -80,40 +72,21 @@ export function TrustReportCard({ userId }: TrustReportCardProps) {
   const chartData = history.map(h => ({ name: new Date(h.created_at).toLocaleDateString(), score: h.new_score })).reverse();
 
   return (
-    <Card
-      role="link"
-      tabIndex={0}
-      aria-label="Open your full Trust Report"
-      onClick={() => router.push('/trust-report')}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          router.push('/trust-report');
-        }
-      }}
-      className="group cursor-pointer rounded-xl transition-all hover:border-primary/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-    >
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          <span>Trust Report</span>
-          <span className="text-2xl font-bold text-primary">{score}</span>
-        </CardTitle>
-        <Progress value={score / 10} className="w-full h-2" />
+        <CardTitle className="text-sm font-medium text-muted-foreground">Trust Score</CardTitle>
+        <p className="flex items-baseline gap-1.5"><span className="text-4xl font-semibold tabular-nums tracking-[-0.04em]">{score}</span><span className="text-sm text-muted-foreground">of 1,000 · {badge}</span></p>
+        <Progress value={score / 10} aria-label="Trust Score" />
       </CardHeader>
       <CardContent>
-        <div className="flex items-center gap-2 mb-4">
-          {badgeIcons[badge] || <User className="h-5 w-5" />}
-          <p className="font-semibold">{badge}</p>
-        </div>
-
         <div className="space-y-2">
-          <h4 className="font-semibold text-sm">Score Trend</h4>
+          <h3 className="text-[13px] font-medium">Trend</h3>
           {chartData.length > 1 ? (
             <ResponsiveContainer width="100%" height={100}>
               <AreaChart data={chartData}>
                 <defs>
                   <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.8}/>
+                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.15}/>
                     <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
@@ -127,7 +100,7 @@ export function TrustReportCard({ userId }: TrustReportCardProps) {
         </div>
 
         <div className="mt-4 pt-4 border-t space-y-2">
-          <h4 className="font-semibold text-sm">Recent History</h4>
+          <h3 className="text-[13px] font-medium">Recent changes</h3>
           {history.length > 0 ? (
             history.slice(0, 3).map((item, index) => (
               <div key={index} className="flex justify-between items-center text-xs">
@@ -135,7 +108,7 @@ export function TrustReportCard({ userId }: TrustReportCardProps) {
                   <p className="font-medium text-foreground">{reasonText[item.reason] || 'Update'}</p>
                   <p className="text-muted-foreground">{formatDistanceToNow(new Date(item.created_at), { addSuffix: true })}</p>
                 </div>
-                <span className={`font-bold text-sm ${item.delta >= 0 ? 'text-green-600' : 'text-red-500'}`}>{item.delta > 0 ? `+${item.delta}` : item.delta}</span>
+                <span className={`font-semibold text-sm ${item.delta >= 0 ? 'text-success' : 'text-destructive'}`}>{item.delta > 0 ? `+${item.delta}` : item.delta}</span>
               </div>
             ))
           ) : (
@@ -143,10 +116,7 @@ export function TrustReportCard({ userId }: TrustReportCardProps) {
           )}
         </div>
       </CardContent>
-      <div className="flex items-center justify-between border-t px-6 py-3 text-sm font-medium text-primary">
-        <span>View full Trust Report</span>
-        <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-      </div>
+      {own && <div className="border-t px-4 py-3 sm:px-5"><Link href="/trust-report" className="text-sm text-link hover:underline">Open the full trust report</Link></div>}
     </Card>
   );
 }

@@ -12,7 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
-import { Copy, Loader2, Send } from 'lucide-react';
+import { Loader2, Send } from 'lucide-react';
 import { INVITATION_VALID_DAYS } from '@/lib/professionalInvitations';
 
 interface RequestVerificationButtonProps {
@@ -23,7 +23,6 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
   const [isOpen, setIsOpen] = useState(false);
   const [verifierEmail, setVerifierEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [shareLink, setShareLink] = useState('');
   const [canReplace, setCanReplace] = useState(false);
   const { toast } = useToast();
   const supabase = useSupabaseClient();
@@ -33,7 +32,7 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
   const [searching, setSearching] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
-  // Search TrustedIn members as the candidate types.
+  // Search Trustedin members as the candidate types.
   useEffect(() => {
     if (mode !== 'member' || memberQuery.trim().length < 2) { setMembers([]); return; }
     let cancelled = false;
@@ -88,25 +87,11 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
 
       if (result.inApp) {
         setSentTo(verifierEmail.trim());
-        toast({ title: 'Request sent', description: 'They will see it in their TrustedIn verification inbox.' });
+        toast({ title: 'Request sent', description: 'They will see it in their Trustedin verification inbox.' });
         return;
       }
-      if (typeof result.inviteUrl !== 'string') {
-        throw new Error('The invitation was created but no link was returned.');
-      }
-      // The link is always offered, whether or not the email was delivered.
-      setShareLink(result.inviteUrl);
-      toast(
-        result.emailSent
-          ? {
-              title: 'Invitation email sent',
-              description: 'You can also copy the secure link below and share it with the verifier yourself.',
-            }
-          : {
-              title: 'Invitation link created',
-              description: 'Email delivery is unavailable right now. Copy the secure link below and send it to the verifier yourself.',
-            },
-      );
+      setSentTo(verifierEmail.trim());
+      toast({ title: 'Invitation email sent', description: `The link is only sent to the verifier. It is valid for ${INVITATION_VALID_DAYS} days.` });
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -120,35 +105,35 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => { setShareLink(''); setVerifierEmail(''); setCanReplace(false); setMode('member'); setMemberQuery(''); setMembers([]); setSentTo(null); setIsOpen(true); }}>
-        Request Verification
+      <Button variant="outline" size="sm" onClick={() => { setVerifierEmail(''); setCanReplace(false); setMode('member'); setMemberQuery(''); setMembers([]); setSentTo(null); setIsOpen(true); }}>
+        Ask someone to confirm
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Request Professional Verification</DialogTitle>
+            <DialogTitle>Ask someone to confirm this</DialogTitle>
             <DialogDescription>
-              Enter the work email of a manager, colleague, or HR representative who can verify this experience or education entry. We will try to email a secure TrustedIn link, and you can also copy it and send it yourself. Copy it before closing this window.
+              Enter the work email of a manager, colleague, or HR representative who can verify this experience or education entry. We email them a secure link. For the confirmation to mean something, only they receive it.
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant={mode === 'member' ? 'default' : 'outline'} onClick={() => setMode('member')}>TrustedIn member</Button>
+            <Button type="button" size="sm" variant={mode === 'member' ? 'default' : 'outline'} onClick={() => setMode('member')}>Trustedin member</Button>
             <Button type="button" size="sm" variant={mode === 'email' ? 'default' : 'outline'} onClick={() => setMode('email')}>Invite by email</Button>
           </div>
           {mode === 'member' && (
             <div className="grid gap-3 py-4">
               {sentTo ? (
-                <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">Request sent to {sentTo}. They can approve it from their verification inbox. Members who are verified themselves give your profile the most weight.</p>
+                <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">Request sent to {sentTo}. They can approve it from their verification inbox. Members who are verified themselves give your profile the most weight.</p>
               ) : (
                 <>
-                  <Label htmlFor="member-search">Find a TrustedIn member who can vouch for this entry</Label>
+                  <Label htmlFor="member-search">Find a Trustedin member who can vouch for this entry</Label>
                   <Input id="member-search" value={memberQuery} onChange={(e) => setMemberQuery(e.target.value)} placeholder="Name or username" autoComplete="off" />
-                  {searching && <p className="text-sm text-muted-foreground">Searching...</p>}
+                  {searching && <p className="text-sm text-muted-foreground">Searching…</p>}
                   <ul className="space-y-2">
                     {members.map((m) => (
                       <li key={m.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
                         <div className="min-w-0">
-                          <p className="truncate font-medium">{m.full_name || m.username}{m.verification_level === 'verified' && <span className="ml-2 text-xs text-green-700">Verified</span>}</p>
+                          <p className="truncate font-medium">{m.full_name || m.username}{m.verification_level === 'verified' && <span className="ms-2 text-xs text-success">Verified</span>}</p>
                           <p className="truncate text-xs text-muted-foreground">{m.headline || m.location || '@' + m.username}</p>
                         </div>
                         <Button type="button" size="sm" onClick={() => requestMember(m)}>Request</Button>
@@ -163,62 +148,38 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
             </div>
           )}
           {mode === 'email' && (sentTo ? (
-            <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">Request sent to {sentTo}.</p>
+            <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">Request sent to {sentTo}.</p>
           ) : (
           <form onSubmit={handleSubmit}>
             <div className="grid gap-4 py-4">
-              {!shareLink && (
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="verifier-email" className="text-right">Professional email</Label>
+                <div className="grid gap-2">
+                  <Label htmlFor="verifier-email">Professional email</Label>
                   <Input
                     id="verifier-email"
                     type="email"
                     value={verifierEmail}
                     onChange={(event) => { setVerifierEmail(event.target.value); setCanReplace(false); }}
-                    className="col-span-3"
                     placeholder="manager@company.com"
                     required
                   />
                 </div>
-              )}
-              {canReplace && !shareLink && (
+              {canReplace && (
                 <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-                  A link for this verifier is still active. If you lost it, create a new one. The old link will stop working.
+                  This person already has an unanswered invitation. You can send a new email. The old link will stop working.
                 </p>
-              )}
-              {shareLink && (
-                <div className="grid gap-2">
-                  <p className="text-sm font-medium">Share this secure verification link</p>
-                  <Input aria-label="Secure verification link" readOnly value={shareLink} />
-                  <p className="text-sm text-muted-foreground">The link expires in {INVITATION_VALID_DAYS} days. They can confirm straight from the link, no account needed.</p>
-                  <Button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(shareLink);
-                        toast({ title: 'Link copied', description: 'Send the copied link to the intended verifier.' });
-                      } catch {
-                        toast({ variant: 'destructive', title: 'Could not copy link', description: 'Select and copy the link from the field above.' });
-                      }
-                    }}
-                  >
-                    <Copy className="mr-2 h-4 w-4" />
-                    Copy verification link
-                  </Button>
-                </div>
               )}
             </div>
             <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => { setIsOpen(false); setShareLink(''); }}>Close</Button>
-              {canReplace && !shareLink && (
+              <Button type="button" variant="secondary" onClick={() => { setIsOpen(false); }}>Close</Button>
+              {canReplace && (
                 <Button type="button" disabled={isLoading} onClick={() => requestInvitation(true)}>
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Create a new link
+                  {isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+                  Send a new email
                 </Button>
               )}
-              {!shareLink && !canReplace && (
+              {!canReplace && (
                 <Button type="submit" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                  {isLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Send className="me-2 h-4 w-4" />}
                   Send invitation
                 </Button>
               )}

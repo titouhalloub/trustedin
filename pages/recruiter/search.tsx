@@ -1,3 +1,5 @@
+import { Pager } from '@/components/Pager';
+import { PageHeader } from '@/components/PageHeader';
 import { ROLE_TEMPLATES, TEMPLATE_LANGUAGES, templateCriteria, type RoleTemplate } from '@/lib/roleTemplates';
 
 import { useEffect, useState } from 'react';
@@ -267,11 +269,10 @@ const CandidateSearchPage = () => {
 
   useEffect(() => {
     if (!supabase) return;
+    let cancelled = false;
 
     const runSearch = async () => {
       setLoading(true);
-
-      console.log('[DEBUG] Debounced Filters:', debouncedFilters);
 
       // Prepare params for the RPC
       const searchParams = {
@@ -298,23 +299,18 @@ const CandidateSearchPage = () => {
         p_assessed_only: debouncedFilters.assessedOnly === 'true',
       };
 
-      console.log('[DEBUG] RPC Parameters:', searchParams);
-
-      let query = supabase.rpc('search_candidates_advanced', searchParams);
+      let query = supabase.rpc('search_candidates_advanced', searchParams, { count: 'exact' });
       const minTrust = debouncedFilters.minTrustScore ? parseInt(debouncedFilters.minTrustScore, 10) : 0;
       if (minTrust > 0) query = query.gte('trust_score', minTrust);
 
-      // --- NEW SORTING LOGIC ---
       if (sortBy === 'score_desc') {
         query = query.order('trust_score', { ascending: false });
       } else if (sortBy === 'score_asc') {
         query = query.order('trust_score', { ascending: true });
       }
-      // --- END OF NEW SORTING LOGIC ---
 
       const { data, error, count } = await query.range((currentPage - 1) * candidatesPerPage, currentPage * candidatesPerPage - 1);
-
-      console.log('[DEBUG] RPC Response:', { data, error });
+      if (cancelled) return; // a newer search has started
 
       if (error) {
         console.error('Error fetching candidates:', error);
@@ -322,9 +318,7 @@ const CandidateSearchPage = () => {
         setTotalCandidates(0);
       } else {
         setCandidates(data || []);
-        // The count from RPC with range might not be total. A separate count query is better.
-        const { count: totalCount } = await supabase.rpc('search_candidates_advanced', searchParams, { count: 'exact', head: true });
-        setTotalCandidates(totalCount || 0);
+        setTotalCandidates(count || 0);
       }
       setLoading(false);
     };
@@ -335,7 +329,10 @@ const CandidateSearchPage = () => {
       runSearch();
     } else {
       setCandidates([]);
+      setTotalCandidates(0);
+      setLoading(false);
     }
+    return () => { cancelled = true; };
   }, [debouncedFilters, supabase, sortBy, currentPage, showBest, semanticHash]);
 
   const totalPages = Math.ceil(totalCandidates / candidatesPerPage);
@@ -386,9 +383,9 @@ const CandidateSearchPage = () => {
 
   return (
     <RecruiterDashboardLayout>
-      <h1 className="text-2xl font-bold mb-4">Search Candidates</h1>
+      <PageHeader title="Candidate search" />
 
-      <div className="space-y-4 mb-6 p-4 border rounded-lg bg-card">
+      <div className="mb-6 space-y-5 rounded-md bg-card p-5 shadow-card">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label>Project</Label>
@@ -400,7 +397,7 @@ const CandidateSearchPage = () => {
             </Select>
           </div>
           <div>
-            <Label>Saved Searches</Label>
+            <Label>Saved searches</Label>
             <Select onValueChange={handleLoadSearch} disabled={!selectedProjectId || savedSearches.length === 0}>
               <SelectTrigger><SelectValue placeholder="Load a saved search" /></SelectTrigger>
               <SelectContent>
@@ -409,9 +406,9 @@ const CandidateSearchPage = () => {
             </Select>
           </div>
         </div>
-        <div className="flex flex-col md:flex-row gap-4 items-end">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end">
           <div className="flex-grow space-y-2">
-            <Label htmlFor="main-search">Keyword Search (Supports AND, OR, &)</Label>
+            <Label htmlFor="main-search">Keywords (AND and OR work)</Label>
             <Input
               id="main-search"
               placeholder="e.g., 'React' & ('Node' | 'NestJS') & !'Angular'"
@@ -420,18 +417,18 @@ const CandidateSearchPage = () => {
             />
           </div>
           <div className="flex items-end gap-2">
-            <Button onClick={() => { setFilters(initialFilters); setShowBest(false); setSmartResults(null); setSmartCriteria(null); setSmartText(''); }} variant="outline">Clear All</Button>
-            <Button onClick={handleSaveSearch} disabled={!selectedProjectId}><Save className="mr-2 h-4 w-4" /> Save</Button>
+            <Button onClick={() => { setFilters(initialFilters); setShowBest(false); setSmartResults(null); setSmartCriteria(null); setSmartText(''); }} variant="outline">Clear all</Button>
+            <Button onClick={handleSaveSearch} disabled={!selectedProjectId}><Save className="me-2 h-4 w-4" /> Save</Button>
           </div>
         </div>
 
-        <div className="mb-4 space-y-2 rounded-md border bg-background p-3">
+        <div className="space-y-2 border-t pt-5">
           <Label htmlFor="smart-q">Smart search: describe who you need</Label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input id="smart-q" value={smartText} onChange={(e) => setSmartText(e.target.value)}
               placeholder="e.g. Senior React developer in Algeria, 3+ years, open to remote"
               onKeyDown={(e) => { if (e.key === 'Enter') runSmart(); }} />
-            <Button onClick={runSmart} disabled={smartBusy || smartText.trim().length < 3}>{smartBusy ? 'Searching...' : 'Find candidates'}</Button>
+            <Button onClick={runSmart} disabled={smartBusy || smartText.trim().length < 3}>{smartBusy ? 'Searching…' : 'Find candidates'}</Button>
           </div>
           <p className="text-xs text-muted-foreground">Understands skills, location, years and remote work, then shows only the strongest matches and why.</p>
           <div className="flex flex-wrap items-center gap-2 border-t pt-2">
@@ -439,28 +436,28 @@ const CandidateSearchPage = () => {
             {ROLE_TEMPLATES.map((tpl) => (
               <Button key={tpl.id} size="sm" variant="outline" title={tpl.blurb} disabled={smartBusy} onClick={() => runTemplate(tpl)}>{tpl.label}</Button>
             ))}
-            <Label htmlFor="tpl-lang" className="ml-2 text-sm">Required language</Label>
-            <select id="tpl-lang" className="rounded border px-2 py-1 text-sm" value={tplLang} onChange={(e) => setTplLang(e.target.value)}>
+            <span className="flex items-center gap-2"><Label htmlFor="tpl-lang" className="text-sm">Required language</Label>
+            <select id="tpl-lang" className="field" value={tplLang} onChange={(e) => setTplLang(e.target.value)}>
               {TEMPLATE_LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-            <label className="ml-2 flex items-center gap-1 text-sm"><input type="checkbox" checked={smartAssessedOnly} onChange={(e) => setSmartAssessedOnly(e.target.checked)} /> Assessed by a partner only</label>
+            </select></span>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={smartAssessedOnly} onChange={(e) => setSmartAssessedOnly(e.target.checked)} /> Assessed by a partner only</label>
           </div>
         </div>
 
-        <div className="mb-4 space-y-2 rounded-md border bg-background p-3">
+        <div className="space-y-2 border-t pt-5">
           <Label htmlFor="semantic-q">Describe the ideal candidate (matched by meaning)</Label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input id="semantic-q" value={semanticText} onChange={(e) => setSemanticText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') runSemantic(); }}
               placeholder="e.g. built payment APIs for a fintech, backend, reliability-minded" />
-            <Button onClick={runSemantic} disabled={semanticBusy}>{semanticBusy ? 'Matching...' : 'Match by meaning'}</Button>
+            <Button onClick={runSemantic} disabled={semanticBusy}>{semanticBusy ? 'Matching…' : 'Match by meaning'}</Button>
           </div>
           <p className="text-xs text-muted-foreground">Ranks the candidates on this page by how close their headline, bio, skills and job titles are in meaning. English only for now.</p>
         </div>
         <Accordion type="single" collapsible className="w-full">
           <AccordionItem value="advanced-filters">
             <AccordionTrigger>
-              <span className="flex items-center gap-2 font-semibold"><SlidersHorizontal className="h-4 w-4" /> Advanced Search Filters</span>
+              <span className="flex items-center gap-2 font-semibold"><SlidersHorizontal className="h-4 w-4" /> More filters</span>
             </AccordionTrigger>
             <AccordionContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-6 pt-4">
@@ -525,7 +522,7 @@ const CandidateSearchPage = () => {
               ...(smartCriteria.min_years != null || smartCriteria.max_years != null ? [`${smartCriteria.min_years ?? 0}${smartCriteria.max_years != null ? '-' + smartCriteria.max_years : '+'} years`] : []),
               ...(smartCriteria.open_to_work ? [smartCriteria.open_to_work] : []), ...(smartCriteria.languages || []),
             ].map((c: string) => <span key={c} className="rounded-full bg-muted px-2 py-0.5">{c}</span>)}
-            <Button size="sm" variant="ghost" onClick={() => { setSmartResults(null); setSmartCriteria(null); }}><X className="mr-1 h-3 w-3" /> Close</Button>
+            <Button size="sm" variant="ghost" onClick={() => { setSmartResults(null); setSmartCriteria(null); }}><X className="me-1 h-3 w-3" /> Close</Button>
           </div>
           {smartNote && <p className="text-xs text-muted-foreground">{smartNote}</p>}
           {smartResults.length === 0 && <p>No candidate reaches the match threshold. Try fewer or broader requirements.</p>}
@@ -545,7 +542,7 @@ const CandidateSearchPage = () => {
           {smartResults.length > visible && <Button variant="outline" onClick={() => setVisible((v) => v + 10)}>Show more ({smartResults.length - visible} left)</Button>}
         </div>
       ) : loading ? (
-        <p>Loading...</p>
+        <p>Loading…</p>
       ) : candidates.length > 0 ? (
         <>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -564,6 +561,7 @@ const CandidateSearchPage = () => {
           ))}
         </div>
         {candidates.length > visible && <Button className="mt-4" variant="outline" onClick={() => setVisible((v) => v + 10)}>Show more ({candidates.length - visible} left)</Button>}
+        {(candidates.length <= visible || currentPage > 1) && <Pager page={currentPage} pages={totalPages} onPage={(page) => { setCurrentPage(page); setVisible(10); window.scrollTo({ top: 0 }); }} />}
         </>
       ) : Object.values(debouncedFilters).some(v => typeof v === 'string' && v.length > 0) ? (
         <p>No candidates found.</p>

@@ -1,161 +1,67 @@
-import { useState, FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { PageHeader } from '@/components/PageHeader';
+import { UserAvatar } from '@/components/UserAvatar';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Linkedin, AlertCircle, Search as SearchIcon, Globe, Users, DollarSign, MapPin } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { isHttpUrl } from '@/lib/url';
 
-type PersonProfile = {
-  id: string;
-  name: string;
-  title: string;
-  linkedin_url: string;
-  organization: {
-    name: string;
-  } | null;
-  photo_url: string | null;
-};
+type Found = { name: string; line: string; image: string | null; rows: { label: string; value?: string | number | null; href?: string | null }[] };
 
-type OrganizationProfile = {
-  id: string;
-  name: string;
-  website_url: string;
-  linkedin_url: string;
-  logo_url: string;
-  estimated_num_employees: number;
-  industry: string;
-  annual_revenue: string;
-  city: string;
-  state: string;
-  country: string;
-};
+const join = (parts: (string | null | undefined)[], by = ', ') => parts.filter(Boolean).join(by);
 
-type EnrichedResult =
-  | { type: 'person'; data: PersonProfile }
-  | { type: 'organization'; data: OrganizationProfile };
+function read(result: { type: string; data: any }): Found {
+  const d = result.data;
+  const linkedin = { label: 'LinkedIn', value: d.linkedin_url && 'Open page', href: d.linkedin_url };
+  return result.type === 'person'
+    ? { name: d.name, line: join([d.title, d.organization?.name], ' at '), image: d.photo_url, rows: [{ label: 'Company', value: d.organization?.name }, linkedin] }
+    : { name: d.name, line: d.industry || '', image: d.logo_url, rows: [
+        { label: 'Website', value: d.website_url?.replace(/^https?:\/\//, ''), href: d.website_url },
+        { label: 'Employees', value: d.estimated_num_employees?.toLocaleString('en') },
+        { label: 'Revenue', value: d.annual_revenue && Number(d.annual_revenue) ? `$${Number(d.annual_revenue).toLocaleString('en')}` : null },
+        { label: 'Location', value: join([d.city, d.state, d.country]) }, linkedin,
+      ] };
+}
 
+/** Looks up public business details of a person or company through Apollo. */
 export function PeopleSearch() {
   const [query, setQuery] = useState('');
-  const [result, setResult] = useState<EnrichedResult | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [found, setFound] = useState<Found | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setResult(null);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setFound(null);
     setError(null);
-
-    try {
-      const response = await fetch('/api/peopleSearch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || data.error || 'An unknown error occurred.');
-      }
-
-      setResult(data);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
+    const response = await fetch('/api/peopleSearch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: query.trim() }) }).catch(() => null);
+    const answer = await response?.json().catch(() => null);
+    setBusy(false);
+    if (response?.ok && answer?.data) setFound(read(answer));
+    else setError(answer?.error || 'The look-up did not work. Please try again.');
   };
 
   return (
-    <Card className="w-full max-w-7xl mx-auto">
-      <CardHeader>
-        <CardTitle className="text-2xl font-bold text-foreground">
-          Data Enrichment
-        </CardTitle>
-        <CardDescription>
-          Enter an email or company domain to enrich with Apollo.io data.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-4 mb-8">
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g., billg@microsoft.com or trustedin.com" className="flex-grow" required />
-          <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">
-            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <SearchIcon className="mr-2 h-4 w-4" />}
-            {isLoading ? 'Enriching...' : 'Enrich'}
-          </Button>
-        </form>
-
-        {error && (
-          <div className="flex items-center gap-2 text-red-500 bg-red-500/10 p-3 rounded-md">
-            <AlertCircle className="h-5 w-5" />
-            <p>{error}</p>
-          </div>
-        )}
-
-        {result?.type === 'person' && (
-          <PersonCard person={result.data} />
-        )}
-
-        {result?.type === 'organization' && (
-          <OrganizationCard org={result.data} />
-        )}
-      </CardContent>
-    </Card>
+    <>
+      <PageHeader title="Look up a contact" description="Enter a work email or a company website to see the business details that Apollo.io has. Up to 20 look-ups a day." />
+      <form onSubmit={submit} className="flex max-w-xl gap-2">
+        <Input aria-label="Work email or company website" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="name@company.com or company.com" autoCapitalize="none" required />
+        <Button type="submit" disabled={busy}>{busy ? 'Searching…' : 'Look up'}</Button>
+      </form>
+      {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
+      {found && (
+        <Card className="mt-6 max-w-xl">
+          <CardContent className="pt-4 sm:pt-5">
+            <div className="flex items-center gap-3"><UserAvatar name={found.name} src={found.image} className="h-11 w-11" /><div className="min-w-0"><h2 className="truncate text-base font-semibold">{found.name}</h2><p className="truncate text-sm text-muted-foreground">{found.line}</p></div></div>
+            <dl className="mt-4 divide-y border-t text-sm">
+              {found.rows.filter((row) => row.value).map((row) => (
+                <div key={row.label} className="flex justify-between gap-4 py-2.5"><dt className="text-muted-foreground">{row.label}</dt><dd className="min-w-0 truncate">{row.href && isHttpUrl(row.href) ? <a href={row.href} target="_blank" rel="noopener noreferrer nofollow" className="text-link hover:underline">{row.value}</a> : row.value}</dd></div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+      )}
+    </>
   );
 }
-
-const PersonCard = ({ person }: { person: PersonProfile }) => (
-  <Card className="overflow-hidden">
-    <CardHeader className="flex flex-row items-start bg-muted/50">
-      <Avatar className="w-20 h-20 mr-6 border-2 border-background">
-        <AvatarImage src={person.photo_url || undefined} alt={person.name} />
-        <AvatarFallback>{person.name?.charAt(0)}</AvatarFallback>
-      </Avatar>
-      <div className="grid gap-0.5">
-        <CardTitle className="group flex items-center gap-2 text-lg">{person.name}</CardTitle>
-        <CardDescription>{person.title} at {person.organization?.name}</CardDescription>
-      </div>
-    </CardHeader>
-    <CardContent className="p-6 text-sm">
-      <div className="grid gap-3">
-        <div className="font-semibold">Details</div>
-        <ul className="grid gap-3">
-          <li className="flex items-center justify-between">
-            <span className="text-muted-foreground">LinkedIn</span>
-            <a href={person.linkedin_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary hover:underline">
-              View Profile <Linkedin className="h-4 w-4" />
-            </a>
-          </li>
-        </ul>
-      </div>
-    </CardContent>
-  </Card>
-);
-
-const OrganizationCard = ({ org }: { org: OrganizationProfile }) => (
-  <Card className="overflow-hidden">
-    <CardHeader className="flex flex-row items-start bg-muted/50">
-      <Avatar className="w-20 h-20 mr-6 border-2 border-background">
-        <AvatarImage src={org.logo_url || undefined} alt={org.name} />
-        <AvatarFallback>{org.name?.charAt(0)}</AvatarFallback>
-      </Avatar>
-      <div className="grid gap-0.5">
-        <CardTitle className="group flex items-center gap-2 text-lg">{org.name}</CardTitle>
-        <CardDescription>{org.industry}</CardDescription>
-      </div>
-    </CardHeader>
-    <CardContent className="p-6 text-sm">
-      <div className="grid gap-3">
-        <div className="font-semibold">Company Details</div>
-        <ul className="grid gap-3">
-          <li className="flex items-center justify-between"><span className="text-muted-foreground flex items-center gap-2"><Globe className="h-4 w-4" /> Website</span><span>{org.website_url}</span></li>
-          <li className="flex items-center justify-between"><span className="text-muted-foreground flex items-center gap-2"><Users className="h-4 w-4" /> Employees</span><span>{org.estimated_num_employees}</span></li>
-          <li className="flex items-center justify-between"><span className="text-muted-foreground flex items-center gap-2"><DollarSign className="h-4 w-4" /> Revenue</span><span>{org.annual_revenue}</span></li>
-          <li className="flex items-center justify-between"><span className="text-muted-foreground flex items-center gap-2"><MapPin className="h-4 w-4" /> Location</span><span>{`${org.city}, ${org.state}, ${org.country}`}</span></li>
-          <li className="flex items-center justify-between"><span className="text-muted-foreground flex items-center gap-2"><Linkedin className="h-4 w-4" /> LinkedIn</span><a href={org.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">View Page</a></li>
-        </ul>
-      </div>
-    </CardContent>
-  </Card>
-);

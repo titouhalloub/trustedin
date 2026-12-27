@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { EmptyState, PageHeader } from '@/components/PageHeader';
+import { UserAvatar } from '@/components/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { UserCheck, UserX, MessageSquare, MoreVertical } from 'lucide-react';
+import { MoreHorizontal, UserX } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -25,6 +26,7 @@ interface ConnectionWithProfile {
   status: 'pending' | 'accepted';
   requester: Profile;
   addressee: Profile;
+  note?: string | null;
 }
 
 interface NetworkPageProps {
@@ -34,11 +36,7 @@ interface NetworkPageProps {
   initialConnections: ConnectionWithProfile[];
 }
 
-const getInitials = (name?: string | null) => {
-  return (name || '').split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
-};
-
-const ConnectionCard = ({ connection, type, onAction }: { connection: ConnectionWithProfile, type: 'received' | 'sent' | 'connection', onAction: () => void }) => {
+const ConnectionRow = ({ connection, type, onAction }: { connection: ConnectionWithProfile, type: 'received' | 'sent' | 'connection', onAction: () => void }) => {
   const supabase = useSupabaseClient();
   const { toast } = useToast();
   const router = useRouter();
@@ -48,9 +46,9 @@ const ConnectionCard = ({ connection, type, onAction }: { connection: Connection
   const handleAccept = async () => {
     const { error } = await supabase.from('connections').update({ status: 'accepted' }).eq('id', connection.id);
     if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "That did not work", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Success", description: "Connection accepted." });
+      toast({ title: "Connected" });
       onAction();
     }
   };
@@ -58,68 +56,35 @@ const ConnectionCard = ({ connection, type, onAction }: { connection: Connection
   const handleDeclineOrRemove = async () => {
     const { error } = await supabase.from('connections').delete().eq('id', connection.id);
     if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      toast({ title: "That did not work", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Success", description: "Action completed." });
+      toast({ title: type === 'connection' ? 'Connection removed' : type === 'sent' ? 'Request withdrawn' : 'Request declined' });
       onAction();
     }
   };
 
   return (
-    <Card className="flex items-center justify-between gap-3 p-4">
-      <Link href={`/${profile.id}`} className="flex min-w-0 items-center gap-3">
-        <Avatar>
-          <AvatarImage src={profile.avatar_url ?? undefined} alt={profile.full_name} />
-          <AvatarFallback>{getInitials(profile.full_name)}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{profile.full_name}</p>
-          <p className="truncate text-sm text-muted-foreground">@{profile.username}</p>
-        </div>
-      </Link>
-
-      {/* Phones: icons only, so the card never overflows. */}
-      <div className="flex shrink-0 items-center gap-2 sm:hidden">
-        {type === 'received' && (
-          <>
-            <Button size="icon" onClick={handleAccept} aria-label="Accept request"><UserCheck className="h-4 w-4" /></Button>
-            <Button size="icon" variant="outline" onClick={handleDeclineOrRemove} aria-label="Decline request"><UserX className="h-4 w-4" /></Button>
-          </>
-        )}
-        {type === 'sent' && ( <Button size="sm" variant="outline" disabled>Pending</Button> )}
+    <li className="flex items-center gap-3 p-4">
+      <UserAvatar name={profile.full_name} src={profile.avatar_url} />
+      <div className="min-w-0 flex-1">
+        <Link href={`/${profile.id}`} className="block truncate text-sm font-medium hover:underline">{profile.full_name || 'Member'}</Link>
+        {profile.username && <p className="truncate text-[13px] text-muted-foreground">@{profile.username}</p>}
+        {type === 'received' && connection.note && <p dir="auto" className="mt-1 break-words text-sm">{connection.note}</p>}
+      </div>
+      <div className="flex shrink-0 gap-2">
+        {type === 'received' && <><Button size="sm" onClick={handleAccept}>Accept</Button><Button size="sm" variant="outline" onClick={handleDeclineOrRemove}>Decline</Button></>}
+        {type === 'sent' && <Button size="sm" variant="outline" onClick={handleDeclineOrRemove}>Withdraw</Button>}
         {type === 'connection' && (
           <>
-            <Button size="icon" onClick={() => router.push(`/messages`)} aria-label="Message" title="Message"><MessageSquare className="h-4 w-4" /></Button>
+            <Button size="sm" variant="outline" onClick={() => router.push(`/${profile.id}`)}>View profile</Button>
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="outline" aria-label="More actions"><MoreVertical className="h-4 w-4" /></Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={handleDeclineOrRemove} className="text-destructive focus:text-destructive">
-                  <UserX className="mr-2 h-4 w-4" /> Remove connection
-                </DropdownMenuItem>
-              </DropdownMenuContent>
+              <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`More actions for ${profile.full_name || 'this member'}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end"><DropdownMenuItem onSelect={handleDeclineOrRemove} className="text-destructive focus:text-destructive"><UserX className="me-2 h-4 w-4" />Remove connection</DropdownMenuItem></DropdownMenuContent>
             </DropdownMenu>
           </>
         )}
       </div>
-
-      <div className="hidden shrink-0 gap-2 sm:flex">
-        {type === 'received' && (
-          <>
-            <Button size="sm" onClick={handleAccept}><UserCheck className="mr-2 h-4 w-4" /> Accept</Button>
-            <Button size="sm" variant="outline" onClick={handleDeclineOrRemove}><UserX className="mr-2 h-4 w-4" /> Decline</Button>
-          </>
-        )}
-        {type === 'sent' && ( <Button size="sm" variant="outline" disabled>Pending</Button> )}
-        {type === 'connection' && (
-          <>
-            <Button size="sm" variant="secondary" onClick={() => router.push(`/messages`)}><MessageSquare className="mr-2 h-4 w-4" /> Message</Button>
-            <Button size="sm" variant="destructive" onClick={handleDeclineOrRemove}><UserX className="mr-2 h-4 w-4" /> Remove</Button>
-          </>
-        )}
-      </div>
-    </Card>
+    </li>
   );
 };
 
@@ -127,54 +92,42 @@ export default function NetworkPage({ initialReceivedRequests, initialSentReques
   const router = useRouter();
   const refreshData = () => router.replace(router.asPath);
 
+  const lists = [
+    { key: 'received', label: 'Received', type: 'received' as const, items: initialReceivedRequests, empty: 'No requests waiting for you' },
+    { key: 'connections', label: 'Connections', type: 'connection' as const, items: initialConnections, empty: 'You have no connections yet' },
+    { key: 'sent', label: 'Sent', type: 'sent' as const, items: initialSentRequests, empty: 'You have no open requests' },
+  ];
+  const asked = String(router.query.tab);
+  const first = lists.some((list) => list.key === asked) ? asked : initialReceivedRequests.length ? 'received' : 'connections';
+
   return (
-    <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
-      <h1 className="text-3xl font-bold mb-6">My Network</h1>
-      <Tabs defaultValue={["received", "connections", "sent"].includes(String(router.query.tab)) ? String(router.query.tab) : "received"}>
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="received">Received ({initialReceivedRequests.length})</TabsTrigger>
-          <TabsTrigger value="connections">Connections ({initialConnections.length})</TabsTrigger>
-          <TabsTrigger value="sent">Sent ({initialSentRequests.length})</TabsTrigger>
-        </TabsList>
-        <TabsContent value="received" className="mt-6">
-          <div className="space-y-4">
-            {initialReceivedRequests.length > 0 ? (
-              initialReceivedRequests.map(c => <ConnectionCard key={c.id} connection={c} type="received" onAction={refreshData} />)
-            ) : ( <p className="text-muted-foreground text-center">No pending requests.</p> )}
-          </div>
-        </TabsContent>
-        <TabsContent value="connections" className="mt-6">
-          <div className="space-y-4">
-            {initialConnections.length > 0 ? (
-              initialConnections.map(c => <ConnectionCard key={c.id} connection={c} type="connection" onAction={refreshData} />)
-            ) : ( <p className="text-muted-foreground text-center">You have no connections yet.</p> )}
-          </div>
-        </TabsContent>
-        <TabsContent value="sent" className="mt-6">
-          <div className="space-y-4">
-            {initialSentRequests.length > 0 ? (
-              initialSentRequests.map(c => <ConnectionCard key={c.id} connection={c} type="sent" onAction={refreshData} />)
-            ) : ( <p className="text-muted-foreground text-center">You haven't sent any requests.</p> )}
-          </div>
-        </TabsContent>
+    <main className="page max-w-4xl">
+      <PageHeader title="Network" description="People you are connected with, and open requests." />
+      <Tabs defaultValue={first}>
+        <TabsList>{lists.map((list) => <TabsTrigger key={list.key} value={list.key}>{list.label} <span className="ms-1.5 tabular-nums text-muted-foreground">{list.items.length}</span></TabsTrigger>)}</TabsList>
+        {lists.map((list) => (
+          <TabsContent key={list.key} value={list.key} className="mt-6">
+            {list.items.length ? <Card><ul className="divide-y">{list.items.map((item) => <ConnectionRow key={item.id} connection={item} type={list.type} onAction={refreshData} />)}</ul></Card> : <EmptyState title={list.empty} />}
+          </TabsContent>
+        ))}
       </Tabs>
-    </div>
+    </main>
   );
 }
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   const supabase = createPagesServerClient(ctx);
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return { redirect: { destination: '/auth', permanent: false } };
   }
 
-  const currentUserId = session.user.id;
+  const currentUserId = user.id;
   const profileFields = 'id, username, full_name, avatar_url';
 
   const fetchConnections = async (status: 'pending' | 'accepted', direction: 'received' | 'sent' | 'all') => {
-    let query = supabase.from('connections').select(`id, status, requester:requester_id(${profileFields}), addressee:addressee_id(${profileFields})`).eq('status', status);
+    let query = supabase.from('connections').select(`id, status, note, requester:requester_id(${profileFields}), addressee:addressee_id(${profileFields})`).eq('status', status);
 
     if (direction === 'received') {
       query = query.eq('addressee_id', currentUserId);
@@ -203,11 +156,10 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
 
   return {
     props: {
-      user: session.user,
+      user,
       initialReceivedRequests: receivedRequests,
       initialSentRequests: sentRequests,
       initialConnections: filteredConnections,
-      initialSession: session,
     },
   };
 };

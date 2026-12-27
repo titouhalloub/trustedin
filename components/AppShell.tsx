@@ -1,114 +1,193 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import * as Drawer from '@radix-ui/react-dialog';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
-import { Briefcase, Building2, Gift, Home, LayoutGrid, Mail, Search, Settings, ShieldCheck, Users } from 'lucide-react';
+import {
+  Briefcase, Building2, CreditCard, Gift, Home, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, ScanSearch,
+  Settings, ShieldCheck, Store, Sun, Target, User, Users, X, type LucideIcon,
+} from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
+  DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import Logo from '@/components/Logo';
 import { NotificationBell } from '@/components/NotificationBell';
-import { cn } from '@/lib/utils';
+import { PeopleQuickSearch } from '@/components/PeopleQuickSearch';
+import { clearAccessCache, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
+import { NO_NAV_ROUTES } from '@/lib/routes';
+import { useTheme, type Theme } from '@/lib/theme';
+import { cn, getInitials } from '@/lib/utils';
 
-const LINKS = [
-  { href: '/feed', label: 'Home', icon: Home, match: '/feed' },
-  { href: '/network', label: 'Network', icon: Users, match: '/network' },
-  { href: '/messages', label: 'Messages', icon: Mail, match: '/messages' },
-  { href: '/jobs', label: 'Jobs', icon: Briefcase, match: '/jobs' },
-  { href: '/org', label: 'Org', icon: Building2, match: '/org' },
-  { href: '/profile/referrals', label: 'Referrals', icon: Gift, match: '/profile/referrals' },
-  { href: '/papo/dashboard', label: 'Papo', icon: LayoutGrid, match: '/papo' },
+type NavItem = { href: string; label: string; icon: LucideIcon; match?: string[] };
+type NavGroup = { title?: string; items: NavItem[] };
+
+const MAIN: NavItem[] = [
+  { href: '/feed', label: 'Home', icon: Home },
+  { href: '/network', label: 'Network', icon: Users },
+  { href: '/messages', label: 'Messages', icon: Mail },
+  { href: '/jobs', label: 'Jobs', icon: Briefcase },
+];
+const YOU: NavItem[] = [
+  { href: '/profile', label: 'Profile', icon: User, match: ['/profile', '/profile/edit'] },
+  { href: '/trust-report', label: 'Trust report', icon: ShieldCheck },
+  { href: '/papo/dashboard', label: 'Papos', icon: LayoutGrid, match: ['/papo'] },
+  { href: '/profile/referrals', label: 'Referrals', icon: Gift },
+];
+const PHONE: NavItem[] = [...MAIN, YOU[0]];
+const RECRUITING: NavItem = { href: '/recruiter/dashboard', label: 'Recruiting', icon: Target, match: ['/recruiter', '/org/board', '/org/import', '/org/credentials'] };
+
+/** The most specific match wins, so "/profile/referrals" does not also light up "Profile". */
+function isActive(pathname: string, item: NavItem) {
+  if (item.href === '/profile') return item.match!.includes(pathname);
+  if (item.href === '/org' && RECRUITING.match!.includes(pathname)) return false;
+  return (item.match || [item.href]).some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
+function NavLinks({ groups, pathname }: { groups: NavGroup[]; pathname: string }) {
+  return (
+    <nav aria-label="Main" className="flex-1 space-y-4 overflow-y-auto px-2 py-2">
+      {groups.map((group, index) => (
+        <div key={group.title || index}>
+          {group.title && <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.title}</p>}
+          <ul className="space-y-px">
+            {group.items.map((item) => {
+              const active = isActive(pathname, item);
+              return (
+                <li key={item.href}>
+                  <Link href={item.href} aria-current={active ? 'page' : undefined}
+                    className={cn('flex h-9 items-center gap-2.5 rounded-md px-3 text-sm font-medium tracking-[-0.28px] transition-colors',
+                      active ? 'bg-gray-200 text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
+                    <item.icon aria-hidden className="h-4 w-4" />{item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+const THEMES: { value: Theme; label: string; icon: LucideIcon }[] = [
+  { value: 'light', label: 'Light', icon: Sun }, { value: 'dark', label: 'Dark', icon: Moon }, { value: 'system', label: 'Same as device', icon: Monitor },
 ];
 
-// Public pages, plus the feed, which draws its own header and bottom bar.
-const NO_NAV = ['/', '/auth', '/feed', '/subscriptions'];
-
-const isActive = (pathname: string, match: string) => pathname === match || pathname.startsWith(`${match}/`);
-
-/** One main menu for every signed-in page: top bar on wide screens, bottom bar on phones. */
-export function AppShell({ children }: { children: React.ReactNode }) {
+/** One frame for every signed-in page: side menu on wide screens, bottom bar and drawer on small ones. */
+export function AppShell({ children, bare = false }: { children: React.ReactNode; bare?: boolean }) {
   const user = useUser();
   const supabase = useSupabaseClient();
-  const { pathname } = useRouter();
+  const router = useRouter();
+  const { pathname } = router;
+  const { theme, setTheme } = useTheme();
   const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null; role?: string | null } | null>(null);
-  const show = !!user && !NO_NAV.includes(pathname);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const show = !!user && !bare && !NO_NAV_ROUTES.includes(pathname);
+  const userId = user?.id;
+  const { isActive: canRecruit } = useSubscriptionStatus(show ? userId : undefined);
 
   useEffect(() => {
-    if (!show || !user) return;
-    supabase
-      .from('profiles')
-      .select('full_name, avatar_url, role')
-      .eq('id', user.id)
-      .maybeSingle()
-      .then(({ data }) => setProfile(data));
-  }, [show, user, supabase]);
+    if (!show || !userId) return;
+    supabase.from('profiles').select('full_name, avatar_url, role').eq('id', userId).maybeSingle().then(({ data }) => setProfile(data));
+  }, [show, userId, supabase]);
+
+  useEffect(() => { setMenuOpen(false); }, [router.asPath]);
 
   if (!show) return <>{children}</>;
 
-  const initial = profile?.full_name ? profile.full_name.charAt(0).toUpperCase() : 'U';
+  const work: NavItem[] = [
+    ...(canRecruit ? [RECRUITING] : []),
+    { href: '/org', label: 'Organization', icon: Building2 },
+    { href: '/marketplace', label: 'Talent market', icon: Store },
+    { href: '/search', label: 'Look up a contact', icon: ScanSearch },
+  ];
+  const groups: NavGroup[] = [
+    { items: MAIN }, { title: 'You', items: YOU }, { title: 'Work', items: work },
+    { title: 'Account', items: [
+      { href: '/settings', label: 'Settings', icon: Settings }, { href: '/subscriptions', label: 'Plans', icon: CreditCard },
+      ...(profile?.role === 'admin' ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
+    ] },
+  ];
+  const name = profile?.full_name || 'Your account';
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    clearAccessCache();
+    router.push('/auth');
+  };
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b bg-background">
-        <div className="container flex h-14 items-center gap-4">
-          <Logo variant="full" href="/feed" />
-          <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
-            {LINKS.map(({ href, label, icon: Icon, match }) => (
-              <Link
-                key={href}
-                href={href}
-                aria-current={isActive(pathname, match) ? 'page' : undefined}
-                className={cn(
-                  'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-muted',
-                  isActive(pathname, match) ? 'text-primary' : 'text-muted-foreground'
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <Link href="/search" aria-label="Search" className="rounded-md p-2 text-muted-foreground hover:bg-muted">
-              <Search className="h-5 w-5" />
-            </Link>
+      <a href="#content" className="sr-only z-[100] rounded-md bg-card px-3 py-2 text-sm shadow-menu focus:not-sr-only focus:fixed focus:start-3 focus:top-3">Skip to content</a>
+
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e bg-background lg:flex">
+        <div className="flex h-14 shrink-0 items-center px-5"><Logo href="/feed" /></div>
+        <NavLinks groups={groups} pathname={pathname} />
+      </aside>
+
+      <div className="flex min-h-dvh min-w-0 flex-col lg:ps-64">
+        <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
+          <Drawer.Root open={menuOpen} onOpenChange={setMenuOpen}>
+            <Drawer.Trigger asChild><Button variant="ghost" size="icon" aria-label="Open menu" className="-ms-2 lg:hidden"><Menu className="h-5 w-5" /></Button></Drawer.Trigger>
+            <Drawer.Portal>
+              <Drawer.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+              <Drawer.Content aria-describedby={undefined} className="fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col bg-background shadow-modal outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0">
+                <div className="flex h-14 shrink-0 items-center justify-between ps-5 pe-2">
+                  <Drawer.Title className="sr-only">Menu</Drawer.Title>
+                  <Logo href="/feed" />
+                  <Drawer.Close asChild><Button variant="ghost" size="icon" aria-label="Close menu"><X className="h-5 w-5" /></Button></Drawer.Close>
+                </div>
+                <NavLinks groups={groups} pathname={pathname} />
+              </Drawer.Content>
+            </Drawer.Portal>
+          </Drawer.Root>
+
+          <PeopleQuickSearch userId={user.id} className="min-w-0 flex-1 sm:max-w-xs" />
+
+          <div className="ms-auto flex shrink-0 items-center gap-1">
             <NotificationBell />
-            {profile?.role === 'admin' && (
-              <Link href="/admin" aria-label="Admin" title="Admin" className="rounded-md p-2 text-muted-foreground hover:bg-muted">
-                <ShieldCheck className="h-5 w-5" />
-              </Link>
-            )}
-            <Link href="/settings" aria-label="Settings" title="Settings" className="rounded-md p-2 text-muted-foreground hover:bg-muted">
-              <Settings className="h-5 w-5" />
-            </Link>
-            <Link href="/profile" aria-label="Your profile">
-              <Avatar className="h-8 w-8">
-                <AvatarImage src={profile?.avatar_url ?? undefined} alt={profile?.full_name || 'You'} />
-                <AvatarFallback>{initial}</AvatarFallback>
-              </Avatar>
-            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger aria-label="Your account" className="rounded-full p-1">
+                <Avatar className="h-8 w-8"><AvatarImage src={profile?.avatar_url ?? undefined} alt="" /><AvatarFallback className="text-xs">{getInitials(profile?.full_name) || 'U'}</AvatarFallback></Avatar>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuLabel className="truncate">{name}</DropdownMenuLabel>
+                <DropdownMenuItem asChild><Link href="/profile"><User className="me-2 h-4 w-4" />Your profile</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/settings"><Settings className="me-2 h-4 w-4" />Settings</Link></DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Appearance</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value as Theme)}>
+                  {THEMES.map(({ value, label, icon: Icon }) => (
+                    <DropdownMenuRadioItem key={value} value={value} onSelect={(event) => event.preventDefault()}><Icon className="me-2 h-4 w-4" />{label}</DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={signOut}><LogOut className="me-2 h-4 w-4" />Sign out</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <div className="pb-16 md:pb-0">{children}</div>
+        <div id="content" tabIndex={-1} className="min-w-0 flex-1 pb-20 outline-none lg:pb-0">{children}</div>
+      </div>
 
-      <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background md:hidden">
-        <div className="flex h-16 items-center justify-around">
-          {LINKS.map(({ href, label, icon: Icon, match }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={isActive(pathname, match) ? 'page' : undefined}
-              className={cn(
-                'flex min-w-[44px] flex-col items-center gap-0.5 px-1 py-1',
-                isActive(pathname, match) ? 'text-primary' : 'text-muted-foreground'
-              )}
-            >
-              <Icon className="h-5 w-5" />
-              <span className="text-[10px]">{label}</span>
-            </Link>
-          ))}
-        </div>
+      <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <ul className="mx-auto flex h-16 max-w-lg items-stretch">
+          {PHONE.map((item) => {
+            const active = isActive(pathname, item);
+            return (
+              <li key={item.href} className="flex-1">
+                <Link href={item.href} aria-current={active ? 'page' : undefined}
+                  className={cn('flex h-full flex-col items-center justify-center gap-1 text-xs', active ? 'font-medium text-foreground' : 'text-muted-foreground')}>
+                  <item.icon aria-hidden className="h-5 w-5" />{item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
     </>
   );

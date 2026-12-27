@@ -102,6 +102,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const supabase = createPagesServerClient({ req, res });
     const { data: { user } } = await supabase.auth.getUser();
+    // The candidate cannot answer their own invitation, whatever address it was sent to.
+    if (user && user.id === invitation.candidate_id) {
+      return res.status(403).json({ error: 'You cannot verify your own profile.' });
+    }
     const verifierId = user && user.email && user.email.toLowerCase() === invitation.email.toLowerCase() ? user.id : null;
 
     const { data: result, error: resolveError } = await admin.rpc('respond_professional_verification', {

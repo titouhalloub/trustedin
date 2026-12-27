@@ -51,7 +51,7 @@ const LinkPreview = ({ preview }: LinkPreviewProps) => {
       href={preview.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-2 block overflow-hidden rounded-xl border border-border/60 bg-card text-card-foreground transition hover:bg-muted"
+      className="mt-2 block overflow-hidden rounded-md border bg-card text-card-foreground transition hover:bg-muted"
     >
       {preview.image && (
         <div className="relative w-full aspect-video bg-muted">
@@ -70,7 +70,7 @@ const LinkPreview = ({ preview }: LinkPreviewProps) => {
             {preview.description}
           </p>
         )}
-        <p className="text-xs text-primary mt-1 truncate">{preview.url}</p>
+        <p className="mt-1 text-xs text-link truncate">{preview.url}</p>
       </div>
     </a>
   );
@@ -111,7 +111,7 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
           <AvatarFallback>{getInitials(sender.full_name)}</AvatarFallback>
         </Avatar>
       )}
-      <div className={`max-w-[80%] sm:max-w-md rounded-2xl ${isCurrentUser ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-card shadow-sm"}`}>
+      <div className={`max-w-[80%] sm:max-w-md rounded-xl text-sm leading-5 ${isCurrentUser ? "bg-primary text-primary-foreground" : "bg-card shadow-card"}`}>
         <div className="px-3.5 py-2">
           {!isCurrentUser && sender?.full_name && (
             <div className="flex items-center gap-2 mb-1">
@@ -124,7 +124,7 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
 
           {/* ✅ Cleaned message text */}
           {renderMessageText(message.content, !!preview) && (
-            <p className="whitespace-pre-wrap">
+            <p dir="auto" className="whitespace-pre-wrap break-words">
               {renderMessageText(message.content, !!preview)}
             </p>
           )}
@@ -136,9 +136,9 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
               target="_blank"
               rel="noopener noreferrer"
               aria-disabled={!mediaUrl}
-              className={`mt-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${isCurrentUser ? "bg-primary-foreground/15" : "bg-muted"}`}
+              className={`mt-2 flex items-center gap-2 rounded-md px-3 py-2 text-sm ${isCurrentUser ? "bg-primary-foreground/15" : "bg-muted"}`}
             >
-              {mediaUrl ? "📎 View Attached File" : "📎 Loading attachment..."}
+              {mediaUrl ? "Open the file" : "Loading the file…"}
             </a>
           )}
 
@@ -151,7 +151,7 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
               className="block mt-2 w-48 h-48 rounded-lg overflow-hidden bg-background/50"
             >
               {/* A plain img keeps private media out of the shared image optimizer cache. */}
-              {mediaUrl && <img src={mediaUrl} alt="uploaded" className="w-48 h-48 object-cover rounded-lg" />}
+              {mediaUrl && <img src={mediaUrl} alt="Picture in this message" className="w-48 h-48 object-cover rounded-lg" />}
             </a>
           )}
 

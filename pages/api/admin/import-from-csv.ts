@@ -1,8 +1,9 @@
-import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import formidable from 'formidable';
 import fs from 'fs';
 import Papa from 'papaparse';
+import { requireAdmin } from '@/lib/orgAccess';
+import { isHttpUrl } from '@/lib/url';
 
 // Disable Next.js body parser for this route to allow formidable to handle the file stream
 export const config = {
@@ -32,17 +33,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const supabase = createPagesServerClient({ req, res });
-
-  // 1. Check for user session and admin role
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) {
-    return res.status(401).json({ error: 'Not authenticated' });
-  }
-  const { data: userProfile } = await supabase.from('profiles').select('role').eq('id', session.user.id).single();
-  if (userProfile?.role !== 'admin') {
-    return res.status(403).json({ error: 'Not authorized' });
-  }
+  const ctx = await requireAdmin(req, res);
+  if (!ctx) return;
 
   // 2. Find the target user to post on behalf of
   const posterId = process.env.CSV_IMPORT_POSTER_ID;
@@ -89,6 +81,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(400).json({ error: 'CSV file is empty or contains no data rows.' });
       }
 
+      const badRows = parsedRows.flatMap((row, i) =>
+        row[headerMap['title']]?.trim() && isHttpUrl((row[headerMap['application_url']] || '').trim()) ? [] : [i + 2]);
+      if (badRows.length > 0) {
+        return res.status(400).json({ error: `Each job needs a title and a full application address (https://...). Check line(s) ${badRows.slice(0, 20).join(', ')}.` });
+      }
+
       // 4. Transform data and insert into the database
             const jobsToInsert = parsedRows.map(row => {
         const salaryMin = row[headerMap['salary_min']];
@@ -99,7 +97,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           location: row[headerMap['location']],
           description: row[headerMap['description']],
           employment_type: row[headerMap['employment_type']],
-          application_contact: row[headerMap['application_url']],
+          application_contact: row[headerMap['application_url']]?.trim(),
           application_method: 'url' as const, // Assuming all are URL applications
           seniority_level: row[headerMap['seniority_level']],
           salary_min: salaryMin ? parseInt(salaryMin, 10) : null,
@@ -109,7 +107,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         };
       });
 
-      const { error: insertError } = await supabase.from('jobs').insert(jobsToInsert);
+      const { error: insertError } = await ctx.admin.from('jobs').insert(jobsToInsert);
 
       if (insertError) {
         throw insertError;

@@ -1,3 +1,6 @@
+import { UserAvatar } from '@/components/UserAvatar';
+import { EmptyState, PageHeader } from '@/components/PageHeader';
+import { getBaseUrl } from '@/lib/baseUrl';
 import { useState, useEffect } from 'react';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
@@ -38,13 +41,13 @@ interface ReferralsPageProps {
 const StatCard = ({ title, value, icon: Icon, color = 'purple' }: { title: string; value: string | number; icon: React.ElementType; color?: 'blue' | 'purple' | 'green' }) => (
   <Card className={`border ${color === 'blue' ? 'bg-blue-100 border-blue-200' : color === 'purple' ? 'bg-accent border-primary/20' : 'bg-green-100 border-green-200'}`}>
     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-      <CardTitle className="text-sm font-medium text-gray-800">{title}</CardTitle>
+      <CardTitle className="text-sm font-medium text-foreground">{title}</CardTitle>
       <div className={`h-8 w-8 flex items-center justify-center rounded-md ${color === 'blue' ? 'bg-blue-200' : color === 'purple' ? 'bg-primary/20' : 'bg-green-200'}`}>
         <Icon className={`h-4 w-4 ${color === 'blue' ? 'text-blue-800' : color === 'purple' ? 'text-primary' : 'text-green-800'}`} />
       </div>
     </CardHeader>
     <CardContent>
-      <div className="text-2xl font-bold mt-2">{value}</div>
+      <div className="text-2xl font-semibold mt-2">{value}</div>
     </CardContent>
   </Card>
 );
@@ -55,147 +58,55 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
   const [copied, setCopied] = useState(false);
 
   if (!user || !referralCode) {
-    return (
-      <Layout>
-        <div className="p-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Referrals</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p>Loading your referral information...</p>
-            </CardContent>
-          </Card>
-        </div>
-      </Layout>
-    );
+    return <p role="status" className="page text-sm text-muted-foreground">Loading…</p>;
   }
 
-  const referralLink = `${process.env.NEXT_PUBLIC_APP_URL}/auth?ref=${referralCode}`;
+  const referralLink = `${getBaseUrl()}/auth?ref=${referralCode}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(referralLink);
     setCopied(true);
-    toast({ title: 'Copied to clipboard!', description: 'Your referral link has been copied.' });
+    toast({ title: 'Link copied' });
     setTimeout(() => setCopied(false), 2000);
   };
 
- return (
-  <Layout>
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6">
-      
-      {/* === REFERRAL BANNER === */}
-      <div className="w-full max-w-4xl mx-auto rounded-2xl shadow-lg overflow-hidden border bg-white flex flex-col md:flex-row items-center">
-        <div className="p-8 md:w-1/2">
-          <h2 className="text-3xl font-bold text-gray-800">
-            Invite a Friend, <span className="text-primary">Get Rewarded</span>
-          </h2>
-          <p className="mt-2 text-gray-600">
-            Share your personal referral link and earn when your friends subscribe.
-          </p>
-          <ul className="mt-4 space-y-2">
-            <li className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-500" />
-              <span>Earn a <strong className="font-bold text-primary">30% commission</strong> on every referral.</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Repeat className="h-5 w-5 text-blue-500" />
-              <span>Commission is <strong className="font-bold">recurring</strong> for active subscriptions.</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Zap className="h-5 w-5 text-yellow-500" />
-              <span>Unlimited referrals, unlimited earnings.</span>
-            </li>
-          </ul>
+  const stats = [['People who joined', referralStats.referral_count], ['With a paid plan', referralStats.conversion_count], ['Estimated earnings', `$${referralStats.pending_earnings.toFixed(2)}`]];
+
+  return (
+    <Layout>
+      <PageHeader title="Referrals" description="Share your link. You earn 30% of every subscription bought by people who joined with it, for as long as it stays active." />
+      <div className="space-y-6">
+        <div className="flex max-w-xl gap-2">
+          <Input readOnly aria-label="Your referral link" value={referralLink} onFocus={(e) => e.target.select()} />
+          <Button onClick={handleCopy}>{copied ? 'Copied' : 'Copy link'}</Button>
         </div>
-        <div className="md:w-1/2 h-full">
-          <Image
-            src={referralBanner}
-            alt="Grow the Network, Get Rewarded"
-            className="w-full h-full object-cover"
-          />
-        </div>
-      </div>
-
-      {/* === MAIN REFERRAL CARD === */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Gift className="h-6 w-6 text-primary" />
-            <CardTitle>Grow the Network, Get Rewarded</CardTitle>
-          </div>
-          <CardDescription className="pt-2">
-            Share your unique link to invite other professionals. You'll earn a <strong className="font-bold text-primary">30% recurring commission</strong> on any subscription they purchase.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row items-center gap-2">
-            <div className="relative flex-grow w-full">
-              <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                readOnly
-                value={referralLink}
-                className="pl-10 pr-24"
-              />
-            </div>
-            <Button onClick={handleCopy} className="w-full sm:w-auto bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors shadow-md hover:shadow-lg transform hover:-translate-y-px">
-              {copied ? <Check className="h-4 w-4 mr-2" /> : <Copy className="h-4 w-4 mr-2" />}
-              {copied ? 'Copied!' : 'Copy Link'}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* === STATS GRID === */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatCard title="Total Referrals" value={referralStats.referral_count} icon={Users} color="blue" />
-        <StatCard title="Paid Conversions" value={referralStats.conversion_count} icon={TrendingUp} color="green" />
-        <StatCard title="Pending Earnings" value={`$${referralStats.pending_earnings.toFixed(2)}`} icon={Hourglass} color="purple" />
-      </div>
-
-      {/* === REFERRAL LIST === */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Users className="h-6 w-6 text-blue-600" />
-            <CardTitle>Your Referrals</CardTitle>
-          </div>
-          <CardDescription>A detailed list of users you've referred will appear here.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {referredUsers.length > 0 ? (
-            referredUsers.map((refUser) => (
-              <div key={refUser.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-100">
-                <div className="flex items-center gap-3">
-                  <Avatar>
-                    <AvatarImage src={refUser.avatar_url ?? undefined} alt={refUser.full_name || 'User'} />
-                    <AvatarFallback>{getInitials(refUser.full_name ?? '')}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="font-medium">{refUser.full_name}</p>
-                    <p className="text-sm text-muted-foreground">@{refUser.username}</p>
-                  </div>
-                </div>
-                {refUser.has_converted && <Badge className="bg-accent text-accent-foreground">Converted</Badge>}
-              </div>
-            ))
-          ) : (
-            <p className="text-sm text-muted-foreground text-center py-8">No referral history yet. Start sharing your link!</p>
+        <dl className="grid gap-px overflow-hidden rounded-md bg-border shadow-card sm:grid-cols-3">
+          {stats.map(([label, value]) => <div key={label} className="bg-card p-5"><dt className="text-[13px] text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums tracking-[-0.96px]">{value}</dd></div>)}
+        </dl>
+        <section>
+          <h2 className="mb-3 text-base font-semibold">People who joined with your link</h2>
+          {referredUsers.length === 0 ? <EmptyState title="Nobody has joined yet" /> : (
+            <ul className="divide-y rounded-md bg-card shadow-card">
+              {referredUsers.map((person) => (
+                <li key={person.id} className="flex items-center gap-3 p-4">
+                  <UserAvatar name={person.full_name} src={person.avatar_url} />
+                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{person.full_name || 'Member'}</p>{person.username && <p className="truncate text-[13px] text-muted-foreground">@{person.username}</p>}</div>
+                  {person.has_converted && <Badge variant="success">Paid plan</Badge>}
+                </li>
+              ))}
+            </ul>
           )}
-        </CardContent>
-      </Card>
-
-    </div>
-  </Layout>
-);
-
+        </section>
+      </div>
+    </Layout>
+  );
 }
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   const supabase = createPagesServerClient(ctx);
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return { redirect: { destination: '/auth', permanent: false } };
   }
 
@@ -203,17 +114,17 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   let { data: profile } = await supabase
     .from('profiles')
     .select('referral_code')
-    .eq('id', session.user.id)
+    .eq('id', user.id)
     .single();
 
   // If no referral code exists yet, generate and save one.
   if (!profile?.referral_code) {
     // Use a simple but unique-enough code for now.
-    const generatedCode = session.user.id.slice(0, 8);
+    const generatedCode = user.id.slice(0, 8);
     const { error: updateError } = await supabase
       .from('profiles')
       .update({ referral_code: generatedCode })
-      .eq('id', session.user.id);
+      .eq('id', user.id);
 
     if (updateError) {
       console.error("Error generating referral code:", updateError);
@@ -275,15 +186,3 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   };
 };
 
-// Add a custom 'success' variant to the Badge component if it doesn't exist.
-// This is a common pattern. You might add this to your badge component file or a global CSS file.
-/* In your globals.css or a relevant CSS file:
-.bg-success { background-color: hsl(var(--success)); }
-.text-success-foreground { color: hsl(var(--success-foreground)); }
-
-In your tailwind.config.js, under theme.extend.colors:
-success: {
-  DEFAULT: "hsl(142.1 76.2% 36.3%)",
-  foreground: "hsl(142.1 70.6% 95.3%)",
-},
-*/

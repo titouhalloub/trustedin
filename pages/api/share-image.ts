@@ -38,6 +38,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Register image upload
     const registerRes = await fetch("https://api.linkedin.com/v2/assets?action=registerUpload", {
+      signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -62,6 +63,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Upload image binary
     const imageBuffer = await fs.readFile(imageFile.filepath);
     const uploadRes = await fetch(uploadUrl, {
+      signal: AbortSignal.timeout(15000),
       method: "PUT",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": imageFile.mimetype || "image/png" },
       body: imageBuffer as any,
@@ -70,6 +72,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Create post
     const postRes = await fetch("https://api.linkedin.com/v2/ugcPosts", {
+      signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,

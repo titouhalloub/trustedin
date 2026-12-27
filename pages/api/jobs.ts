@@ -17,12 +17,14 @@ export default async function handler(
   const supabase = createServerSupabaseClient({ req, res });
 
   try {
+    const { data: { user } } = await supabase.auth.getUser();
     const [jobsResult, ...externalResults] = await Promise.all([
       supabase
         .from('jobs')
-        .select('*, profiles(full_name), organizations(name), job_applications(candidate_id)')
+        .select('*, profiles(full_name), organizations(name)')
         .eq('status', 'open')
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })
+        .limit(500),
       ...EXTERNAL_JOB_SOURCES.map(source =>
         supabase
           .from('external_jobs')
@@ -37,8 +39,8 @@ export default async function handler(
     const { data: jobs, error } = jobsResult;
     if (error) throw error;
 
-    const externalError = externalResults.find(result => result.error)?.error;
-    if (externalError) throw externalError;
+    // Imported listings are an extra: if they cannot be read, still show the jobs posted here.
+    externalResults.forEach(result => { if (result.error) console.error('External jobs could not be read:', result.error.message); });
 
     // Fetch a fixed quota per source so a high-volume feed cannot crowd out
     // smaller sources when the combined result set is displayed.
@@ -77,9 +79,17 @@ export default async function handler(
       company_name: job.company_name,
     }));
 
-    return res.status(200).json([...(jobs || []), ...normalizedExternal]);
+    // Only the visitor's own applications are sent, never who else applied.
+    const applied = new Set<number>();
+    if (user) {
+      const { data: mine } = await supabase.from('job_applications').select('job_id').eq('candidate_id', user.id).limit(1000);
+      mine?.forEach(row => applied.add(Number(row.job_id)));
+    }
+    const ownJobs = (jobs || []).map((job: any) => ({ ...job, job_applications: [], has_applied: applied.has(Number(job.id)) }));
+
+    return res.status(200).json([...ownJobs, ...normalizedExternal]);
   } catch (error: any) {
     console.error('Error fetching jobs:', error);
-    return res.status(500).json({ error: error.message || 'Unable to fetch jobs' });
+    return res.status(500).json({ error: 'Unable to fetch jobs' });
   }
 }

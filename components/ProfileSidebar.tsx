@@ -61,7 +61,7 @@ export const ProfileSidebar = ({ profile, onOpenLinkedInPost }: ProfileSidebarPr
           return (
             <Button asChild variant={isActive ? "secondary" : "ghost"} className="w-full justify-start h-12 text-lg" key={item.label}>
               <Link href={item.href}>
-                <item.icon className="h-6 w-6 mr-4" />
+                <item.icon className="h-6 w-6 me-4" />
                 <span className="hidden xl:inline">{item.label}</span>
               </Link>
             </Button>
@@ -71,7 +71,7 @@ export const ProfileSidebar = ({ profile, onOpenLinkedInPost }: ProfileSidebarPr
 
       {/* Post/Trust Button */}
       <Button onClick={onOpenLinkedInPost} className="w-full h-12 text-lg font-semibold bg-primary hover:bg-primary/90">
-        <Plus className="h-5 w-5 mr-2 xl:mr-4" />
+        <Plus className="h-5 w-5 me-2 xl:me-4" />
         <span className="hidden xl:inline">Post</span>
       </Button>
 
@@ -89,7 +89,7 @@ export const ProfileSidebar = ({ profile, onOpenLinkedInPost }: ProfileSidebarPr
               <div className="text-sm font-medium text-foreground">{profile?.full_name || '...'}</div>
               <div className="text-xs text-muted-foreground">@{profile?.username || '...'}</div>
             </div>
-            <MoreHorizontal className="h-5 w-5 ml-auto hidden xl:block text-muted-foreground" />
+            <MoreHorizontal className="h-5 w-5 ms-auto hidden xl:block text-muted-foreground" />
           </div>
         </CardContent>
 

@@ -1,4 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { requireUser } from '@/lib/orgAccess';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 // Define a type for the expected request body from the frontend.
 type SearchRequestBody = {
@@ -24,6 +26,10 @@ export default async function handler(
     res.setHeader('Allow', ['POST']);
     return res.status(405).json({ error: `Method ${req.method} Not Allowed` });
   }
+
+  const ctx = await requireUser(req, res);
+  if (!ctx) return;
+  if (!(await enforceRateLimit(ctx.admin, res, { action: 'apollo', userId: ctx.user.id, max: 20, windowSeconds: 86400 }))) return;
 
   const apiKey = process.env.APOLLO_API_KEY;
   if (!apiKey) {
@@ -77,6 +83,6 @@ export default async function handler(
     }
   } catch (error) {
     console.error('Error calling Apollo Enrichment API:', error);
-    res.status(500).json({ error: 'Internal Server Error', message: (error as Error).message });
+    res.status(500).json({ error: 'Internal Server Error' });
   }
 }

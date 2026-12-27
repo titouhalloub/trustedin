@@ -1,5 +1,6 @@
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
+import Logo from '@/components/Logo';
 import { loadClientProfile, type ClientProfile } from '@/lib/clientProfile';
 import { parseLang, t, type Lang } from '@/lib/shareI18n';
 
@@ -16,7 +17,13 @@ const year = (d: string | null) => (d ? new Date(d).getFullYear() : '');
 
 export default function SharedProfile({ profile, lang }: Props) {
   const L = t(lang);
-  if (!profile) return <main className="p-10 text-center"><Head><meta name="robots" content="noindex" /></Head>{L.notFound}</main>;
+  if (!profile) return (
+    <main className="mx-auto flex max-w-md flex-col items-center gap-6 px-4 py-16 text-center">
+      <Head><title>{`${L.notFound} · Trustedin`}</title><meta name="robots" content="noindex" /></Head>
+      <Logo />
+      <h1 className="text-base font-medium">{L.notFound}</h1>
+    </main>
+  );
   const { person, org } = profile;
   const confirmLabel = (c: NonNullable<ClientProfile['experiences'][0]['confirmation']>) =>
     c.channel === 'partner' ? `${L.confirmedPlacement}${c.by ? ` — ${c.by}` : ''}` :
@@ -25,9 +32,9 @@ export default function SharedProfile({ profile, lang }: Props) {
   return (
     <main className="mx-auto max-w-2xl p-4 sm:p-8">
       <Head><title>{person.full_name || L.verifiedProfile}</title><meta name="robots" content="noindex,nofollow" /></Head>
-      <div className="rounded-xl border bg-white shadow-sm">
-        <header className="flex items-center justify-between border-b px-5 py-3 text-sm text-gray-600">
-          <strong className="text-gray-900">{org?.name || 'TrustedIn'}</strong>
+      <div className="overflow-hidden rounded-xl bg-card shadow-card">
+        <header className="flex items-center justify-between border-b px-5 py-3 text-sm text-muted-foreground">
+          <strong className="text-foreground">{org?.name || 'Trustedin'}</strong>
           <span>{L.verifiedProfile}</span>
         </header>
         <section className="px-5 py-4 space-y-3">
@@ -35,14 +42,14 @@ export default function SharedProfile({ profile, lang }: Props) {
             {person.avatar_url && <img src={person.avatar_url} alt="" className="h-16 w-16 rounded-full object-cover" />}
             <div>
               <h1 className="text-xl font-semibold">{person.full_name}</h1>
-              {person.headline && <p className="text-gray-600">{person.headline}</p>}
+              {person.headline && <p className="text-muted-foreground">{person.headline}</p>}
             </div>
           </div>
           <div className="flex flex-wrap gap-2 text-sm">
-            {person.identity_verified && <span className="rounded-full bg-green-50 px-3 py-1 text-green-800">✓ {L.identity}</span>}
-            {profile.reference_count > 0 && <span className="rounded-full bg-green-50 px-3 py-1 text-green-800">✓ {L.references(profile.reference_count)}</span>}
+            {person.identity_verified && <span className="rounded-full bg-green-50 px-3 py-1 text-green-900">✓ {L.identity}</span>}
+            {profile.reference_count > 0 && <span className="rounded-full bg-green-50 px-3 py-1 text-green-900">✓ {L.references(profile.reference_count)}</span>}
             {profile.credentials.map((c, i) => (
-              <span key={i} className="rounded-full bg-blue-50 px-3 py-1 text-blue-800">✓ {c.title}{c.level ? ` ${c.level}` : ''} — {L.assessedBy} {c.org}</span>
+              <span key={i} className="rounded-full bg-blue-50 px-3 py-1 text-blue-900">✓ {c.title}{c.level ? ` ${c.level}` : ''} — {L.assessedBy} {c.org}</span>
             ))}
           </div>
         </section>
@@ -51,8 +58,8 @@ export default function SharedProfile({ profile, lang }: Props) {
             <h2 className="mb-2 font-semibold">{L.experience}</h2>
             <ul className="space-y-3">{profile.experiences.map((e, i) => (
               <li key={i}>
-                <div>{e.title}, {e.company} <span className="text-gray-500 text-sm">{year(e.start)}–{e.current ? L.present : year(e.end)}</span></div>
-                {e.confirmation && <div className="text-sm text-green-700">✓ {confirmLabel(e.confirmation)}</div>}
+                <div>{e.title}, {e.company} <span className="text-muted-foreground text-sm">{year(e.start)}–{e.current ? L.present : year(e.end)}</span></div>
+                {e.confirmation && <div className="text-sm text-success">✓ {confirmLabel(e.confirmation)}</div>}
               </li>
             ))}</ul>
           </section>
@@ -66,9 +73,9 @@ export default function SharedProfile({ profile, lang }: Props) {
         {profile.skills.length > 0 && (
           <section className="border-t px-5 py-4 text-sm"><h2 className="mb-2 font-semibold">{L.skills}</h2>{profile.skills.join(' · ')}</section>
         )}
-        <footer className="flex items-center justify-between border-t px-5 py-3 text-xs text-gray-500">
+        <footer className="flex items-center justify-between border-t px-5 py-3 text-xs text-muted-foreground">
           <span>{L.poweredBy}</span>
-          {org?.contact_email && <a className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white" href={`mailto:${org.contact_email}?subject=${encodeURIComponent(person.full_name || '')}`}>{L.contact(org.name)}</a>}
+          {org?.contact_email && <a className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground" href={`mailto:${org.contact_email}?subject=${encodeURIComponent(person.full_name || '')}`}>{L.contact(org.name)}</a>}
         </footer>
       </div>
     </main>

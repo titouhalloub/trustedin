@@ -1,11 +1,16 @@
+import { useState } from 'react';
+import { ReportDialog } from '@/components/ReportDialog';
 import { GetServerSideProps, NextPage } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { ParsedUrlQuery } from 'querystring';
+import Head from 'next/head';
 import Image from 'next/image';
 import PapoPageRenderer from '@/components/PapoPageRenderer';
 import { Layout } from '@/components/Layout';
+import { PublicNavbar } from '@/components/PublicNavbar';
 import { CommentSection } from '@/components/CommentSection';
 import { PapoIframeFrame } from '@/components/papo/PapoIframeFrame';
+import { PapoBuilding } from '@/components/papo/PapoBuilding';
 import { PapoDetailHeader } from '@/components/papo/PapoDetailHeader';
 import { PapoEngagementBar } from '@/components/papo/PapoEngagementBar';
 import type { Papo } from '@/lib/types';
@@ -17,13 +22,22 @@ interface PapoPageProps {
 }
 
 const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
+  const [reporting, setReporting] = useState(false);
   const isHybrid = Boolean(papo.external_url);
 
   return (
+    <>
+    {!currentUserId && <PublicNavbar />}
     <Layout>
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+      <Head><title>{`${papo.title || 'Papo'} · Trustedin`}</title></Head>
+      <div className="mx-auto max-w-4xl">
         <article>
-          {isHybrid ? (
+          {!isHybrid && papo.engine === 'v0' ? (
+            <>
+              <PapoDetailHeader papo={papo} />
+              <PapoBuilding papoId={papo.id} isOwner={currentUserId === papo.user_id} />
+            </>
+          ) : isHybrid ? (
             <>
               <PapoDetailHeader papo={papo} />
               <PapoIframeFrame src={papo.external_url!} title={papo.title || 'Papo'} />
@@ -36,8 +50,13 @@ const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
             <LegacyPapoContent papo={papo} />
           )}
         </article>
+        {currentUserId && currentUserId !== papo.user_id && (
+          <button type="button" className="mt-6 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setReporting(true)}>Report this Papo</button>
+        )}
+        <ReportDialog target={reporting ? { type: 'papo', id: papo.id, label: papo.title || 'this Papo' } : null} onClose={() => setReporting(false)} />
       </div>
     </Layout>
+    </>
   );
 };
 
@@ -58,11 +77,11 @@ function LegacyPapoContent({ papo }: { papo: Papo }) {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl lg:text-5xl">
+      <h1 className="text-3xl font-semibold tracking-[-0.03em] text-foreground md:text-4xl lg:text-5xl">
         {papo.title}
       </h1>
       {papo.thumbnail_url && (
-        <div className="relative h-80 w-full my-8 rounded-lg overflow-hidden shadow-xl">
+        <div className="relative h-80 w-full my-8 rounded-lg overflow-hidden shadow-card">
           <Image
             src={papo.thumbnail_url}
             alt={papo.title || 'Papo thumbnail'}
@@ -73,7 +92,7 @@ function LegacyPapoContent({ papo }: { papo: Papo }) {
           />
         </div>
       )}
-      <div className="mt-6 prose prose-lg prose-slate max-w-none">
+      <div className="mt-6 prose prose-lg dark:prose-invert max-w-none">
         <PapoPageRenderer content={content} />
       </div>
     </>

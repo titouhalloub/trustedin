@@ -1,14 +1,18 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import Link from 'next/link';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card, CardContent } from '@/components/ui/card';
+import { useToast } from '@/components/ui/use-toast';
+import { APPLICATION_STATUSES } from '@/lib/jobs';
+import { UserAvatar } from '@/components/UserAvatar';
 
-const pipelineStatuses = ['applied', 'screening', 'interview', 'offer', 'hired'];
+const pipelineStatuses = APPLICATION_STATUSES;
 
-export const CandidatePipeline = ({ applicants: initialApplicants, jobId }: { applicants: any[], jobId: string }) => {
+export const CandidatePipeline = ({ applicants: initialApplicants }: { applicants: any[] }) => {
   const [applicants, setApplicants] = useState(initialApplicants);
+  const { toast } = useToast();
 
   const onDragEnd = async (result: any) => {
     const { destination, source, draggableId } = result;
@@ -24,34 +28,39 @@ export const CandidatePipeline = ({ applicants: initialApplicants, jobId }: { ap
       return;
     }
 
-    const newApplicants = Array.from(applicants);
-    const movedApplicant = newApplicants.find(app => app.id.toString() === draggableId);
+    await moveTo(draggableId, destination.droppableId);
+  };
 
-    if (movedApplicant) {
-      movedApplicant.status = destination.droppableId;
-      setApplicants(newApplicants);
-
-      // API call to update status
-      await fetch('/api/recruiter/jobs/applicants/update', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ applicationId: draggableId, status: destination.droppableId }),
-      });
+  const moveTo = async (applicationId: string, status: string) => {
+    const previous = applicants.find((app) => app.id.toString() === applicationId)?.status;
+    if (!previous || previous === status) return;
+    const setStatus = (value: string) =>
+      setApplicants((list) => list.map((app) => (app.id.toString() === applicationId ? { ...app, status: value } : app)));
+    setStatus(status);
+    const response = await fetch('/api/recruiter/jobs/applicants/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ applicationId, status }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      setStatus(previous);
+      const answer = await response?.json().catch(() => null);
+      toast({ variant: 'destructive', title: 'Status not saved', description: answer?.error || 'Please try again.' });
     }
   };
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <div className="grid gap-3 pb-2 md:auto-cols-[minmax(13rem,1fr)] md:grid-flow-col md:overflow-x-auto">
         {pipelineStatuses.map((status) => (
           <Droppable key={status} droppableId={status}>
             {(provided) => (
               <div
                 ref={provided.innerRef}
                 {...provided.droppableProps}
-                className="bg-muted/50 rounded-lg p-4"
+                className="min-w-0 rounded-md bg-muted/50 p-3"
               >
-                <h2 className="font-bold mb-4 capitalize">{status}</h2>
+                <h2 className="mb-3 flex justify-between text-sm font-medium"><span className="capitalize">{status}</span><span className="tabular-nums text-muted-foreground">{applicants.filter((app) => app.status === status).length}</span></h2>
                 {applicants
                   .filter((app) => app.status === status)
                   .map((applicant, index) => (
@@ -61,17 +70,27 @@ export const CandidatePipeline = ({ applicants: initialApplicants, jobId }: { ap
                           ref={provided.innerRef}
                           {...provided.draggableProps}
                           {...provided.dragHandleProps}
-                          className="mb-4"
+                          className="mb-2"
                         >
                           <Card>
-                            <CardContent className="p-4 flex items-center gap-4">
-                              <Avatar>
-                                <AvatarImage src={applicant.candidate.avatar_url} />
-                                <AvatarFallback>{applicant.candidate.full_name?.charAt(0)}</AvatarFallback>
-                              </Avatar>
+                            <CardContent className="space-y-3 p-3">
+                              <div className="flex items-center gap-2.5">
+                                <UserAvatar name={applicant.candidate.full_name} src={applicant.candidate.avatar_url} className="h-8 w-8 shrink-0" />
+                                <div className="min-w-0 text-sm">
+                                  <Link href={`/${applicant.candidate.id}`} className="block truncate font-medium hover:underline">{applicant.candidate.full_name || applicant.candidate.username}</Link>
+                                  <p className="truncate text-[13px] text-muted-foreground">{applicant.candidate.headline}</p>
+                                </div>
+                              </div>
                               <div>
-                                <p className="font-semibold">{applicant.candidate.full_name}</p>
-                                <p className="text-sm text-muted-foreground">{applicant.candidate.headline}</p>
+                                <label className="sr-only" htmlFor={`status-${applicant.id}`}>Status of {applicant.candidate.full_name}</label>
+                                <select
+                                  id={`status-${applicant.id}`}
+                                  value={applicant.status}
+                                  onChange={(event) => moveTo(applicant.id.toString(), event.target.value)}
+                                  className="h-8 w-full rounded-md border bg-background px-2 text-sm capitalize"
+                                >
+                                  {pipelineStatuses.map((option) => <option key={option} value={option}>{option}</option>)}
+                                </select>
                               </div>
                             </CardContent>
                           </Card>

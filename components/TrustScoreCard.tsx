@@ -21,9 +21,9 @@ interface ScoreData {
 }
 
 const badgeIcons: { [key: string]: React.ReactNode } = {
-  'Newcomer': <User className="h-4 w-4 text-gray-500" />,
+  'Newcomer': <User className="h-4 w-4 text-muted-foreground" />,
   'Contributor': <UserCheck className="h-4 w-4 text-blue-500" />,
-  'Trusted': <Shield className="h-4 w-4 text-green-500" />,
+  'Trusted': <Shield className="h-4 w-4 text-success" />,
   'Highly Trusted': <Award className="h-4 w-4 text-spark" />,
   'Authority': <TrendingUp className="h-4 w-4 text-yellow-500" />,
 };
@@ -98,7 +98,7 @@ export function TrustScoreCard({ userId }: TrustScoreCardProps) {
                 <CardTitle className="text-sm font-medium">Trust Score</CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-0">
-                <div className="text-3xl font-bold">{score}</div>
+                <div className="text-3xl font-semibold">{score}</div>
                 <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
                     <Badge variant="outline" className="flex items-center gap-1">
                         {badgeIcons[badge]}
@@ -113,8 +113,8 @@ export function TrustScoreCard({ userId }: TrustScoreCardProps) {
                         {history.slice(0, 3).map((item, index) => (
                             <div key={index} className="flex justify-between items-center text-xs text-muted-foreground">
                                 <span className="truncate">{reasonText[item.reason] || 'Update'}</span>
-                                <span className={`flex items-center font-medium ${item.delta >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                    {item.delta >= 0 ? <ArrowUp className="h-3 w-3 mr-1" /> : <ArrowDown className="h-3 w-3 mr-1" />}
+                                <span className={`flex items-center font-medium ${item.delta >= 0 ? 'text-success' : 'text-destructive'}`}>
+                                    {item.delta >= 0 ? <ArrowUp className="h-3 w-3 me-1" /> : <ArrowDown className="h-3 w-3 me-1" />}
                                     {item.delta > 0 ? `+${item.delta}` : item.delta}
                                 </span>
                             </div>

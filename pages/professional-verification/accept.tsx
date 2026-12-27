@@ -1,3 +1,4 @@
+import Logo from '@/components/Logo';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
@@ -125,17 +126,16 @@ export default function AcceptProfessionalVerificationPage() {
   const credit = outcome?.credit || 2;
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-12">
+    <main className="min-h-screen bg-background px-4 py-12">
       <div className="mx-auto max-w-xl">
         <div className="mb-2 flex justify-end gap-2 text-sm">
           <button type="button" className={lang === 'en' ? 'font-semibold underline' : 'text-muted-foreground'} onClick={() => setLang('en')}>EN</button>
           <button type="button" className={lang === 'fr' ? 'font-semibold underline' : 'text-muted-foreground'} onClick={() => setLang('fr')}>FR</button>
         </div>
-        <a href="/" className="mb-6 block text-center text-3xl font-extrabold text-blue-600">TrustedIn</a>
+        <div className="mb-6 flex justify-center"><Logo /></div>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-6 w-6 text-blue-600" />
               {L.title}
             </CardTitle>
             <CardDescription>
@@ -143,11 +143,11 @@ export default function AcceptProfessionalVerificationPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            {pageError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{pageError}</p>}
-            {notice && <p role="status" className="rounded-md bg-blue-50 p-3 text-sm text-blue-800">{notice}</p>}
+            {pageError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">{pageError}</p>}
+            {notice && <p role="status" className="rounded-md bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
             {alreadyUsed && !invitation && (
               <div className="space-y-4 text-center py-2">
-                <ShieldCheck className="mx-auto h-10 w-10 text-green-600" />
+                <ShieldCheck aria-hidden className="mx-auto h-6 w-6 text-success" />
                 <p className="text-sm text-muted-foreground">{L.used}</p>
                 {user && <p className="text-sm text-muted-foreground">{L.usedSignedIn}</p>}
                 <Button className="w-full" onClick={() => router.push(user ? '/feed' : '/auth')}>{user ? L.continue : L.signIn}</Button>
@@ -155,7 +155,7 @@ export default function AcceptProfessionalVerificationPage() {
             )}
             {invitation && (
               <>
-                <div className="rounded-lg border bg-white p-4 space-y-2">
+                <div className="space-y-1.5 rounded-md bg-muted p-4">
                   <p className="text-sm text-muted-foreground">{L.asks(invitation.candidateName)}</p>
                   <p className="font-semibold">{invitation.claim.title || L.entry}</p>
                   {invitation.claim.organization && <p>{invitation.claim.organization}</p>}
@@ -166,13 +166,13 @@ export default function AcceptProfessionalVerificationPage() {
                 {outcome ? (
                   <div className="space-y-4">
                     <div className="space-y-2 text-center py-2">
-                      <ShieldCheck className="mx-auto h-10 w-10 text-green-600" />
+                      <ShieldCheck className="mx-auto h-10 w-10 text-success" />
                       <p className="font-semibold">{outcome.decision === 'approve' ? L.confirmed : L.declined}</p>
                       <p className="text-sm text-muted-foreground">{L.thanks}</p>
-                      {outcome.creditPaid && <p className="text-sm text-green-700">{L.earned(outcome.credit)}</p>}
+                      {outcome.creditPaid && <p className="text-sm text-success">{L.earned(outcome.credit)}</p>}
                     </div>
                     {outcome.decision === 'approve' && !outcome.hasAccount && !user && (
-                      <form onSubmit={authenticate} className="space-y-3 rounded-lg border bg-white p-4">
+                      <form onSubmit={authenticate} className="space-y-3 rounded-md border p-4">
                         <p className="font-medium">{L.fullStatus}</p>
                         <p className="text-sm text-muted-foreground">
                           {L.createAccountText(invitation.email, credit)}
@@ -182,12 +182,12 @@ export default function AcceptProfessionalVerificationPage() {
                           <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} />
                         </div>
                         <Button className="w-full" type="submit" disabled={authLoading}>
-                          {authLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          {authLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                           {authMode === 'signup' ? L.createFree : L.signIn}
                         </Button>
                         <p className="text-center text-sm text-muted-foreground">
                           {authMode === 'signup' ? L.already : L.newTo}{' '}
-                          <button type="button" className="font-medium text-blue-600 underline" onClick={() => { setAuthMode(authMode === 'signup' ? 'login' : 'signup'); setPageError(''); setNotice(''); }}>
+                          <button type="button" className="font-medium text-link underline" onClick={() => { setAuthMode(authMode === 'signup' ? 'login' : 'signup'); setPageError(''); setNotice(''); }}>
                             {authMode === 'signup' ? L.signIn : L.createAccount}
                           </button>
                         </p>
@@ -206,11 +206,11 @@ export default function AcceptProfessionalVerificationPage() {
                       <Input id="verifier-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder={L.rolePlaceholder} />
                     </div>
                     <Button className="w-full" disabled={decisionLoading || name.trim().length < 2} onClick={() => respond('approve')}>
-                      {decisionLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
+                      {decisionLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="me-2 h-4 w-4" />}
                       {L.confirm}
                     </Button>
                     <Button className="w-full" variant="outline" disabled={decisionLoading} onClick={() => respond('decline')}>
-                      <ShieldQuestion className="mr-2 h-4 w-4" /> {L.cannot}
+                      <ShieldQuestion className="me-2 h-4 w-4" /> {L.cannot}
                     </Button>
                   </div>
                 )}

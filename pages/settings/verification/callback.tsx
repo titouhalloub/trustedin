@@ -27,11 +27,11 @@ export default function VerificationCallbackPage() {
 
   return (
     <Layout>
-      <div className="max-w-xl mx-auto px-4 py-12">
+      <div className="mx-auto max-w-xl py-8">
         <Card>
           <CardHeader className="text-center">
             <div className="flex justify-center mb-4">{icon}</div>
-            <CardTitle className="text-2xl">{title}</CardTitle>
+            <CardTitle className="text-xl">{title}</CardTitle>
             <CardDescription>{description}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -42,10 +42,10 @@ export default function VerificationCallbackPage() {
             )}
             <div className="flex gap-2 justify-center">
               <Link href="/settings/verification">
-                <Button variant={variant}>Back to Verification</Button>
+                <Button variant={variant}>Back to identity check</Button>
               </Link>
               <Link href="/feed">
-                <Button variant="outline">Go to Feed</Button>
+                <Button variant="outline">Go to feed</Button>
               </Link>
             </div>
             <p className="text-xs text-muted-foreground text-center pt-2">
@@ -62,31 +62,31 @@ function getStatusDisplay(status: Status | null) {
   if (!status) {
     return {
       icon: <Loader2 className="h-12 w-12 text-muted-foreground animate-spin" />,
-      title: 'Loading...',
+      title: 'Loading…',
       description: 'Please wait while we fetch your verification status.',
       variant: 'default' as const,
     };
   }
   if (status === 'Approved') {
     return {
-      icon: <CheckCircle2 className="h-12 w-12 text-green-500" />,
-      title: 'Verification Approved',
-      description: 'Your identity has been verified. Your profile now shows the verified badge.',
+      icon: <CheckCircle2 className="h-12 w-12 text-success" />,
+      title: 'Your identity is confirmed',
+      description: 'Your profile now shows the check mark.',
       variant: 'default' as const,
     };
   }
   if (status === 'Declined' || status === 'Expired' || status === 'Kyc Expired' || status === 'Abandoned') {
     return {
-      icon: <XCircle className="h-12 w-12 text-red-500" />,
-      title: 'Verification Unsuccessful',
-      description: 'We could not verify your identity this time. You can try again from the verification page.',
+      icon: <XCircle className="h-12 w-12 text-destructive" />,
+      title: 'We could not confirm your identity',
+      description: 'You can try again from the identity check page.',
       variant: 'default' as const,
     };
   }
   // Pending states
   return {
     icon: <Clock className="h-12 w-12 text-amber-500" />,
-    title: 'Verification In Progress',
+    title: 'The check is in progress',
     description: `Current status: ${status}. We will notify you once complete.`,
     variant: 'outline' as const,
   };

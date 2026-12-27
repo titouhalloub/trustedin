@@ -3,14 +3,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";// adjust path if utils is in project root
 
 const alertVariants = cva(
-  "p-4 rounded-md border-l-4",
+  "rounded-md border px-4 py-3 text-sm",
   {
     variants: {
       variant: {
-        default: "bg-gray-50 border-gray-300 text-gray-700",
-        success: "bg-green-50 border-green-500 text-green-700",
-        error: "bg-red-50 border-red-500 text-red-700",
-        warning: "bg-yellow-50 border-yellow-500 text-yellow-700",
+        default: "border-gray-200 bg-gray-100 text-foreground",
+        success: "border-green-200 bg-green-50 text-green-700",
+        error: "border-red-200 bg-red-50 text-red-700",
+        warning: "border-amber-200 bg-amber-50 text-amber-700",
       },
     },
     defaultVariants: {

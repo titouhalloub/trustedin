@@ -60,6 +60,7 @@ export default async function handler(
 
   try {
     const response = await fetch(linkedinApiUrl, {
+      signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,

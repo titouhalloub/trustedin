@@ -8,11 +8,9 @@ export default async function handler(
   const supabase = createServerSupabaseClient({ req, res });
   const { id } = req.query;
 
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -44,7 +42,7 @@ export default async function handler(
           slug,
         })
         .eq('id', id)
-        .eq('user_id', session.user.id); // Ensure only the owner can update
+        .eq('user_id', user.id); // Ensure only the owner can update
 
       if (error) {
         return res.status(500).json({ error: error.message });
@@ -57,7 +55,7 @@ export default async function handler(
         .from('papo')
         .delete()
         .eq('id', id)
-        .eq('user_id', session.user.id); // Ensure only the owner can delete
+        .eq('user_id', user.id); // Ensure only the owner can delete
 
       if (error) {
         return res.status(500).json({ error: error.message });

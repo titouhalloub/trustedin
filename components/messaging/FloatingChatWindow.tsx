@@ -9,7 +9,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { Message } from './Message';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useLinkPreview } from './useLinkPreview';
-import { mergeMessages, MESSAGE_POLL_MS } from './mergeMessages';
+import { useMessages } from './useMessages';
+import { MessageHistoryStatus } from './MessageHistoryStatus';
 import { ForwardDialog } from './ForwardDialog';
 import { EmojiPicker } from '@/components/ui/emoji-picker';
 import type { MessageType } from './Message';
@@ -25,12 +26,12 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
   const { closeChat } = useChat();
   const { toast } = useToast();
   const supabase = useSupabaseClient();
-  const [messages, setMessages] = useState<any[]>([]);
+  const { messages: rows, loading, failed, hasOlder, loadingOlder, loadOlder, addOwn } = useMessages(conversation.id, currentUser.id, 'floating-chat');
+  const messages = rows as any[];
   const [newMessage, setNewMessage] = useState('');
   const [forwardMsg, setForwardMsg] = useState<MessageType | null>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { url: draftUrl, linkPreview, loading: isFetchingPreview, request: addLinkPreview, clear: clearLinkPreview } =
@@ -44,84 +45,8 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
     if (list) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   };
 
-  useEffect(() => {
-    if (!conversation?.id || !supabase) return;
-
-    const fetchMessages = async () => {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from('messages')
-        .select('*, sender:profiles(id, full_name, avatar_url, badge_level), link_preview')
-        .eq('conversation_id', conversation.id)
-        .order('created_at', { ascending: true });
-      
-      if (error) {
-        console.error('Error fetching messages:', error);
-        setLoading(false);
-        return;
-      }
-
-      // ✅ Parse link_preview JSON safely
-      const parsed = (data || []).map((msg) => ({
-        ...msg,
-        link_preview:
-          typeof msg.link_preview === "string"
-            ? JSON.parse(msg.link_preview)
-            : msg.link_preview,
-      }));
-      setMessages(parsed);
-      setLoading(false);
-    };
-
-    fetchMessages();
-
-    const channel = supabase.channel(`floating-chat:${conversation.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversation.id}` }, 
-      async (payload) => {
-        // Ignore updates from the current user, as they are handled optimistically.
-        if (payload.new.sender_id === currentUser.id) {
-          return;
-        }
-
-        const { data: senderProfile } = await supabase
-          .from('profiles')
-          .select('id, full_name, avatar_url, badge_level')
-          .eq('id', payload.new.sender_id)
-          .single();
-        
-        const newMessageWithSender = { ...payload.new, sender: senderProfile };
-        setMessages(currentMessages => currentMessages.some(m => m.id === (newMessageWithSender as any).id) ? currentMessages : [...currentMessages, newMessageWithSender as any]);
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [conversation.id, supabase, currentUser]);
-
-  useEffect(scrollToBottom, [messages]);
-
-  // Safety net: if a live update is missed, pick the message up within a few seconds.
-  useEffect(() => {
-    if (!conversation?.id || !supabase) return;
-    let stopped = false;
-    const refresh = async () => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      const { data } = await supabase
-        .from('messages')
-        .select('*, sender:profiles(id, full_name, avatar_url, badge_level), link_preview')
-        .eq('conversation_id', conversation.id)
-        .order('created_at', { ascending: true });
-      if (stopped || !data) return;
-      const parsed = data.map((msg: any) => ({
-        ...msg,
-        link_preview: typeof msg.link_preview === 'string' ? JSON.parse(msg.link_preview) : msg.link_preview,
-      }));
-      setMessages((current) => mergeMessages(current, parsed as any) as any);
-    };
-    const timer = setInterval(refresh, MESSAGE_POLL_MS);
-    return () => { stopped = true; clearInterval(timer); };
-  }, [conversation?.id, supabase]);
+  const lastId = messages[messages.length - 1]?.id;
+  useEffect(scrollToBottom, [lastId]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -187,7 +112,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
           avatar_url: currentUser.user_metadata.avatar_url,
         }
       };
-      setMessages(currentMessages => [...currentMessages, newMessageWithSender]);
+      addOwn(newMessageWithSender);
       setNewMessage('');
       removeMedia();
       clearLinkPreview();
@@ -219,7 +144,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
   if (!participant) return null;
 
   return (
-    <div className="w-80 h-[450px] bg-background border border-border rounded-t-lg shadow-2xl flex flex-col">
+    <div className="w-80 h-[450px] bg-background border border-border rounded-t-lg shadow-card flex flex-col">
       <header className="flex items-center justify-between p-2 border-b bg-card cursor-pointer rounded-t-lg">
         <div className="flex items-center gap-2">
           <Avatar className="h-8 w-8">
@@ -228,13 +153,14 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
           </Avatar>
           <p className="font-semibold text-sm">{participant.full_name}</p>
         </div>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => closeChat(conversation.id)}>
+        <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Close chat" onClick={() => closeChat(conversation.id)}>
           <X size={16} />
         </Button>
       </header>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {loading ? <p>Loading...</p> : messages.map(msg => (
+        <MessageHistoryStatus loading={loading} failed={failed} empty={!messages.length} hasOlder={hasOlder} loadingOlder={loadingOlder} onLoadOlder={loadOlder} />
+        {messages.map(msg => (
           <Message key={msg.id} message={msg} isCurrentUser={msg.sender_id === currentUser?.id} onForward={setForwardMsg} />
         ))}
         <div ref={messagesEndRef} />
@@ -251,7 +177,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
             <div className="flex gap-3">
               {linkPreview.image && <img src={linkPreview.image} className="w-20 h-20 object-cover rounded-md" />}
               <div className="flex-1 overflow-hidden">
-                <p className="font-bold truncate">{linkPreview.title}</p>
+                <p className="font-semibold truncate">{linkPreview.title}</p>
                 <p className="text-sm text-muted-foreground line-clamp-2">{linkPreview.description}</p>
               </div>
             </div>
@@ -282,7 +208,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
             onChange={handleFileSelect}
             className="hidden"
           />
-          <Button type="button" variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()}>
+          <Button type="button" variant="ghost" size="icon" aria-label="Attach a file" onClick={() => fileInputRef.current?.click()}>
             <Paperclip className="h-4 w-4" />
           </Button>
           <Input
@@ -292,7 +218,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
             autoComplete="off"
           />
           <EmojiPicker placement="above" align="right" onSelect={(emoji) => setNewMessage((prev) => prev + emoji)} />
-          <Button type="submit" size="icon">
+          <Button type="submit" size="icon" aria-label="Send message">
             <Send className="h-4 w-4" />
           </Button>
         </div>

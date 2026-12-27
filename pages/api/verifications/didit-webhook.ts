@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+import { applyIdentityOutcome, type SubmissionStatus } from '@/lib/verificationReview';
 
 export const config = { api: { bodyParser: false } };
 
@@ -42,15 +43,18 @@ function verifySignature(body: unknown, signature: string, timestamp: string, se
   return actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
-const statusMap: Record<string, string> = {
+const statusMap: Record<string, SubmissionStatus> = {
   'Approved': 'approved',
   'Declined': 'declined',
   'In Review': 'pending',
-  'Not Started': 'pending',
   'Resubmitted': 'pending',
   'Abandoned': 'abandoned',
+  'Expired': 'expired',
   'Kyc Expired': 'expired',
 };
+
+// The member has not finished yet, so there is nothing to record.
+const UNFINISHED = ['Not Started', 'In Progress', 'Awaiting User'];
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -82,6 +86,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).json({ received: true, ignored: true });
   }
 
+  if (UNFINISHED.includes(event.status)) return res.status(200).json({ received: true, ignored: true });
+
   const userId = typeof event.vendor_data === 'string' ? event.vendor_data : '';
   const sessionId = typeof event.session_id === 'string' ? event.session_id : '';
   const eventId = typeof event.event_id === 'string' ? event.event_id : '';
@@ -109,7 +115,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const { data: submission, error: submissionError } = await supabase
       .from('verification_submissions')
-      .select('id, user_id, created_at')
+      .select('id, user_id, status')
       .eq('provider_session_id', sessionId)
       .eq('user_id', userId)
       .maybeSingle();
@@ -121,25 +127,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ received: true, ignored: true });
     }
 
-    const { error: updateError } = await supabase.from('verification_submissions')
-      .update({
-        status,
-        provider_event_id: eventId,
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq('id', submission.id);
-    if (updateError) throw updateError;
-
-    // Only the user's latest Didit session controls the summary profile flag.
-    const { data: latest } = await supabase.from('verification_submissions')
-      .select('id').eq('user_id', userId).eq('verification_type', 'didit')
-      .order('created_at', { ascending: false }).limit(1).maybeSingle();
-
-    if (latest?.id === submission.id) {
-      const verificationLevel = status === 'approved' ? 'verified' : 'pending';
-      const { error: profileError } = await supabase.from('profiles')
-        .update({ verification_level: verificationLevel }).eq('id', userId);
-      if (profileError) throw profileError;
+    // A late "in review" event must not undo a decision that has already arrived.
+    if (!(status === 'pending' && submission.status !== 'pending')) {
+      // The profile is updated first: if it fails, Didit sends the event again and the stored status is still the old one.
+      await applyIdentityOutcome(supabase, submission, status);
+      const { error: updateError } = await supabase.from('verification_submissions')
+        .update({ status, provider_event_id: eventId, reviewed_at: new Date().toISOString() })
+        .eq('id', submission.id);
+      if (updateError) throw updateError;
     }
 
     const { error: eventInsertError } = await supabase.from('didit_webhook_events')

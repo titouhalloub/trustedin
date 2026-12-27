@@ -3,6 +3,7 @@
 import { GetServerSidePropsContext } from "next";
 import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
 import Link from "next/link";
+import { decryptToken } from "@/lib/tokenCrypto";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -47,7 +48,7 @@ export default function GitHubDataPage({ repos, error }: GitHubDataPageProps) {
 
   return (
     <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-bold mb-6">Your GitHub Repositories</h1>
+      <h1 className="text-3xl font-semibold mb-6">Your GitHub Repositories</h1>
       {repos && repos.length > 0 ? (
         <ul className="space-y-4">
           {repos.map((repo) => (
@@ -99,7 +100,7 @@ export async function getServerSideProps(ctx: GetServerSidePropsContext) {
   }
 
   const reposResp = await fetch("https://api.github.com/user/repos?type=owner&sort=updated", {
-    headers: { Authorization: `Bearer ${githubProfile.token}` },
+    headers: { Authorization: `Bearer ${decryptToken(githubProfile.token)}` },
   });
 
   if (!reposResp.ok) return { props: { repos: null, error: "Failed to fetch data from GitHub. The token might be expired or invalid." } };

@@ -15,6 +15,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const supabase = createPagesServerClient({ req, res });
 
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return res.status(401).json({ error: 'Not authenticated' });
+
   // Fetch profile to get current score and badge
   const { data: profile, error: profileError } = await supabase
     .from('profiles')

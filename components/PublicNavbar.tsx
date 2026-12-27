@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSession } from '@supabase/auth-helpers-react';
 import Logo from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
 
 const LINKS = [
-  { href: '/#features', label: 'Features' },
-  { href: '/#report', label: 'Trust Report' },
+  { href: '/#features', label: 'What you get' },
+  { href: '/#report', label: 'How it works' },
   { href: '/subscriptions', label: 'Pricing' },
-  { href: '/auth', label: 'Sign In' },
 ];
 
 const FOCUSABLE = 'a[href], button:not([disabled])';
 
 export const PublicNavbar = () => {
+  const session = useSession();
+  const links = session ? LINKS.filter((link) => !link.href.startsWith('/#')) : [...LINKS, { href: '/auth', label: 'Sign in' }];
+  const main = session ? { href: '/feed', label: 'Open Trustedin' } : { href: '/auth?view=sign_up', label: 'Create profile' };
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const openButton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -64,19 +67,19 @@ export const PublicNavbar = () => {
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Logo className="hidden sm:inline-flex" />
         <Logo variant="mark" className="sm:hidden" />
 
         {/* Desktop navigation */}
         <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
-          {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="font-medium text-muted-foreground hover:text-primary">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className="text-sm text-muted-foreground hover:text-foreground">
               {l.label}
             </Link>
           ))}
           <Button asChild>
-            <Link href="/auth?view=sign_up">Get Started</Link>
+            <Link href={main.href}>{main.label}</Link>
           </Button>
         </nav>
 
@@ -106,8 +109,8 @@ export const PublicNavbar = () => {
         aria-hidden={!isMenuOpen}
         inert={!isMenuOpen}
         onKeyDown={trapTab}
-        className={`fixed right-0 top-0 z-50 h-full w-72 max-w-[85vw] border-l bg-background shadow-2xl transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden ${
-          isMenuOpen ? 'translate-x-0' : 'translate-x-full'
+        className={`fixed right-0 top-0 z-50 h-full w-72 max-w-[85vw] border-l bg-background transition-[transform,visibility] duration-300 ease-in-out motion-reduce:transition-none md:hidden ${
+          isMenuOpen ? 'visible translate-x-0 shadow-modal' : 'invisible translate-x-full'
         }`}
       >
         <div className="flex justify-end p-3">
@@ -116,19 +119,19 @@ export const PublicNavbar = () => {
           </Button>
         </div>
         <nav className="flex flex-col px-3" aria-label="Mobile">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               onClick={close}
-              className="flex min-h-12 items-center rounded-md px-3 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground"
+              className="flex min-h-12 items-center rounded-md px-3 text-base font-medium hover:bg-accent"
             >
               {l.label}
             </Link>
           ))}
           <Button asChild size="lg" className="mt-4 h-12">
-            <Link href="/auth?view=sign_up" onClick={close}>
-              Get Started
+            <Link href={main.href} onClick={close}>
+              {main.label}
             </Link>
           </Button>
         </nav>

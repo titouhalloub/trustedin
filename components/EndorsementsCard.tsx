@@ -115,12 +115,12 @@ export function EndorsementsCard({ profileId, viewerId, canEndorse, name }: Prop
           </ul>
         )}
         {recs.map((r) => (
-          <blockquote key={r.id} className="border-l-2 pl-3">
+          <blockquote key={r.id} className="border-s-2 ps-3">
             <p>{r.body}</p>
             <footer className="mt-1 text-xs text-muted-foreground">
               {r.endorser?.full_name || r.endorser?.username || 'a connection'}
               {r.endorser_id === viewerId && (
-                <button className="ml-2 hover:underline" onClick={() => remove(r.id)}>Remove</button>
+                <button className="ms-2 hover:underline" onClick={() => remove(r.id)}>Remove</button>
               )}
             </footer>
           </blockquote>
@@ -139,9 +139,9 @@ export function EndorsementsCard({ profileId, viewerId, canEndorse, name }: Prop
             <Button variant={kind === 'recommendation' ? 'default' : 'outline'} size="sm" onClick={() => setKind('recommendation')}>Written recommendation</Button>
           </div>
           {kind === 'endorsement' ? (
-            <Input value={skill} onChange={(e) => setSkill(e.target.value.slice(0, 60))} placeholder="Skill, e.g. Negotiation" />
+            <Input aria-label="Skill" value={skill} onChange={(e) => setSkill(e.target.value.slice(0, 60))} placeholder="Skill, e.g. Negotiation" />
           ) : (
-            <Textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 600))} rows={5} placeholder="How have you worked together? (at least 20 characters)" />
+            <Textarea aria-label="Recommendation" value={body} onChange={(e) => setBody(e.target.value.slice(0, 600))} rows={5} placeholder="How have you worked together? (at least 20 characters)" />
           )}
           <DialogFooter>
             <Button disabled={!valid || saving} onClick={submit}>Publish</Button>

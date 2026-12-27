@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import RequestVerificationButton from '@/components/profile/RequestVerificationButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Briefcase, Calendar, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 interface Experience {
   id: string;
@@ -49,25 +49,20 @@ export default function ExperienceSection({ userId }: ExperienceSectionProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center"><Briefcase className="mr-2 h-5 w-5" /> Experience</CardTitle>
+        <CardTitle>Experience</CardTitle>
       </CardHeader>
       <CardContent>
-        <ul className="space-y-4">
+        <ul className="divide-y">
           {experiences.length > 0 ? experiences.map((exp) => (
-            <li key={exp.id} className="flex space-x-4">
-              <div className="flex-shrink-0">
-                <div className="h-12 w-12 bg-muted rounded-md flex items-center justify-center">
-                  <Briefcase className="h-6 w-6 text-muted-foreground" />
-                </div>
-              </div>
+            <li key={exp.id} className="py-4 first:pt-0 last:pb-0">
               <div>
-                <p className="font-bold">{exp.title}</p>
+                <p className="text-sm font-medium">{exp.title}</p>
                 <p className="text-sm">{exp.company}</p>
-                <p className="text-xs text-muted-foreground">{new Date(exp.start_date).toLocaleDateString()} - {exp.end_date ? new Date(exp.end_date).toLocaleDateString() : 'Present'}</p>
+                <p className="text-[13px] text-muted-foreground">{new Date(exp.start_date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })} – {exp.end_date ? new Date(exp.end_date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'Present'}</p>
                 <div className="mt-2"><RequestVerificationButton relatedEntityId={exp.id} /></div>
               </div>
             </li>
-          )) : <p className="text-muted-foreground">No work experience has been added yet.</p>}
+          )) : <li className="text-sm text-muted-foreground">Add your work experience under Edit profile.</li>}
         </ul>
       </CardContent>
     </Card>

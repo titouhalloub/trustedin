@@ -144,6 +144,7 @@ export interface JobWithProfile extends Job {
   profiles: { full_name: string | null } | null;
   organizations?: { name: string } | null;
   job_applications: { candidate_id: string }[];
+  has_applied?: boolean;
 }
 
 export type PapoEngine = 'legacy' | 'heyputer' | 'v0';

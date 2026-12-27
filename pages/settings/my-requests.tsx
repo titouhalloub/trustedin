@@ -1,13 +1,14 @@
+import { UserAvatar } from '@/components/UserAvatar';
+import { PageHeader } from '@/components/PageHeader';
 import { GetServerSideProps, NextPage } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { User } from '@supabase/supabase-js';
 import { useEffect, useState, useCallback } from 'react';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Send } from 'lucide-react';
-import Image from 'next/image';
 
 // Define the shape of a sent verification request
 interface SentVerificationRequest {
@@ -70,44 +71,29 @@ const SentRequestsList = () => {
   }
 
   if (error) {
-    return <div className="text-red-500 text-center py-10">Error loading requests: {error}</div>;
+    return <div className="text-destructive text-center py-10">Error loading requests: {error}</div>;
   }
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>My Sent Requests</CardTitle>
-        <CardDescription>Track the status of verification requests you have sent to others.</CardDescription>
-      </CardHeader>
-      <CardContent>
+      <CardContent className="pt-4 sm:pt-5">
         {requests.length === 0 ? (
-          <div className="text-center py-10 text-muted-foreground"><Send className="mx-auto h-12 w-12" />You haven't sent any requests yet.</div>
+          <p className="py-10 text-center text-sm text-muted-foreground">You have not sent any requests yet.</p>
         ) : (
           <Table>
-            <TableHeader><TableRow><TableHead>Verifier</TableHead><TableHead>Sent On</TableHead><TableHead className="text-right">Status</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Verifier</TableHead><TableHead>Sent on</TableHead><TableHead className="text-end">Status</TableHead></TableRow></TableHeader>
             <TableBody>
               {requests.map((req) => (
                 <TableRow key={req.id}>
                   <TableCell className="flex items-center gap-3">
-                    {req.verifier?.avatar_url ? (
-                      <Image
-                        src={req.verifier.avatar_url}
-                        width={40} height={40}
-                        className="rounded-full"
-                        alt={req.verifier.full_name || 'User'}
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-medium">
-                        {(req.verifier?.full_name?.[0] || req.verifier?.username?.[0] || '?').toUpperCase()}
-                      </div>
-                    )}
+                    <UserAvatar name={req.verifier?.full_name} src={req.verifier?.avatar_url} />
                     <div>
-                      <div className="font-medium">{req.verifier?.full_name || 'N/A'}</div>
+                      <div className="font-medium">{req.verifier?.full_name || 'Member'}</div>
                       <div className="text-sm text-muted-foreground">@{req.verifier?.username || 'user'}</div>
                     </div>
                   </TableCell>
                   <TableCell>{new Date(req.created_at).toLocaleDateString()}</TableCell>
-                  <TableCell className="text-right"><Badge variant={getStatusVariant(req.status)}>{req.status}</Badge></TableCell>
+                  <TableCell className="text-end"><Badge variant={getStatusVariant(req.status)}>{req.status}</Badge></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -120,16 +106,17 @@ const SentRequestsList = () => {
 
 const MyRequestsPage: NextPage = () => {
   return (
-    <div className="min-h-screen bg-gray-50/50 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-4xl mx-auto space-y-4"><a href="/settings" className="block text-sm text-blue-600 underline">← Settings</a><a href="/settings/verification-inbox" className="text-sm text-blue-600 underline">Verification requests sent to me</a><SentRequestsList /></div>
-    </div>
+    <main className="page max-w-4xl">
+      <PageHeader title="Requests I sent" description="People you asked to confirm your experience or education." back={{ href: '/settings/verification-inbox', label: 'Requests to confirm' }} />
+      <SentRequestsList />
+    </main>
   );
 };
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const supabase = createPagesServerClient(context);
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { redirect: { destination: '/login', permanent: false } };
+  if (!user) return { redirect: { destination: '/auth', permanent: false } };
   return { props: { user } };
 };
 

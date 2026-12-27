@@ -1,58 +1,20 @@
-import { JobWithProfile } from '@/lib/types';
-import { Briefcase, MapPin, DollarSign } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import type { JobWithProfile } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
+import { jobPublisher, salaryText } from '@/lib/jobs';
+import { cn } from '@/lib/utils';
 
-interface JobListItemProps {
-  job: JobWithProfile;
-  onSelect: (job: JobWithProfile) => void;
-  isSelected: boolean;
-}
-
-const JobListItem = ({ job, onSelect, isSelected }: JobListItemProps) => {
-  const publisher = job.is_external
-    ? job.company_name || job.source_name || 'External employer'
-    : job.organizations?.name || job.profiles?.full_name || 'A Recruiter';
-
+export default function JobListItem({ job, onSelect, isSelected }: { job: JobWithProfile; onSelect: (job: JobWithProfile) => void; isSelected: boolean }) {
+  const facts = [job.location, job.employment_type, job.seniority_level, salaryText(job)].filter(Boolean);
   return (
-    <button
-      onClick={() => onSelect(job)}
-      className={cn("w-full text-left bg-background border rounded-lg p-6 shadow-sm hover:bg-muted/50 transition-all", isSelected && "ring-2 ring-primary bg-muted/50")}
-    >
-      <div className="flex justify-between items-start gap-3">
-        <div>
-          <h2 className="text-xl font-semibold text-primary">{job.title}</h2>
-          <p className="text-muted-foreground text-sm">
-            {job.is_external ? `At ${publisher}` : `Posted by ${publisher}`}
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-2 shrink-0">
-          <span className="text-sm text-muted-foreground">
-            {new Date(job.created_at).toLocaleDateString()}
-          </span>
-          {job.is_external && <Badge variant="outline">External · {job.source_name}</Badge>}
-        </div>
-      </div>
-      <div className="mt-4 space-y-2">
-        <div className="flex items-center gap-2 text-sm">
-          <Briefcase className="h-4 w-4 text-muted-foreground" />
-          <span>{job.employment_type} - {job.seniority_level}</span>
-        </div>
-        {job.location && (
-          <div className="flex items-center gap-2 text-sm">
-            <MapPin className="h-4 w-4 text-muted-foreground" />
-            <span>{job.location}</span>
-          </div>
-        )}
-        {(job.salary_min || job.salary_max) && (
-          <div className="flex items-center gap-2 text-sm">
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-            <span>{job.salary_min ?? ''} - {job.salary_max ?? ''} {job.salary_currency} {job.salary_type}</span>
-          </div>
-        )}
-      </div>
+    <button type="button" aria-pressed={isSelected} onClick={() => onSelect(job)}
+      className={cn('block w-full border-b px-4 py-3 text-start last:border-b-0 hover:bg-accent focus-visible:relative focus-visible:z-10', isSelected && 'bg-accent shadow-[inset_2px_0_0_hsl(var(--foreground))] rtl:shadow-[inset_-2px_0_0_hsl(var(--foreground))]')}>
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0 break-words text-sm font-medium">{job.title}</span>
+        <span className="shrink-0 text-xs text-muted-foreground">{new Date(job.created_at).toLocaleDateString()}</span>
+      </span>
+      <span className="mt-0.5 block text-[13px] text-muted-foreground">{jobPublisher(job)}</span>
+      <span className="mt-1 block text-[13px] text-muted-foreground">{facts.join(' · ')}</span>
+      {(job.has_applied || job.is_external) && <span className="mt-2 flex flex-wrap gap-1.5">{job.has_applied && <Badge variant="success">Applied</Badge>}{job.is_external && <Badge variant="outline">From {job.source_name}</Badge>}</span>}
     </button>
   );
-};
-
-export default JobListItem;
+}

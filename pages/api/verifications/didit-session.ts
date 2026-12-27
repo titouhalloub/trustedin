@@ -1,6 +1,8 @@
 // Creates a Didit session and records its provider session ID before returning the URL.
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
+import { getBaseUrl } from '@/lib/baseUrl';
+import { requireUser } from '@/lib/orgAccess';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -9,13 +11,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const supabase = createPagesServerClient({ req, res });
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return res.status(401).json({ error: 'Unauthorized' });
+    const ctx = await requireUser(req, res);
+    if (!ctx) return;
+    const { user, admin: supabase } = ctx;
+    // Each session is billed by Didit.
+    if (!(await enforceRateLimit(supabase, res, { action: 'didit-session', userId: user.id, max: 5, windowSeconds: 86400 }))) return;
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('id, username, full_name, avatar_url, bio')
+      .select('id')
       .eq('id', user.id)
       .single();
     if (profileError || !profile) return res.status(404).json({ error: 'Profile not found' });
@@ -27,16 +31,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const payload = {
-      workflow_id: '177924b6-47b3-4744-807e-ea195de3ad3d',
+      workflow_id: process.env.DIDIT_WORKFLOW_ID || '177924b6-47b3-4744-807e-ea195de3ad3d',
       vendor_data: profile.id,
-      callback: `${process.env.NEXT_PUBLIC_SITE_URL}/settings/verification/callback`,
-      metadata: JSON.stringify({
-        user_id: profile.id,
-        username: profile.username,
-        full_name: profile.full_name,
-        avatar_url: profile.avatar_url,
-        bio: profile.bio,
-      }),
+      callback: `${getBaseUrl()}/settings/verification/callback`,
       language: 'en',
       contact_details: { email: user.email },
     };
@@ -49,6 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         'x-api-key': diditApiKey,
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000),
     });
 
     const providerResponse = await response.json();
@@ -74,6 +72,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       console.error('Could not persist Didit session association.');
       return res.status(500).json({ error: 'Could not save verification session.' });
     }
+
+    // Earlier checks that were opened and left are closed. If one of them is still finished later, its result is accepted.
+    const { error: closeError } = await supabase.from('verification_submissions').update({ status: 'abandoned' })
+      .eq('user_id', user.id).eq('verification_type', 'didit').eq('status', 'pending')
+      .is('provider_event_id', null).neq('provider_session_id', String(providerSessionId));
+    if (closeError) console.error('Earlier Didit sessions could not be closed:', closeError.message);
 
     return res.status(200).json({ session_url: sessionUrl });
   } catch {

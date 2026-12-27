@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
+import { PageHeader } from '@/components/PageHeader';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -64,7 +64,30 @@ export default function ScoringAdminPage() {
     }
     toast({ title: ok });
     await load();
-    return data;
+    return data ?? true;
+  };
+
+  // The database recalculates the first members at once; this finishes the rest in batches.
+  const recalculate = async (fn: string, args: Record<string, unknown>, ok: string) => {
+    if ((await rpc(fn, args, ok)) === null) return;
+    setBusy(true);
+    let total = 0;
+    for (let round = 0; round < 50; round += 1) {
+      const response = await fetch('/api/cron/refresh-scores', { method: 'POST' }).catch(() => null);
+      const answer = await response?.json().catch(() => null);
+      if (!response?.ok) {
+        toast({ title: 'Some scores are not updated yet', description: answer?.error || 'The daily update will finish them.', variant: 'destructive' });
+        break;
+      }
+      total += answer.refreshed;
+      if (answer.finished) {
+        toast(answer.failed
+          ? { title: `${answer.failed} scores could not be calculated`, description: `${total} more recalculated. The member ids are in the server log.`, variant: 'destructive' }
+          : { title: 'All scores are up to date', description: `${total} more recalculated.` });
+        break;
+      }
+    }
+    setBusy(false);
   };
 
   const parse = (): any | null => {
@@ -85,21 +108,16 @@ export default function ScoringAdminPage() {
     load();
   };
 
-  if (isAdmin === null) return <main className="p-6">Loading...</main>;
-  if (!isAdmin) return <main className="p-6">This page is for administrators.</main>;
+  if (isAdmin === null) return <main className="page text-sm">Loading…</main>;
+  if (!isAdmin) return <main className="page text-sm">This page is for administrators.</main>;
 
   const mine = profiles.filter((p) => p.persona === persona && (p as any).kind === 'platform');
   const pending = proposals.filter((p) => p.status === 'pending');
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-4 pb-24 sm:p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Trust Score configuration</h1>
-          <Link href="/admin" className="text-sm text-muted-foreground hover:underline">Back to admin</Link>
-        </div>
-        <Button variant="outline" disabled={busy} onClick={runAgent}>Run agent now</Button>
-      </div>
+    <main className="page space-y-6 pb-24">
+      <PageHeader title="Trust Score settings" back={{ href: '/admin', label: 'Admin' }}
+        actions={<Button variant="outline" disabled={busy} onClick={runAgent}>Run agent now</Button>} />
 
       <div className="flex flex-wrap gap-2">
         {PERSONAS.map((p) => (
@@ -124,11 +142,11 @@ export default function ScoringAdminPage() {
               <Button size="sm" variant="ghost" onClick={() => { setJson(JSON.stringify(p.config, null, 2)); setBacktest(null); }}>Load</Button>
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => runBacktest(p.config)}>Backtest</Button>
               {p.status === 'draft' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => rpc('admin_set_shadow', { p_id: p.id }, 'Shadow mode on')}>Shadow</Button>}
-              {p.status !== 'active' && <Button size="sm" disabled={busy} onClick={() => { if (confirm('Publish this version and recompute every score?')) rpc('admin_publish_scoring_profile', { p_id: p.id }, 'Published'); }}>Publish</Button>}
+              {p.status !== 'active' && <Button size="sm" disabled={busy} onClick={() => { if (confirm('Publish this version and recompute every score?')) recalculate('admin_publish_scoring_profile', { p_id: p.id }, 'Published'); }}>Publish</Button>}
             </div>
           ))}
           {mine.some((p) => p.status === 'archived') && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => { if (confirm('Roll back to the previous version?')) rpc('admin_rollback_scoring', { p_persona: persona }, 'Rolled back'); }}>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => { if (confirm('Roll back to the previous version?')) recalculate('admin_rollback_scoring', { p_persona: persona }, 'Rolled back'); }}>
               Roll back to previous
             </Button>
           )}

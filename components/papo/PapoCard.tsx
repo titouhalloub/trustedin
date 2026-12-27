@@ -1,3 +1,4 @@
+import { useToast } from '@/components/ui/use-toast';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Heart, MessageCircle, Eye, Share2 } from 'lucide-react';
@@ -22,6 +23,7 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
   const [imgFailed, setImgFailed] = useState(false);
   const [liked, setLiked] = useState(initialLiked);
   const [likeCount, setLikeCount] = useState(papo.likes ?? 0);
+  const { toast } = useToast();
   const [likePending, setLikePending] = useState(false);
   const showPreview = finalPreview && !imgFailed;
 
@@ -53,6 +55,13 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
       setLikePending(false);
     }
   };
+  const handleShare = async () => {
+    const url = window.location.origin + href;
+    try {
+      if (navigator.share) await navigator.share({ title: headline, url });
+      else { await navigator.clipboard.writeText(url); toast({ title: 'Link copied' }); }
+    } catch { /* the member closed the share window */ }
+  };
   const headline = papo.metadata?.headline || papo.title || 'Untitled Papo';
   const description = papo.metadata?.description || '';
   const tags = papo.metadata?.tags || [];
@@ -64,7 +73,7 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
   if (variant === 'compact') {
     return (
       <Link href={href} className="block w-64 flex-shrink-0 group">
-        <div className="rounded-xl overflow-hidden border bg-card hover:shadow-md transition-shadow">
+        <div className="overflow-hidden rounded-md bg-card shadow-card">
           <div className="aspect-[4/3] bg-muted relative">
             {showPreview ? (
               <img src={finalPreview} alt={headline} className="w-full h-full object-cover" onError={() => setImgFailed(true)} />
@@ -73,7 +82,7 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
             )}
           </div>
           <div className="p-3">
-            <p className="font-semibold text-sm line-clamp-2 group-hover:text-primary">{headline}</p>
+            <p className="font-semibold text-sm line-clamp-2 group-hover:underline">{headline}</p>
             <p className="text-xs text-muted-foreground mt-1">@{authorUsername}</p>
           </div>
         </div>
@@ -82,7 +91,7 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
   }
 
   return (
-    <article className="rounded-xl border bg-card overflow-hidden hover:shadow-md transition-shadow">
+    <article className="overflow-hidden rounded-md bg-card shadow-card">
       <div className="flex items-center gap-3 p-4">
         <Avatar className="h-10 w-10">
           <AvatarImage src={papo.author?.avatar_url || undefined} />
@@ -109,7 +118,7 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
       </Link>
       <div className="p-4">
         <Link href={href}>
-          <h3 className="font-semibold text-lg hover:text-primary line-clamp-2">{headline}</h3>
+          <h3 className="font-semibold text-lg line-clamp-2 hover:underline">{headline}</h3>
         </Link>
         {description && (
           <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{description}</p>
@@ -117,7 +126,7 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2">
             {tags.slice(0, 5).map((tag) => (
-              <span key={tag} className="text-xs text-primary">#{tag}</span>
+              <span key={tag} className="text-xs text-muted-foreground">#{tag}</span>
             ))}
           </div>
         )}
@@ -135,11 +144,11 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
             <Heart className={cn('h-4 w-4', liked && 'fill-current')} />
             {likeCount}
           </button>
-          <Link href={href} className="flex items-center gap-1 hover:text-primary">
+          <Link href={href} className="flex items-center gap-1 hover:text-foreground">
             <MessageCircle className="h-4 w-4" /> {comments}
           </Link>
           <span className="flex items-center gap-1"><Eye className="h-4 w-4" /> {views}</span>
-          <button className="flex items-center gap-1 hover:text-primary ml-auto">
+          <button type="button" onClick={handleShare} className="ms-auto flex items-center gap-1 hover:text-foreground">
             <Share2 className="h-4 w-4" /> Share
           </button>
         </div>

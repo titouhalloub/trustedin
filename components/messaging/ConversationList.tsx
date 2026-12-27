@@ -11,8 +11,8 @@ interface ConversationListProps {
 
 export function ConversationList({ conversations, onSelectConversation, selectedConversationId }: ConversationListProps) {
   const title = (
-    <div className="px-5 pb-3 pt-5">
-      <h2 className="text-xl font-semibold tracking-tight">Messages</h2>
+    <div className="flex h-14 shrink-0 items-center border-b px-4">
+      <h2 className="text-base font-semibold">Messages</h2>
     </div>
   );
 
@@ -30,7 +30,7 @@ export function ConversationList({ conversations, onSelectConversation, selected
   return (
     <div className="flex h-full flex-col">
       {title}
-      <div className="flex-grow space-y-0.5 overflow-y-auto px-2 pb-2">
+      <div className="flex-grow overflow-y-auto">
         {conversations.map((convo) => {
           const participant = convo.other_participant;
           if (!participant) return null;
@@ -42,22 +42,22 @@ export function ConversationList({ conversations, onSelectConversation, selected
               key={convo.id}
               onClick={() => onSelectConversation(convo)}
               aria-current={selected ? 'true' : undefined}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                selected ? 'bg-accent' : 'hover:bg-muted/60'
+              className={`flex w-full items-center gap-3 border-b px-4 py-3 text-start focus-visible:relative focus-visible:z-10 ${
+                selected ? 'bg-accent' : 'hover:bg-accent'
               }`}
             >
-              <Avatar className="h-11 w-11">
+              <Avatar className="h-10 w-10">
                 <AvatarImage src={participant.avatar_url ?? undefined} alt={participant.full_name} />
                 <AvatarFallback>{getInitials(participant.full_name)}</AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-grow">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate font-medium">{participant.full_name}</p>
+                  <p className="truncate text-sm font-medium">{participant.full_name}</p>
                   <time className="shrink-0 text-xs text-muted-foreground">
                     {convo.last_message_at ? formatDistanceToNow(new Date(convo.last_message_at), { addSuffix: false }) : ''}
                   </time>
                 </div>
-                <p className="truncate text-sm text-muted-foreground">{convo.last_message?.content || 'No messages yet'}</p>
+                <p className="truncate text-[13px] text-muted-foreground">{convo.last_message?.content || 'No messages yet'}</p>
               </div>
             </button>
           );

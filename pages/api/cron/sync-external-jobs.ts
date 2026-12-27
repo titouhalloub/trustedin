@@ -457,6 +457,93 @@ async function syncDjezzy(
   return { status: 'success', received: collected.length, upserted };
 }
 
+async function syncJobicy(supabase: ReturnType<typeof createSupabaseAdminClient>) {
+  const collected: NonNullable<ReturnType<typeof normalize>>[] = [];
+  let cursor: string | null = null;
+
+  for (let page = 0; page < MAX_FEED_PAGES; page += 1) {
+    const params = new URLSearchParams({ count: String(PAGE_SIZE) });
+    if (cursor) params.set('cursor', cursor);
+    const payload = await fetchJson<JobicyResponse>(`${JOBICY_API}?${params.toString()}`);
+    if (payload.success === false) throw new Error(payload.error || 'Jobicy returned an unsuccessful response');
+    for (const job of payload.jobs || []) {
+      const row = normalize(job);
+      if (row) collected.push(row);
+    }
+    cursor = payload.nextCursor || null;
+    if (!cursor) break;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+
+  let upserted = 0;
+  if (collected.length) {
+    const { data, error } = await supabase
+      .from('external_jobs')
+      .upsert(collected, { onConflict: 'source,source_job_id' })
+      .select('id');
+    if (error) throw error;
+    upserted = data?.length || 0;
+  }
+
+  // Reconcile older records that have fallen outside Jobicy's seven-day discovery feed.
+  const { data: stored, error: storedError } = await supabase
+    .from('external_jobs')
+    .select('id, source_job_id')
+    .eq('source', 'jobicy')
+    .eq('status', 'active')
+    .limit(500);
+  if (storedError) throw storedError;
+
+  let statusChecked = 0;
+  let closed = 0;
+  for (let offset = 0; offset < (stored || []).length; offset += 100) {
+    const batch = (stored || []).slice(offset, offset + 100);
+    if (!batch.length) continue;
+    const ids = batch.map(row => row.source_job_id).filter(id => /^\d+$/.test(id));
+    if (!ids.length) continue;
+    const statusPayload = await fetchJson<{ jobs?: { id: number | string; status: string }[] }>(
+      `${JOBICY_STATUS_API}?ids=${encodeURIComponent(ids.join(','))}`
+    );
+    for (const item of statusPayload.jobs || []) {
+      const row = batch.find(candidate => candidate.source_job_id === String(item.id));
+      if (!row) continue;
+      statusChecked += 1;
+      if (item.status === 'closed') {
+        const { error } = await supabase.from('external_jobs').update({
+          status: 'expired',
+          last_checked_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }).eq('id', row.id);
+        if (error) throw error;
+        closed += 1;
+      } else if (item.status === 'unknown') {
+        const { error } = await supabase.from('external_jobs').update({
+          status: 'needs_review',
+          last_checked_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }).eq('id', row.id);
+        if (error) throw error;
+      } else if (item.status === 'active') {
+        await supabase.from('external_jobs').update({
+          last_checked_at: new Date().toISOString(),
+        }).eq('id', row.id);
+      }
+    }
+  }
+
+  return { status: 'success' as const, received: collected.length, upserted, statusChecked, closed };
+}
+
+/** One source being down must not stop the others from being updated. */
+async function runSource<T extends { status: string }>(name: string, sync: () => Promise<T>): Promise<T | { status: 'error'; message: string }> {
+  try {
+    return await sync();
+  } catch (error) {
+    console.error(`[external-jobs-sync] ${name} sync failed:`, error);
+    return { status: 'error', message: error instanceof Error ? error.message : `${name} sync failed` };
+  }
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
@@ -468,122 +555,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  try {
-    const supabase = createSupabaseAdminClient();
-    const collected: NonNullable<ReturnType<typeof normalize>>[] = [];
-    let cursor: string | null = null;
-
-    for (let page = 0; page < MAX_FEED_PAGES; page += 1) {
-      const params = new URLSearchParams({ count: String(PAGE_SIZE) });
-      if (cursor) params.set('cursor', cursor);
-      const payload = await fetchJson<JobicyResponse>(`${JOBICY_API}?${params.toString()}`);
-      if (payload.success === false) throw new Error(payload.error || 'Jobicy returned an unsuccessful response');
-      for (const job of payload.jobs || []) {
-        const row = normalize(job);
-        if (row) collected.push(row);
-      }
-      cursor = payload.nextCursor || null;
-      if (!cursor) break;
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    }
-
-    let upserted = 0;
-    if (collected.length) {
-      const { data, error } = await supabase
-        .from('external_jobs')
-        .upsert(collected, { onConflict: 'source,source_job_id' })
-        .select('id');
-      if (error) throw error;
-      upserted = data?.length || 0;
-    }
-
-    // Reconcile older records that have fallen outside Jobicy's seven-day discovery feed.
-    const { data: stored, error: storedError } = await supabase
-      .from('external_jobs')
-      .select('id, source_job_id')
-      .eq('source', 'jobicy')
-      .eq('status', 'active')
-      .limit(500);
-    if (storedError) throw storedError;
-
-    let statusChecked = 0;
-    let closed = 0;
-    for (let offset = 0; offset < (stored || []).length; offset += 100) {
-      const batch = (stored || []).slice(offset, offset + 100);
-      if (!batch.length) continue;
-      const ids = batch.map(row => row.source_job_id).filter(id => /^\d+$/.test(id));
-      if (!ids.length) continue;
-      const statusPayload = await fetchJson<{ jobs?: { id: number | string; status: string }[] }>(
-        `${JOBICY_STATUS_API}?ids=${encodeURIComponent(ids.join(','))}`
-      );
-      for (const item of statusPayload.jobs || []) {
-        const row = batch.find(candidate => candidate.source_job_id === String(item.id));
-        if (!row) continue;
-        statusChecked += 1;
-        if (item.status === 'closed') {
-          const { error } = await supabase.from('external_jobs').update({
-            status: 'expired',
-            last_checked_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          }).eq('id', row.id);
-          if (error) throw error;
-          closed += 1;
-        } else if (item.status === 'unknown') {
-          const { error } = await supabase.from('external_jobs').update({
-            status: 'needs_review',
-            last_checked_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          }).eq('id', row.id);
-          if (error) throw error;
-        } else if (item.status === 'active') {
-          await supabase.from('external_jobs').update({
-            last_checked_at: new Date().toISOString(),
-          }).eq('id', row.id);
-        }
-      }
-    }
-
-    let usaJobsResult: UsaJobsSyncResult;
-    try {
-      usaJobsResult = await syncUsaJobs(supabase);
-    } catch (error) {
-      console.error('[external-jobs-sync] USAJOBS sync failed:', error);
-      usaJobsResult = {
-        status: 'error',
-        message: error instanceof Error ? error.message : 'USAJOBS sync failed',
-        received: 0,
-        upserted: 0,
-      };
-    }
-
-    const remoteOkResult = await syncRemoteOk(supabase);
-    let djezzyResult: DjezzySyncResult;
-    try {
-      djezzyResult = await syncDjezzy(supabase);
-    } catch (error) {
-      console.error('[external-jobs-sync] Djezzy RSS sync failed:', error);
-      djezzyResult = {
-        status: 'error',
-        message: error instanceof Error ? error.message : 'Djezzy RSS sync failed',
-        received: 0,
-        upserted: 0,
-      };
-    }
-
-    return res.status(200).json({
-      success: true,
-      sources: {
-        jobicy: { status: 'success', received: collected.length, upserted, statusChecked, closed },
-        usajobs: usaJobsResult,
-        remoteok: remoteOkResult,
-        djezzy: djezzyResult,
-      },
-      syncedAt: new Date().toISOString(),
-    });
-  } catch (error) {
-    console.error('[external-jobs-sync] Jobicy sync failed:', error);
-    return res.status(502).json({
-      error: error instanceof Error ? error.message : 'External jobs sync failed',
-    });
-  }
+  const supabase = createSupabaseAdminClient();
+  const sources = {
+    jobicy: await runSource('Jobicy', () => syncJobicy(supabase)),
+    usajobs: await runSource('USAJOBS', () => syncUsaJobs(supabase)),
+    remoteok: await runSource('Remote OK', () => syncRemoteOk(supabase)),
+    djezzy: await runSource('Djezzy', () => syncDjezzy(supabase)),
+  };
+  const success = Object.values(sources).some((source) => source.status === 'success');
+  return res.status(success ? 200 : 502).json({ success, sources, syncedAt: new Date().toISOString() });
 }

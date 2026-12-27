@@ -1,9 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  // Mock: send email to institution (replace with real logic later)
-  res.status(200).json({
-    status: 'sent',
-    message: 'Verification request sent to your institution! (mock)'
-  });
+  // This used to answer "sent" without sending anything. Real requests go through /api/verifications/professional/request.
+  res.status(410).json({ error: 'Use /api/verifications/professional/request.' });
 }

@@ -56,7 +56,7 @@ const EditPapoPage = () => {
   };
 
   if (loading) {
-    return <div>Loading...</div>;
+    return <div>Loading…</div>;
   }
 
   if (!papo) {
@@ -65,7 +65,7 @@ const EditPapoPage = () => {
 
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-4">Edit Papo</h1>
+      <h1 className="text-2xl font-semibold mb-4">Edit Papo</h1>
       <h2 className="text-xl mb-2">{papo.title}</h2>
       <p className="mb-4">Prompt: {papo.prompt_used}</p>
       

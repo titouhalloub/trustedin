@@ -172,7 +172,7 @@ useEffect(() => {
       await fetchSubmissions();
     } catch (error) {
       console.error('Approval failed:', error);
-      // You could show an error toast here
+      setError(error instanceof Error ? error.message : 'Approval failed.');
     } finally {
       setUpdatingId(null);
     }
@@ -219,16 +219,18 @@ useEffect(() => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pending Verifications</CardTitle>
+        <CardTitle>Documents to check</CardTitle>
         <CardDescription>
-          Review and approve or reject user-submitted documents. Found {submissions.length} pending submissions.
+          {submissions.length === 1 ? '1 document is waiting.' : `${submissions.length} documents are waiting.`}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {error ? (
-          <div className="text-red-500 text-center py-10">
+          <div className="text-destructive text-center py-10">
             Error loading submissions: {error}
           </div>
+        ) : submissions.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nothing to check right now.</p>
         ) : (
           <Table>
             <TableHeader>
@@ -237,14 +239,14 @@ useEffect(() => {
                 <TableHead>Type</TableHead>
                 <TableHead>Submitted On</TableHead>
                 <TableHead>Document</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-end">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {submissions.map((sub) => (
                 <TableRow key={sub.id}>
                   <TableCell className="font-medium">
-                    <div className="font-medium">{sub.profiles?.full_name || 'N/A'}</div>
+                    <div className="font-medium">{sub.profiles?.full_name || '–'}</div>
                     <div className="text-sm text-muted-foreground">
                       @{sub.profiles?.username || 'user'}
                     </div>
@@ -268,12 +270,12 @@ useEffect(() => {
                       <span className="text-sm text-muted-foreground">No document</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <div className="flex gap-2 justify-end">
-                      <Button size="icon" variant="outline" onClick={() => handleApprove(sub.id, sub.user_id)} disabled={!!updatingId}>
-                        {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4 text-green-600" />}
+                      <Button size="icon" variant="outline" aria-label="Approve" title="Approve" onClick={() => handleApprove(sub.id, sub.user_id)} disabled={!!updatingId}>
+                        {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4 text-success" />}
                       </Button>
-                      <Button size="icon" variant="destructive" onClick={() => handleReject(sub.id, sub.user_id)} disabled={!!updatingId}>
+                      <Button size="icon" variant="destructive" aria-label="Reject" title="Reject" onClick={() => handleReject(sub.id, sub.user_id)} disabled={!!updatingId}>
                         {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
                       </Button>
                     </div>

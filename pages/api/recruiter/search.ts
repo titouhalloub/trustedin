@@ -1,27 +1,26 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs';
+import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
+import { escapeLike, quoteFilterValue } from '@/lib/apiHelpers';
 
 const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   if (req.method === 'GET') {
-    const { keywords, skills, location } = req.query;
+    const text = (value: unknown) => (typeof value === 'string' ? value.trim().slice(0, 200) : '');
+    const keywords = text(req.query.keywords), skills = text(req.query.skills), location = text(req.query.location);
 
-    const supabase = createServerSupabaseClient({ req, res });
+    const supabase = createPagesServerClient({ req, res });
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return res.status(401).json({ error: 'Not authenticated' });
 
-    let query = supabase.from('profiles').select('*');
+    let query = supabase.from('profiles').select('id, username, full_name, avatar_url, headline, bio, location, trust_score, badge_level');
 
     if (keywords) {
-      query = query.or(`full_name.ilike.%${keywords}%,username.ilike.%${keywords}%,bio.ilike.%${keywords}%`);
+      const pattern = quoteFilterValue(`%${escapeLike(keywords)}%`);
+      query = query.or(`full_name.ilike.${pattern},username.ilike.${pattern},bio.ilike.${pattern}`);
     }
 
-    if (skills) {
-      const skillsArray = (skills as string).split(',').map(skill => skill.trim());
-      query = query.contains('skills', skillsArray);
-    }
+    if (skills) query = query.contains('skills', skills.split(',').map((skill) => skill.trim()).filter(Boolean));
 
-    if (location) {
-      // Assuming location is stored in a text field
-      query = query.ilike('location', `%${location}%`);
-    }
+    if (location) query = query.ilike('location', `%${escapeLike(location)}%`);
 
     const { data, error } = await query.limit(50);
 

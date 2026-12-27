@@ -1,258 +1,83 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Briefcase, Search } from 'lucide-react';
-import JobListItem from '@/components/JobListItem';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Search } from 'lucide-react';
 import JobDetails from '@/components/JobDetails';
-import { JobWithProfile } from '@/lib/types';
-import { Layout } from '@/components/Layout';
+import JobListItem from '@/components/JobListItem';
+import { EmptyState, PageHeader } from '@/components/PageHeader';
+import { Pager } from '@/components/Pager';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent } from '@/components/ui/card';
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious, PaginationEllipsis } from '@/components/ui/pagination';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { JobWithProfile } from '@/lib/types';
 
-const JobsPage = () => {
-  const [jobs, setJobs] = useState<JobWithProfile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedJob, setSelectedJob] = useState<JobWithProfile | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [locationFilter, setLocationFilter] = useState('');
-  const [sortBy, setSortBy] = useState('newest');
-  const [currentPage, setCurrentPage] = useState(1);
-  const jobsPerPage = 8;
-
-  useEffect(() => {
-    const fetchJobs = async () => {
-      try {
-        const response = await fetch('/api/jobs');
-        if (response.ok) {
-          const data = await response.json();
-          setJobs(Array.isArray(data) ? data : []);
-        }
-      } catch (error) {
-        console.error('Error fetching jobs:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchJobs();
-  }, []);
-
-  const filteredAndSortedJobs = useMemo(() => {
-    return jobs
-      .filter(job => {
-        const titleMatch = job.title.toLowerCase().includes(searchQuery.toLowerCase());
-        const locationMatch = !locationFilter || (job.location && job.location.toLowerCase().includes(locationFilter.toLowerCase()));
-        return titleMatch && locationMatch;
-      })
-      .sort((a, b) => {
-        switch (sortBy) {
-          case 'salary_high':
-            return (b.salary_max || 0) - (a.salary_max || 0);
-          case 'salary_low':
-            return (a.salary_min || 0) - (b.salary_min || 0);
-          case 'oldest':
-            return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-          case 'newest':
-          default:
-            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-        }
-      });
-  }, [jobs, searchQuery, locationFilter, sortBy]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, locationFilter, sortBy]);
-
-  const totalPages = Math.ceil(filteredAndSortedJobs.length / jobsPerPage);
-  const safePage = Math.min(currentPage, Math.max(1, totalPages));
-
-  useEffect(() => {
-    if (currentPage !== safePage) setCurrentPage(safePage);
-  }, [currentPage, safePage]);
-
-  const currentJobs = useMemo(() => {
-    const startIndex = (safePage - 1) * jobsPerPage;
-    return filteredAndSortedJobs.slice(startIndex, startIndex + jobsPerPage);
-  }, [filteredAndSortedJobs, safePage]);
-
-  const pageItems = useMemo(() => {
-    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, index) => index + 1);
-
-    const pages = new Set<number>([1, totalPages, safePage]);
-    if (safePage > 2) pages.add(safePage - 1);
-    if (safePage < totalPages - 1) pages.add(safePage + 1);
-    if (safePage <= 3) {
-      pages.add(2);
-      pages.add(3);
-      pages.add(4);
-    }
-    if (safePage >= totalPages - 2) {
-      pages.add(totalPages - 1);
-      pages.add(totalPages - 2);
-      pages.add(totalPages - 3);
-    }
-
-    const sortedPages = Array.from(pages).filter(page => page >= 1 && page <= totalPages).sort((a, b) => a - b);
-    const items: Array<number | 'ellipsis'> = [];
-    sortedPages.forEach((page, index) => {
-      if (index > 0 && page - sortedPages[index - 1] > 1) items.push('ellipsis');
-      items.push(page);
-    });
-    return items;
-  }, [totalPages, safePage]);
-
-  useEffect(() => {
-    if (!selectedJob && currentJobs.length > 0) {
-      setSelectedJob(currentJobs[0]);
-    } else if (selectedJob && !currentJobs.find(job => job.id === selectedJob.id)) {
-      setSelectedJob(currentJobs[0] || null);
-    }
-  }, [currentJobs, selectedJob]);
-
-  const handleJobSelect = (job: JobWithProfile) => setSelectedJob(job);
-
-  return (
-    <Layout>
-      <div className="container mx-auto max-w-full px-4 py-8">
-        <div className="mb-8 flex items-center gap-4">
-          <Briefcase className="h-8 w-8 text-primary" />
-          <h1 className="text-3xl font-bold">Job Listings</h1>
-        </div>
-
-        <Card className="mb-8">
-          <CardContent className="flex flex-col items-center gap-4 p-4 md:flex-row">
-            <div className="relative w-full flex-grow">
-              <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Filter by title..." className="pl-10" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
-            </div>
-            <div className="relative w-full flex-grow">
-              <Input placeholder="Filter by location..." value={locationFilter} onChange={event => setLocationFilter(event.target.value)} />
-            </div>
-            <div className="w-full flex-grow md:w-auto md:min-w-[200px]">
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger><SelectValue placeholder="Sort by" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="newest">Newest</SelectItem>
-                  <SelectItem value="oldest">Oldest</SelectItem>
-                  <SelectItem value="salary_high">Salary: High to Low</SelectItem>
-                  <SelectItem value="salary_low">Salary: Low to High</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="flex min-w-0 flex-col lg:col-span-5 xl:col-span-4">
-            {loading ? (
-              <div className="py-10 text-center">Loading jobs...</div>
-            ) : (
-              <section aria-label="Job results" className="flex min-w-0 flex-col">
-                <div id="job-results-list" className="flex min-w-0 flex-col gap-4">
-                  {currentJobs.length > 0 ? (
-                    currentJobs.map(job => (
-                      <JobListItem key={job.id} job={job} onSelect={handleJobSelect} isSelected={selectedJob?.id === job.id} />
-                    ))
-                  ) : (
-                    <div className="py-10 text-center text-muted-foreground">No jobs match your criteria.</div>
-                  )}
-                </div>
-              </section>
-            )}
-
-            {!loading && totalPages > 1 && (
-              <footer aria-label="Job results pagination" className="mt-6 w-full min-w-0 shrink-0 border-t pt-4">
-                {/* Compact, single-row controls on phones prevent the page numbers wrapping into the job-card flow. */}
-                <Pagination className="w-full max-w-full sm:hidden">
-                  <PaginationContent className="w-full max-w-full flex-nowrap justify-between gap-2">
-                    <PaginationItem>
-                      <PaginationPrevious
-                        href="#"
-                        onClick={event => {
-                          event.preventDefault();
-                          setCurrentPage(page => Math.max(1, page - 1));
-                        }}
-                        className={safePage === 1 ? 'pointer-events-none opacity-50' : ''}
-                      />
-                    </PaginationItem>
-                    <PaginationItem>
-                      <span className="whitespace-nowrap px-2 text-xs font-medium text-muted-foreground" aria-live="polite">
-                        Page {safePage} of {totalPages}
-                      </span>
-                    </PaginationItem>
-                    <PaginationItem>
-                      <PaginationNext
-                        href="#"
-                        onClick={event => {
-                          event.preventDefault();
-                          setCurrentPage(page => Math.min(totalPages, page + 1));
-                        }}
-                        className={safePage === totalPages ? 'pointer-events-none opacity-50' : ''}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-
-                {/* Full numbered pagination remains available from the small breakpoint upward. */}
-                <Pagination className="hidden w-full max-w-full sm:flex">
-                  <PaginationContent className="max-w-full flex-wrap justify-center gap-1">
-                    <PaginationItem>
-                      <PaginationPrevious
-                        href="#"
-                        onClick={event => {
-                          event.preventDefault();
-                          setCurrentPage(page => Math.max(1, page - 1));
-                        }}
-                        className={safePage === 1 ? 'pointer-events-none opacity-50' : ''}
-                      />
-                    </PaginationItem>
-                    {pageItems.map((item, index) => (
-                      <PaginationItem key={item === 'ellipsis' ? `ellipsis-${index}` : item}>
-                        {item === 'ellipsis' ? (
-                          <PaginationEllipsis />
-                        ) : (
-                          <PaginationLink
-                            href="#"
-                            onClick={event => {
-                              event.preventDefault();
-                              setCurrentPage(item);
-                            }}
-                            isActive={safePage === item}
-                            aria-label={`Page ${item}`}
-                          >
-                            {item}
-                          </PaginationLink>
-                        )}
-                      </PaginationItem>
-                    ))}
-                    <PaginationItem>
-                      <PaginationNext
-                        href="#"
-                        onClick={event => {
-                          event.preventDefault();
-                          setCurrentPage(page => Math.min(totalPages, page + 1));
-                        }}
-                        className={safePage === totalPages ? 'pointer-events-none opacity-50' : ''}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-                <p className="mt-2 hidden text-center text-xs text-muted-foreground sm:block">
-                  Page {safePage} of {totalPages}
-                </p>
-              </footer>
-            )}
-          </div>
-
-          <div className="min-w-0 lg:col-span-7 xl:col-span-8">
-            <div className="sticky top-24">
-              {selectedJob ? <JobDetails job={selectedJob} /> : <div className="rounded-lg border p-10 text-center text-muted-foreground">Select a job to see the details.</div>}
-            </div>
-          </div>
-        </div>
-      </div>
-    </Layout>
-  );
+const PER_PAGE = 10;
+const time = (job: JobWithProfile) => new Date(job.created_at).getTime();
+const SORTS: Record<string, { label: string; compare: (a: JobWithProfile, b: JobWithProfile) => number }> = {
+  newest: { label: 'Newest first', compare: (a, b) => time(b) - time(a) },
+  oldest: { label: 'Oldest first', compare: (a, b) => time(a) - time(b) },
+  salary_high: { label: 'Highest salary', compare: (a, b) => (b.salary_max || b.salary_min || 0) - (a.salary_max || a.salary_min || 0) },
+  // Jobs without a salary go last instead of looking like the lowest pay.
+  salary_low: { label: 'Lowest salary', compare: (a, b) => (a.salary_min || a.salary_max || Infinity) - (b.salary_min || b.salary_max || Infinity) || 0 },
 };
 
-export default JobsPage;
+export default function JobsPage() {
+  const [jobs, setJobs] = useState<JobWithProfile[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [opened, setOpened] = useState(false); // phones show the list or one job
+  const [title, setTitle] = useState('');
+  const [place, setPlace] = useState('');
+  const [sort, setSort] = useState('newest');
+  const [page, setPage] = useState(1);
+
+  const load = async () => {
+    setState('loading');
+    const response = await fetch('/api/jobs').catch(() => null);
+    const data = response?.ok ? await response.json().catch(() => null) : null;
+    setJobs(Array.isArray(data) ? data : []);
+    setState(Array.isArray(data) ? 'ready' : 'failed');
+  };
+  useEffect(() => { load(); }, []);
+
+  const found = useMemo(() => {
+    const has = (value: string | null | undefined, text: string) => !text.trim() || !!value?.toLowerCase().includes(text.trim().toLowerCase());
+    return jobs.filter((job) => has(job.title, title) && has(job.location, place)).sort(SORTS[sort].compare);
+  }, [jobs, title, place, sort]);
+
+  useEffect(() => { setPage(1); }, [title, place, sort]);
+
+  const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
+  const shown = found.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const selected = shown.find((job) => job.id === selectedId) || shown[0];
+
+  const select = (job: JobWithProfile) => { setSelectedId(job.id); setOpened(true); window.scrollTo({ top: 0 }); };
+  const onAppliedChange = (id: number, applied: boolean) => setJobs((list) => list.map((job) => (job.id === id ? { ...job, has_applied: applied } : job)));
+
+  return (
+    <main className="page">
+      <PageHeader title="Jobs" description={state === 'ready' ? `${found.length} ${found.length === 1 ? 'job' : 'jobs'}` : undefined} />
+      <div className={`mb-4 grid gap-3 sm:grid-cols-[1fr_1fr_180px] ${opened ? 'max-lg:hidden' : ''}`}>
+        <div className="relative"><Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" aria-label="Job title" placeholder="Job title" className="ps-9" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+        <Input type="search" aria-label="Location" placeholder="Location" value={place} onChange={(e) => setPlace(e.target.value)} />
+        <Select value={sort} onValueChange={setSort}><SelectTrigger aria-label="Order"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(SORTS).map(([key, { label }]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select>
+      </div>
+
+      {state === 'loading' ? <div role="status" aria-label="Loading jobs" className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]"><Skeleton className="h-96" /><Skeleton className="hidden h-96 lg:block" /></div>
+        : state === 'failed' ? <EmptyState title="The jobs could not be loaded" action={<Button variant="outline" onClick={load}>Try again</Button>} />
+        : !selected ? <EmptyState title="No jobs found">{jobs.length ? 'Try another title or location.' : 'New jobs will appear here.'}</EmptyState>
+        : (
+          <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+            <section aria-label="Job list" className={opened ? 'max-lg:hidden' : ''}>
+              <Card className="overflow-hidden">{shown.map((job) => <JobListItem key={job.id} job={job} isSelected={job.id === selected.id} onSelect={select} />)}</Card>
+              <Pager page={page} pages={pages} onPage={setPage} />
+            </section>
+            <section aria-label="Selected job" className={`min-w-0 lg:sticky lg:top-20 ${opened ? '' : 'max-lg:hidden'}`}>
+              <Button variant="ghost" size="sm" className="mb-3 -ms-2 lg:hidden" onClick={() => setOpened(false)}><ArrowLeft className="me-1 h-4 w-4 rtl:rotate-180" />All jobs</Button>
+              <JobDetails key={selected.id} job={selected} onAppliedChange={onAppliedChange} />
+            </section>
+          </div>
+        )}
+    </main>
+  );
+}

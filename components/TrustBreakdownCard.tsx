@@ -66,7 +66,7 @@ export function TrustBreakdownCard({ userId, showTips = true }: { userId: string
         {showTips && tips.length > 0 && (
           <div className="pt-2">
             <p className="mb-1 text-sm font-medium">Next steps</p>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               {tips.map((t) => (
                 <li key={t.key + t.tip}>{t.tip}</li>
               ))}

@@ -39,7 +39,7 @@ export function PlansCard({ credits, isSubscribed }: PlansCardProps) {
         <Button asChild className="w-full shrink-0 sm:w-auto">
           <Link href="/subscriptions">
             {isSubscribed ? 'Manage plan' : 'View plans'}
-            <ArrowRight className="ml-2 h-4 w-4" />
+            <ArrowRight className="ms-2 h-4 w-4" />
           </Link>
         </Button>
       </CardContent>

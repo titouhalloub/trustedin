@@ -14,7 +14,7 @@ export default function AssistantProgress({ steps }: { steps: ProgressStep[] }) 
             {!last && <span className="absolute left-[9px] top-5 h-full w-px bg-border" aria-hidden />}
             <span className="relative z-10 mt-0.5 bg-background">
               {s.status === 'running' && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
-              {s.status === 'done' && <CheckCircle2 className="h-5 w-5 text-green-600" />}
+              {s.status === 'done' && <CheckCircle2 className="h-5 w-5 text-success" />}
               {s.status === 'failed' && <XCircle className="h-5 w-5 text-destructive" />}
             </span>
             <div className="min-w-0">

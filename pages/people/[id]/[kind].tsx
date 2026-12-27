@@ -1,10 +1,9 @@
 import { GetServerSidePropsContext } from 'next';
 import Link from 'next/link';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
-import { ArrowLeft } from 'lucide-react';
-
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { getInitials } from '@/lib/utils';
+import { EmptyState, PageHeader } from '@/components/PageHeader';
+import { UserAvatar } from '@/components/UserAvatar';
+import { Card } from '@/components/ui/card';
 
 interface Person {
   id: string;
@@ -22,39 +21,24 @@ interface Props {
 export default function PeoplePage({ owner, kind, people }: Props) {
   const title = kind === 'followers' ? 'Followers' : 'Following';
   return (
-    <div className="mx-auto max-w-2xl p-4 sm:p-6">
-      <Link href={`/${owner.id}`} className="mb-4 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> {owner.full_name || 'Profile'}
-      </Link>
-      <h1 className="mb-4 text-2xl font-bold">{title}</h1>
-      {people.length === 0 ? (
-        <p className="text-muted-foreground">{kind === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</p>
-      ) : (
-        <ul className="divide-y rounded-lg border bg-card">
-          {people.map((p) => (
-            <li key={p.id}>
-              <Link href={`/${p.id}`} className="flex items-center gap-3 p-4 hover:bg-muted">
-                <Avatar>
-                  <AvatarImage src={p.avatar_url ?? undefined} alt={p.full_name ?? 'User'} />
-                  <AvatarFallback>{getInitials(p.full_name || 'User')}</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{p.full_name || 'User'}</p>
-                  {p.headline && <p className="truncate text-sm text-muted-foreground">{p.headline}</p>}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+    <main className="page max-w-3xl">
+      <PageHeader title={title} back={{ href: `/${owner.id}`, label: owner.full_name || 'Profile' }} />
+      {people.length === 0 ? <EmptyState title={kind === 'followers' ? 'No followers yet' : 'Not following anyone yet'} /> : (
+        <Card><ul className="divide-y">{people.map((p) => (
+          <li key={p.id}><Link href={`/${p.id}`} className="flex items-center gap-3 p-4 hover:bg-accent">
+            <UserAvatar name={p.full_name} src={p.avatar_url} />
+            <span className="min-w-0"><span className="block truncate text-sm font-medium">{p.full_name || 'Member'}</span>{p.headline && <span className="block truncate text-[13px] text-muted-foreground">{p.headline}</span>}</span>
+          </Link></li>
+        ))}</ul></Card>
       )}
-    </div>
+    </main>
   );
 }
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   const supabase = createPagesServerClient(ctx);
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return { redirect: { destination: '/auth', permanent: false } };
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { redirect: { destination: '/auth', permanent: false } };
 
   const id = String(ctx.params?.id);
   const kind = String(ctx.params?.kind);

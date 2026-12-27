@@ -1,6 +1,11 @@
 // lib/utils.ts
 import { type ClassValue, clsx } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { extendTailwindMerge } from "tailwind-merge"
+
+// The design system's type styles set a size, not a colour.
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { "font-size": [{ text: [(value: string) => /^(heading|copy|label|button)-\d+(-mono)?$/.test(value)] }] } },
+})
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

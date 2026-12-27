@@ -89,7 +89,7 @@ export function PapoEngagementBar({ papo, liked: initialLiked, currentUserId }: 
       </span>
       <button
         onClick={handleShare}
-        className="flex items-center gap-1.5 text-muted-foreground hover:text-primary ml-auto transition-colors"
+        className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground ms-auto transition-colors"
       >
         <Share2 className="h-4 w-4" /> Share
       </button>

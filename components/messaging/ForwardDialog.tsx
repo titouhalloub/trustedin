@@ -1,3 +1,4 @@
+import { fetchConversations } from '@/lib/conversations';
 import { useEffect, useState } from 'react';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -30,16 +31,16 @@ export function ForwardDialog({ message, currentUserId, currentConversationId, o
   useEffect(() => {
     if (!message || !supabase) return;
     setTargets(null);
-    supabase.rpc('get_my_conversations_list').then(({ data, error }) => {
+    fetchConversations<Target>(supabase, currentUserId).then(({ conversations, error }) => {
       if (error) {
         toast({ title: 'Could not load your conversations', description: error.message, variant: 'destructive' });
         setTargets([]);
         return;
       }
-      setTargets(((data as Target[]) || []).filter((c) => c.id !== currentConversationId));
+      setTargets(conversations.filter((c) => c.id !== currentConversationId));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [message, supabase, currentConversationId]);
+  }, [message, supabase, currentUserId, currentConversationId]);
 
   const forward = async (target: Target) => {
     if (!message) return;

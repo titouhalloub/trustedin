@@ -9,33 +9,18 @@ interface ProfileStatsProps {
   isOwnProfile?: boolean;
 }
 
-const linkClass = 'flex items-center gap-1 rounded-md py-1 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
-export const ProfileStats = ({ profileId, following, followers, connections, isOwnProfile }: ProfileStatsProps) => {
-  const Count = ({ value, label }: { value?: number | null; label: string }) => (
-    <>
-      <span className="font-semibold text-foreground">{value || 0}</span>
-      <span className="text-muted-foreground">{label}</span>
-    </>
-  );
-
+export function ProfileStats({ profileId, following, followers, connections, isOwnProfile }: ProfileStatsProps) {
+  const items = [
+    { label: 'Followers', value: followers, href: `/people/${profileId}/followers` },
+    { label: 'Following', value: following, href: `/people/${profileId}/following` },
+    { label: 'Connections', value: connections, href: isOwnProfile ? '/network?tab=connections' : null },
+  ];
   return (
-    <div className="flex flex-wrap gap-x-6 gap-y-1 mb-6">
-      <Link href={`/people/${profileId}/following`} className={linkClass}>
-        <Count value={following} label="Following" />
-      </Link>
-      <Link href={`/people/${profileId}/followers`} className={linkClass}>
-        <Count value={followers} label="Followers" />
-      </Link>
-      {isOwnProfile ? (
-        <Link href="/network?tab=connections" className={linkClass}>
-          <Count value={connections} label="Connections" />
-        </Link>
-      ) : (
-        <div className="flex items-center gap-1 py-1">
-          <Count value={connections} label="Connections" />
-        </div>
-      )}
-    </div>
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      {items.map(({ label, value, href }) => {
+        const text = <><span className="font-semibold tabular-nums text-foreground">{(value || 0).toLocaleString('en')}</span> <span className="text-muted-foreground">{label}</span></>;
+        return <li key={label}>{href ? <Link href={href} className="inline-block py-1 hover:underline">{text}</Link> : <span className="inline-block py-1">{text}</span>}</li>;
+      })}
+    </ul>
   );
-};
+}

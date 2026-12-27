@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/PageHeader';
 import { useState, FormEvent, useRef } from 'react';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
@@ -69,15 +70,10 @@ export default function JobImportPage() {
 
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto">
+      <PageHeader title="Import jobs" description="Add many jobs at once from a CSV file. They are posted in the name of the system user." back={{ href: '/admin', label: 'Admin' }} />
+      <div className="max-w-2xl">
         <Card>
-          <CardHeader>
-            <CardTitle>Import Jobs from CSV</CardTitle>
-            <CardDescription>
-              Upload a CSV file to bulk-add jobs. The jobs will be posted on behalf of the system user.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-4 sm:pt-5">
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="csv-upload">CSV File</Label>
@@ -86,9 +82,9 @@ export default function JobImportPage() {
                   Required columns: title, location, description, employment_type, application_url
                 </p>
               </div>
-              <Button type="submit" disabled={isLoading || !file} className="w-full">
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UploadCloud className="mr-2 h-4 w-4" />}
-                {isLoading ? 'Importing...' : 'Upload and Import Jobs'}
+              <Button type="submit" disabled={isLoading || !file}>
+                {isLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <UploadCloud className="me-2 h-4 w-4" />}
+                {isLoading ? 'Importing…' : 'Import jobs'}
               </Button>
             </form>
           </CardContent>
@@ -100,13 +96,13 @@ export default function JobImportPage() {
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   const supabase = createPagesServerClient(ctx);
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return { redirect: { destination: '/auth', permanent: false } };
   }
 
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', session.user.id).single();
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
 
   // Protect this page: only allow users with the 'admin' role.
   if (profile?.role !== 'admin') {

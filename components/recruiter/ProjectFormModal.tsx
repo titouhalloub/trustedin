@@ -88,7 +88,7 @@ export const ProjectFormModal = ({ isOpen, onClose, onSave, project }: ProjectFo
           </div>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-            <Button type="submit" disabled={isLoading}>{isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{project ? 'Save Changes' : 'Create Project'}</Button>
+            <Button type="submit" disabled={isLoading}>{isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{project ? 'Save Changes' : 'Create Project'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

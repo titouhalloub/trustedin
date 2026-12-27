@@ -41,6 +41,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(404).json({ error: 'Papo not found' });
     }
 
+    // Only the creator polls this route, and it can move credits.
+    if (papo.user_id !== user.id) return res.status(404).json({ error: 'Papo not found' });
+
+    const admin = createSupabaseAdminClient();
+
     // Already resolved (external_url populated) — return ready
     if (papo.external_url) {
       return res.status(200).json({
@@ -115,38 +120,46 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
       }
 
-      await supabase
+      const { data: saved, error: saveError } = await supabase
         .from('papo')
         .update({
           external_url: permanentAppUrl || demoUrl,
           preview_image_url: permanentScreenshotUrl || screenshotUrl || null,
           last_synced_at: new Date().toISOString(),
         })
-        .eq('id', papo.id);
+        .eq('id', papo.id).select('id');
+      if (saveError || !saved?.length) {
+        console.error('A finished Papo could not be saved:', saveError?.message);
+        return res.status(200).json({ status: 'pending' }); // the next check tries again
+      }
+
+      const { error: settleError } = await admin.rpc('papo_charge_settle', { p_papo: String(papo.id) });
+      if (settleError) console.error('Could not settle Papo charge:', settleError.message);
 
       return res.status(200).json({
         status: 'ready',
-        external_url: demoUrl,
+        external_url: permanentAppUrl || demoUrl,
         redirectTo: `/papo/${username}/${papo.slug}`,
       });
     }
 
     if (versionStatus === 'failed') {
-      // Refund credits since v0 failed
-      const { error: refundErr } = await createSupabaseAdminClient().rpc('handle_credit_transaction', {
-        p_user_id: papo.user_id,
-        p_amount: 5,
-        p_reason: 'verification_reward', // closest valid "earn" reason
+      // The database gives the credits back once, however many times this route is called.
+      const { data: refunded, error: refundErr } = await admin.rpc('papo_charge_refund', {
+        p_papo: String(papo.id), p_chat: papo.external_project_id,
       });
-      if (refundErr) console.error('Refund failed:', refundErr);
+      if (refundErr) console.error('Refund failed:', refundErr.message);
 
-      return res.status(200).json({ status: 'failed', message: 'v0 build failed. Credits refunded.' });
+      return res.status(200).json({
+        status: 'failed',
+        message: refunded ? 'The app could not be built. Your credits were refunded.' : 'The app could not be built.',
+      });
     }
 
     // Still pending
     return res.status(200).json({ status: 'pending' });
   } catch (error: any) {
     console.error('Papo status error:', error);
-    return res.status(500).json({ error: 'Status check failed', detail: error?.message });
+    return res.status(500).json({ error: 'Status check failed' });
   }
 }

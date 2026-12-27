@@ -109,7 +109,7 @@ const ShareTrustScoreDialog = ({ onClose, trustScoreCardRef }: ShareTrustScoreDi
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={isLoading}>
-          {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
           {isLoading ? "Posting..." : "Post to LinkedIn"}
         </Button>
       </div>

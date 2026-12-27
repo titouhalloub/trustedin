@@ -91,6 +91,7 @@ export function ProfileLinksCard({ profileId, isOwner }: { profileId: string; is
         {isOwner && (
           <div className="space-y-2 border-t pt-3">
             <select
+              aria-label="Kind of link"
               className="h-9 w-full rounded-md border bg-background px-2 text-sm"
               value={kind}
               onChange={(e) => setKind(e.target.value as LinkRow['kind'])}
@@ -99,10 +100,10 @@ export function ProfileLinksCard({ profileId, isOwner }: { profileId: string; is
                 <option key={k} value={k}>{l}</option>
               ))}
             </select>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
-            <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
+            <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
+            <Input aria-label="Link" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
             {kind === 'certification' && (
-              <Input value={issuer} onChange={(e) => setIssuer(e.target.value)} placeholder="Issuer, e.g. AWS" />
+              <Input aria-label="Issuer" value={issuer} onChange={(e) => setIssuer(e.target.value)} placeholder="Issuer, e.g. AWS" />
             )}
             <Button size="sm" disabled={title.trim().length < 2 || !/^https:\/\//i.test(url.trim())} onClick={add}>
               Add link

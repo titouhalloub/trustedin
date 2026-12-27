@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/PageHeader';
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -11,13 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, Edit, Trash2 } from "lucide-react";
@@ -92,9 +87,7 @@ export default function ManageUsersPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
+      <p role="status" className="page text-sm text-muted-foreground">Loading…</p>
     );
   }
 
@@ -106,37 +99,13 @@ export default function ManageUsersPage() {
         user={editingUser}
         onUserUpdate={handleUserUpdate}
       />
-
-      <div className="min-h-screen bg-gray-50/50 p-4 sm:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto">
-          <header className="mb-8">
-            <div className="flex items-center gap-4">
-              <Button variant="outline" size="icon" asChild>
-                <Link href="/admin">
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
-              </Button>
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-                  Manage Users
-                </h1>
-                <p className="mt-1 text-md text-gray-600">
-                  View and manage all users on the platform.
-                </p>
-              </div>
-            </div>
-          </header>
+      <main className="page">
+        <PageHeader title="Users" description={`${users.length} members.`} back={{ href: '/admin', label: 'Admin' }} />
 
           <Card>
-            <CardHeader>
-              <CardTitle>All Users</CardTitle>
-              <CardDescription>
-                A list of all registered users. Found {users.length} users.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+            <CardContent className="pt-4 sm:pt-5">
               {error ? (
-                <div className="text-red-500 text-center py-10">
+                <div className="text-destructive text-center py-10">
                   Error loading users: {error}
                 </div>
               ) : (
@@ -147,16 +116,16 @@ export default function ManageUsersPage() {
                       <TableHead>Username</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead>Joined On</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-end">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {users.map((u) => (
                       <TableRow key={u.id}>
                         <TableCell className="font-medium">
-                          {u.full_name || "N/A"}
+                          {u.full_name || "–"}
                         </TableCell>
-                        <TableCell>{u.username || "N/A"}</TableCell>
+                        <TableCell>{u.username || "–"}</TableCell>
                         <TableCell>
                           <Badge
                             variant={u.role === "admin" ? "destructive" : "secondary"}
@@ -167,10 +136,11 @@ export default function ManageUsersPage() {
                         <TableCell>
                           {new Date(u.created_at).toLocaleDateString()}
                         </TableCell>
-                        <TableCell className="text-right space-x-2">
+                        <TableCell className="text-end space-x-2">
                           <Button
                             variant="outline"
                             size="icon"
+                            aria-label={`Edit ${u.full_name || u.username || 'member'}`}
                             onClick={() => setEditingUser(u)}
                           >
                             <Edit className="h-4 w-4" />
@@ -191,8 +161,7 @@ export default function ManageUsersPage() {
               )}
             </CardContent>
           </Card>
-        </div>
-      </div>
+      </main>
     </>
   );
 }
