@@ -113,7 +113,7 @@ export default function AdminSubscriptionsPage({ profiles, ssrError }: { profile
     <main className="page">
       <PageHeader title="Subscriptions" description="Switch a plan on after a Wise payment, or give a free trial." back={{ href: '/admin', label: 'Admin' }} />
       <Card>
-        <CardContent className="pt-4">
+        <CardContent className="pt-4 sm:pt-5">
           <Input
             placeholder="Name or email" aria-label="Search by name or email"
             value={searchTerm}

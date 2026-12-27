@@ -36,7 +36,7 @@ const trust = {
   en: {
     confirmed: 'Confirmed', pending: 'Pending review', notApproved: 'Not approved', notVerified: 'Not verified', selfReported: 'self-reported', dateNA: 'Date unavailable',
     loading: 'Loading Trust Dossier…', signInTitle: 'Sign in to view your Trust Dossier', unavailable: 'Trust Dossier unavailable', noData: 'No dossier data was returned.', loadFail: 'Could not load Trust Dossier.',
-    kicker: 'Trustedin · Evidence dossier', yourDossier: 'Your Trust Dossier', transparent: 'A transparent view of available evidence. A claim is not independently confirmed unless a verification record says so.',
+    kicker: 'Evidence dossier', yourDossier: 'Your Trust Dossier', transparent: 'A transparent view of available evidence. A claim is not independently confirmed unless a verification record says so.',
     storedScore: 'Trust Score', scale: 'Scale: 0–1000, not a percentage', noBadge: 'No badge recorded',
     capped: 'Verify your identity to go above 399 points.', calculatedOn: 'Calculated on',
     identity: 'Identity verification', diditOk: 'A Didit verification submission is marked approved.', someOk: 'At least one submitted verification is marked approved.', noIdentity: 'No approved identity evidence was found in the available verification records.',
@@ -52,7 +52,7 @@ const trust = {
   fr: {
     confirmed: 'Confirmé', pending: 'En cours de revue', notApproved: 'Non approuvé', notVerified: 'Non vérifié', selfReported: 'déclaré', dateNA: 'Date indisponible',
     loading: 'Chargement du dossier de confiance…', signInTitle: 'Connectez-vous pour voir votre dossier de confiance', unavailable: 'Dossier de confiance indisponible', noData: "Aucune donnée de dossier n'a été renvoyée.", loadFail: 'Impossible de charger le dossier de confiance.',
-    kicker: 'Trustedin · Dossier de preuves', yourDossier: 'Votre dossier de confiance', transparent: "Une vue transparente des preuves disponibles. Une information n'est confirmée de façon indépendante que si un enregistrement de vérification le indique.",
+    kicker: 'Dossier de preuves', yourDossier: 'Votre dossier de confiance', transparent: "Une vue transparente des preuves disponibles. Une information n'est confirmée de façon indépendante que si un enregistrement de vérification le indique.",
     storedScore: 'Score de confiance', scale: 'Échelle : 0–1000, pas un pourcentage', noBadge: 'Aucun badge enregistré',
     capped: "Vérifiez votre identité pour dépasser 399 points.", calculatedOn: 'Calculé le',
     identity: "Vérification d'identité", diditOk: 'Une vérification Didit soumise est marquée comme approuvée.', someOk: 'Au moins une vérification soumise est marquée comme approuvée.', noIdentity: "Aucune preuve d'identité approuvée n'a été trouvée dans les enregistrements disponibles.",

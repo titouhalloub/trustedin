@@ -405,7 +405,7 @@ const CandidateSearchPage = () => {
             </Select>
           </div>
         </div>
-        <div className="flex flex-col md:flex-row gap-4 items-end">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end">
           <div className="flex-grow space-y-2">
             <Label htmlFor="main-search">Keywords (AND and OR work)</Label>
             <Input
@@ -435,11 +435,11 @@ const CandidateSearchPage = () => {
             {ROLE_TEMPLATES.map((tpl) => (
               <Button key={tpl.id} size="sm" variant="outline" title={tpl.blurb} disabled={smartBusy} onClick={() => runTemplate(tpl)}>{tpl.label}</Button>
             ))}
-            <Label htmlFor="tpl-lang" className="ms-2 text-sm">Required language</Label>
+            <span className="flex items-center gap-2"><Label htmlFor="tpl-lang" className="text-sm">Required language</Label>
             <select id="tpl-lang" className="field" value={tplLang} onChange={(e) => setTplLang(e.target.value)}>
               {TEMPLATE_LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-            <label className="ms-2 flex items-center gap-1 text-sm"><input type="checkbox" checked={smartAssessedOnly} onChange={(e) => setSmartAssessedOnly(e.target.checked)} /> Assessed by a partner only</label>
+            </select></span>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={smartAssessedOnly} onChange={(e) => setSmartAssessedOnly(e.target.checked)} /> Assessed by a partner only</label>
           </div>
         </div>
 

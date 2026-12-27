@@ -28,6 +28,9 @@ const nextConfig = {
       { protocol: 'https', hostname: supabaseHost },
     ],
   },
+  async rewrites() {
+    return [{ source: '/favicon.ico', destination: '/favicon.svg' }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

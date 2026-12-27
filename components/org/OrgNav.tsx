@@ -13,7 +13,7 @@ const TABS = [
 export default function OrgNav() {
   const { pathname } = useRouter();
   return (
-    <nav aria-label="Organization" className="mb-6 flex gap-5 overflow-x-auto border-b text-sm">
+    <nav aria-label="Organization" className="mb-6 flex gap-5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b text-sm">
       {TABS.map((t) => (
         <Link key={t.href} href={t.href} aria-current={pathname === t.href ? 'page' : undefined}
           className={`-mb-px whitespace-nowrap border-b-2 py-2.5 ${pathname === t.href ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>

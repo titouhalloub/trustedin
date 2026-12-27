@@ -76,7 +76,7 @@ const SentRequestsList = () => {
 
   return (
     <Card>
-      <CardContent className="pt-4">
+      <CardContent className="pt-4 sm:pt-5">
         {requests.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">You have not sent any requests yet.</p>
         ) : (

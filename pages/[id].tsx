@@ -260,14 +260,14 @@ export default function PublicProfilePage({ credits, viewedProfile, posts, hasMo
 }
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
+  // This route also catches every unknown one-word address, so anything that is not a member id is "not found".
+  const id = String(ctx.params?.id);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { notFound: true };
+
   const supabase = createPagesServerClient(ctx);
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { redirect: { destination: '/auth', permanent: false } };
-
-  const id = String(ctx.params?.id);
+  if (!user) return { redirect: { destination: `/auth?redirect=/${id}`, permanent: false } };
   if (id === user.id) return { redirect: { destination: '/profile', permanent: false } };
-  // This route also catches every unknown one-word address, so anything that is not a member id is "not found".
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { notFound: true };
 
   const count = { count: 'exact' as const, head: true };
   const [{ data: me }, { data: viewedProfile }, followers, following, connections, page, { data: connection }, { data: follow }, suggestions] = await Promise.all([

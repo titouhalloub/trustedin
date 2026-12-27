@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSession } from '@supabase/auth-helpers-react';
 import Logo from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
@@ -8,12 +9,14 @@ const LINKS = [
   { href: '/#features', label: 'What you get' },
   { href: '/#report', label: 'How it works' },
   { href: '/subscriptions', label: 'Pricing' },
-  { href: '/auth', label: 'Sign in' },
 ];
 
 const FOCUSABLE = 'a[href], button:not([disabled])';
 
 export const PublicNavbar = () => {
+  const session = useSession();
+  const links = session ? LINKS : [...LINKS, { href: '/auth', label: 'Sign in' }];
+  const main = session ? { href: '/feed', label: 'Open Trustedin' } : { href: '/auth?view=sign_up', label: 'Create profile' };
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const openButton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -70,13 +73,13 @@ export const PublicNavbar = () => {
 
         {/* Desktop navigation */}
         <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <Link key={l.href} href={l.href} className="text-sm text-muted-foreground hover:text-foreground">
               {l.label}
             </Link>
           ))}
           <Button asChild>
-            <Link href="/auth?view=sign_up">Create profile</Link>
+            <Link href={main.href}>{main.label}</Link>
           </Button>
         </nav>
 
@@ -116,7 +119,7 @@ export const PublicNavbar = () => {
           </Button>
         </div>
         <nav className="flex flex-col px-3" aria-label="Mobile">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
@@ -127,8 +130,8 @@ export const PublicNavbar = () => {
             </Link>
           ))}
           <Button asChild size="lg" className="mt-4 h-12">
-            <Link href="/auth?view=sign_up" onClick={close}>
-              Create profile
+            <Link href={main.href} onClick={close}>
+              {main.label}
             </Link>
           </Button>
         </nav>

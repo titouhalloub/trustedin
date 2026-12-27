@@ -103,7 +103,7 @@ const PostsManagementPage = () => {
         <PageHeader title="Posts" description={`${total} posts, newest first.`} back={{ href: '/admin', label: 'Admin' }} />
 
         <Card>
-          <CardContent className="pt-4">
+          <CardContent className="pt-4 sm:pt-5">
             {loading ? (
               <div className="flex justify-center items-center py-10">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />

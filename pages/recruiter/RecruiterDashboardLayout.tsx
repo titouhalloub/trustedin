@@ -54,7 +54,7 @@ const RecruiterDashboardLayout = ({ children }: { children: ReactNode }) => {
 
   return (
     <div>
-      <nav aria-label="Recruiting" className="sticky top-14 z-20 overflow-x-auto border-b bg-background px-4 sm:px-6">
+      <nav aria-label="Recruiting" className="sticky top-14 z-20 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b bg-background px-4 sm:px-6">
         <ul className="flex gap-1">
           {navigation.map((item) => {
             const active = router.pathname === item.href;

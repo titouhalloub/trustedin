@@ -2,6 +2,7 @@
 module.exports = {
   testEnvironment: "node",
   testMatch: ["<rootDir>/**/*.test.ts", "<rootDir>/**/*.test.tsx"],
+  moduleNameMapper: { "^@/(.*)$": "<rootDir>/$1" },
   transform: {
     "^.+\\.tsx?$": [
       "ts-jest",

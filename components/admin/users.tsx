@@ -103,7 +103,7 @@ export default function ManageUsersPage() {
         <PageHeader title="Users" description={`${users.length} members.`} back={{ href: '/admin', label: 'Admin' }} />
 
           <Card>
-            <CardContent className="pt-4">
+            <CardContent className="pt-4 sm:pt-5">
               {error ? (
                 <div className="text-destructive text-center py-10">
                   Error loading users: {error}

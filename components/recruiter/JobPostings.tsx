@@ -183,7 +183,7 @@ export const JobPostings = () => {
                           <TableRow key={job.id}>
                             <TableCell className="font-medium">{job.title}</TableCell>
                             <TableCell><Badge variant={getStatusVariant(job.status)}>{job.status}</Badge></TableCell>
-                            <TableCell>{job.job_applications[0]?.count || 0}</TableCell>
+                            <TableCell>{job.job_applications?.[0]?.count || 0}</TableCell>
                             <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
                             <TableCell className="text-end">
                               <div className="flex gap-2 justify-end">

@@ -219,9 +219,9 @@ useEffect(() => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pending Verifications</CardTitle>
+        <CardTitle>Documents to check</CardTitle>
         <CardDescription>
-          Review and approve or reject user-submitted documents. Found {submissions.length} pending submissions.
+          {submissions.length === 1 ? '1 document is waiting.' : `${submissions.length} documents are waiting.`}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -229,6 +229,8 @@ useEffect(() => {
           <div className="text-destructive text-center py-10">
             Error loading submissions: {error}
           </div>
+        ) : submissions.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nothing to check right now.</p>
         ) : (
           <Table>
             <TableHeader>
@@ -270,10 +272,10 @@ useEffect(() => {
                   </TableCell>
                   <TableCell className="text-end">
                     <div className="flex gap-2 justify-end">
-                      <Button size="icon" variant="outline" onClick={() => handleApprove(sub.id, sub.user_id)} disabled={!!updatingId}>
+                      <Button size="icon" variant="outline" aria-label="Approve" title="Approve" onClick={() => handleApprove(sub.id, sub.user_id)} disabled={!!updatingId}>
                         {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4 text-success" />}
                       </Button>
-                      <Button size="icon" variant="destructive" onClick={() => handleReject(sub.id, sub.user_id)} disabled={!!updatingId}>
+                      <Button size="icon" variant="destructive" aria-label="Reject" title="Reject" onClick={() => handleReject(sub.id, sub.user_id)} disabled={!!updatingId}>
                         {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
                       </Button>
                     </div>

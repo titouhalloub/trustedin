@@ -223,7 +223,7 @@ const NewPapoPage = () => {
                   <Badge variant="secondary" className="ms-auto text-xs">Free</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  A rich JSON layout. Ready in a few seconds.
+                  A page with text, images and sections. Ready in a few seconds.
                 </p>
               </button>
 
