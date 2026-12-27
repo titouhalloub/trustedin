@@ -29,6 +29,7 @@ export function ClaimsArt() {
     <figure className="home-media" role="img" aria-label="Example profile: identity and one job are confirmed, one job is waiting for an answer and one skill is self-reported.">
       <div className="home-art" aria-hidden="true">
         <div className="home-panel home-claims">
+          <small className="home-tag">Example profile</small>
           <div><span><b>Identity</b><small>Document check</small></span><Confirmed>Confirmed</Confirmed></div>
           <div><span><b>Product designer</b><small>2021 to 2024</small></span><Confirmed>Confirmed by email</Confirmed></div>
           <div><span><b>Junior designer</b><small>2019 to 2021</small></span><span className="home-status"><Clock aria-hidden />Waiting for an answer</span></div>
@@ -61,6 +62,7 @@ export function BoardArt() {
   return (
     <figure className="home-media" role="img" aria-label="Example hiring board with the stages Shortlist, Interview and Placed. Each candidate card shows a Trust Score.">
       <div className="home-art" aria-hidden="true">
+        <small className="home-tag">Example board</small>
         <div className="home-board">
           {BOARD.map((column) => (
             <div key={column.stage}><b>{column.stage}</b>

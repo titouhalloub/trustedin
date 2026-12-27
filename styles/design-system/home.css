@@ -304,3 +304,6 @@
 @container media (max-width:480px) { .home-flow .home-panel { min-height:10.4em } }
 @container cards (max-width:480px) { .home-chat span+span { display:none } }
 @container home (min-width:961px) and (max-width:1199px) { .home-points { max-width:270px; padding-inline-end:0 } }
+.home-claims .home-tag { display:block; padding:.7em 1.35em; border-bottom:1px solid var(--edge) }
+.home-art>.home-tag { position:absolute; top:4%; left:4% }
+@container media (max-width:480px) { .home-claims>div { padding-block:.6em } .home-claims .home-tag { padding-block:.45em } }
