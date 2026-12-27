@@ -2,9 +2,12 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { v0 } from 'v0-sdk';
+import { requireOrgUser } from '@/lib/orgAccess';
+import { enforceRateLimit } from '@/lib/rateLimit';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 
 const CREDIT_COST = 5;
+const MAX_PROMPT = 4000;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
@@ -12,39 +15,53 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const { prompt } = req.body;
-  if (!prompt || typeof prompt !== 'string') {
-    return res.status(400).json({ error: 'Prompt is required' });
-  }
+  const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+  if (!prompt) return res.status(400).json({ error: 'Prompt is required' });
+  if (prompt.length > MAX_PROMPT) return res.status(400).json({ error: `Keep the prompt under ${MAX_PROMPT} characters.` });
+
+  // Set once the credits are taken, cleared once the Papo is saved. Anything that fails in between gives them back.
+  let charge: string | null = null;
+  const refund = async () => {
+    if (!charge) return;
+    const { error } = await createSupabaseAdminClient().rpc('papo_charge_refund', { p_charge: charge });
+    if (error) console.error('Papo refund failed for charge', charge, error.message);
+    charge = null;
+  };
 
   try {
+    const ctx = await requireOrgUser(req, res);
+    if (!ctx) return;
+    const { user, admin } = ctx;
     const supabase = createPagesServerClient({ req, res });
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return res.status(401).json({ error: 'Unauthorized' });
+    if (!(await enforceRateLimit(admin, res, { action: 'papo-pro', userId: user.id, max: 10, windowSeconds: 3600 }))) return;
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('credits, username')
+      .select('username')
       .eq('id', user.id)
       .single();
+    if (profileError || !profile) return res.status(404).json({ error: 'Profile not found.' });
 
-    if (profileError || !profile) {
-      return res.status(404).json({ error: 'Profile not found.' });
+    // Take the credits first, in one locked step, so parallel requests cannot spend the same balance twice.
+    const { data: chargeId, error: chargeError } = await admin.rpc('papo_charge_start', { p_user: user.id, p_amount: CREDIT_COST });
+    if (chargeError?.message?.includes('INSUFFICIENT_CREDITS')) {
+      return res.status(403).json({ error: `Insufficient credits. This action costs ${CREDIT_COST} credits.` });
     }
-    if ((profile.credits ?? 0) < CREDIT_COST) {
-      return res.status(403).json({
-        error: `Insufficient credits. This action costs ${CREDIT_COST} credits.`,
-      });
+    if (chargeError || !chargeId) {
+      console.error('Papo charge failed:', chargeError?.message);
+      return res.status(503).json({ error: 'Live App Papos are unavailable right now. You have not been charged.' });
     }
+    charge = chargeId as string;
 
-    // Create the v0 chat — this returns fast (a few seconds)
+    // Create the v0 chat. This returns within a few seconds; the app itself is built in the background.
     const chat = await v0.chats.create({
       message: prompt,
       chatPrivacy: 'public',
     });
 
     if (!chat || typeof chat !== 'object' || !('id' in chat)) {
-      return res.status(502).json({ error: 'Unexpected response from v0' });
+      await refund();
+      return res.status(502).json({ error: 'The app builder did not answer. You have not been charged.' });
     }
     const chatDetail = chat as {
       id: string;
@@ -87,18 +104,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (insertError || !papo) {
       console.error('Papo insert failed:', insertError);
-      return res.status(500).json({ error: insertError?.message || 'Failed to save Papo' });
+      await refund();
+      return res.status(500).json({ error: 'Could not save the Papo. You have not been charged.' });
     }
 
-    // Deduct credits immediately (commitment). We refund in the status route if v0 fails.
-    const { error: creditError } = await createSupabaseAdminClient().rpc('handle_credit_transaction', {
-      p_user_id: user.id,
-      p_amount: -CREDIT_COST,
-      p_reason: 'premium_feature',
-    });
-    if (creditError) {
-      console.error('Credit deduction failed (Papo already created):', creditError);
-    }
+    const { error: linkError } = await admin.rpc('papo_charge_link', { p_charge: charge, p_papo: String(papo.id), p_chat: chatDetail.id });
+    if (linkError) console.error('Could not link charge', charge, 'to Papo', papo.id, linkError.message);
+    charge = null;
 
     return res.status(200).json({
       papoId: papo.id,
@@ -107,11 +119,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       status: 'pending',
     });
   } catch (error: any) {
-    console.error('generate-pro error:', error);
-    return res.status(500).json({
-      error: 'Failed to create Papo',
-      detail: error?.message || String(error),
-    });
+    console.error('generate-pro error:', error?.message);
+    await refund();
+    return res.status(500).json({ error: 'Failed to create Papo. You have not been charged.' });
   }
 }
-
