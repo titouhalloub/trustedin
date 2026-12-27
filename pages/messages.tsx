@@ -1,3 +1,4 @@
+import Head from 'next/head';
 import { useState, useEffect, useRef } from 'react';
 import { MessageSquare } from 'lucide-react';
 import { GetServerSidePropsContext } from 'next';
@@ -74,14 +75,15 @@ export default function MessagesPage({ user, initialConversations }: MessagesPag
   }, [conversationId, conversations]);
 
   if (!supabase) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return <p role="status" className="page text-sm text-muted-foreground">Loading…</p>;
   }
 
   return (
-    <div className="flex bg-background max-w-screen-2xl mx-auto">
-      <main className="w-full h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-3.5rem)] md:p-4">
-       <div className="flex h-full overflow-hidden bg-card md:rounded-2xl md:border md:border-border/60 md:shadow-sm">
-        <div className={`${mobileChatOpen ? 'hidden' : 'flex'} md:flex w-full md:w-80 lg:w-96 md:shrink-0 md:border-r md:border-border/60 flex-col`}>
+    <main className="-mb-20 h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] lg:mb-0 lg:h-[calc(100dvh-3.5rem)]">
+      <Head><title>Messages · Trustedin</title></Head>
+      <h1 className="sr-only">Messages</h1>
+      <div className="flex h-full overflow-hidden bg-card">
+        <div className={`${mobileChatOpen ? 'hidden' : 'flex'} w-full flex-col md:flex md:w-80 md:shrink-0 md:border-e xl:w-96`}>
           <ConversationList 
             conversations={conversations} 
             onSelectConversation={handleSelect}
@@ -98,14 +100,13 @@ export default function MessagesPage({ user, initialConversations }: MessagesPag
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
-              <MessageSquare className="h-10 w-10 opacity-40" />
-              <p className="text-sm">Select a conversation to start messaging.</p>
+              <MessageSquare aria-hidden className="h-6 w-6" />
+              <p className="text-sm">Choose a conversation.</p>
             </div>
           )}
         </div>
-       </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
 

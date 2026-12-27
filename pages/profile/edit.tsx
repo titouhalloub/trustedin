@@ -2,15 +2,13 @@
 
 import { GetServerSidePropsContext } from "next";
 import { createPagesServerClient } from "@supabase/auth-helpers-nextjs";
-import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { EditProfileForm } from "@/components/EditProfileForm";
-import { ProfileSidebar } from '@/components/ProfileSidebar';
-import { Profile, Experience, Education, Skill } from '@/lib/types';
+import { PageHeader } from '@/components/PageHeader';
+import { Profile } from '@/lib/types';
 
 interface EditProfilePageProps {
   profile: Profile;
@@ -57,44 +55,21 @@ export default function EditProfilePage({ profile }: EditProfilePageProps) {
   }, [router, toast]);
 
   return (
-    <div className="flex min-h-screen bg-background max-w-screen-2xl mx-auto">
-      <aside className="w-1/5 xl:w-1/4 sticky top-0 h-screen hidden md:block">
-        <ProfileSidebar
-          profile={{ ...profile, avatar_url: profile.avatar_url ?? null }}
-          onOpenLinkedInPost={() => {}}
-        />
-      </aside>
-
-      <main className="w-full md:w-4/5 xl:w-3/4 p-4 sm:p-6 lg:p-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="mb-6">
-            <Button asChild variant="ghost" className="-ml-4">
-              <Link href="/profile">Back to Profile</Link>
-            </Button>
-            <h1 className="text-3xl font-bold mt-2">Edit Profile</h1>
-            <p className="text-muted-foreground">
-              Make changes to your profile here. Click save when you're done.
-            </p>
-          </div>
-
-          <EditProfileForm profile={profile} />
-        </div>
-      </main>
-    </div>
+    <main className="page max-w-3xl">
+      <PageHeader title="Edit profile" back={{ href: '/profile', label: 'Profile' }} />
+      <EditProfileForm profile={profile} />
+    </main>
   );
 }
 
-// ✅ Server-side profile fetch
 export async function getServerSideProps(ctx: GetServerSidePropsContext) {
   const supabase = createPagesServerClient(ctx);
 
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return {
-      redirect: { destination: "/login", permanent: false },
+      redirect: { destination: "/auth", permanent: false },
     };
   }
 
@@ -107,7 +82,7 @@ export async function getServerSideProps(ctx: GetServerSidePropsContext) {
       skills:skills(id, name),
       interests
     `)
-    .eq("id", session.user.id)
+    .eq("id", user.id)
     .single();
 
   if (error) console.error('Error fetching profile for edit page:', error);
@@ -119,7 +94,6 @@ export async function getServerSideProps(ctx: GetServerSidePropsContext) {
   return {
     props: {
       profile,
-      initialSession: session, // Add this line
     },
   };
 }

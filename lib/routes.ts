@@ -23,7 +23,7 @@ export const PUBLIC_ROUTES = [
 ];
 
 /** Pages that draw their own layout, so the main menu is left out. */
-export const NO_NAV_ROUTES = [...AUTH_ROUTES, ...PUBLIC_ROUTES.filter((route) => route !== '/papo/[username]/[slug]'), '/feed'];
+export const NO_NAV_ROUTES = [...AUTH_ROUTES, ...PUBLIC_ROUTES.filter((route) => route !== '/papo/[username]/[slug]')];
 
 export const isAuthRoute = (pathname: string) => AUTH_ROUTES.includes(pathname);
 export const isPublicRoute = (pathname: string) => AUTH_ROUTES.includes(pathname) || PUBLIC_ROUTES.includes(pathname);

@@ -194,9 +194,9 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   const supabase = createPagesServerClient(ctx);
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (!user) {
     return { redirect: { destination: '/auth', permanent: false } };
   }
 
@@ -204,17 +204,17 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
   let { data: profile } = await supabase
     .from('profiles')
     .select('referral_code')
-    .eq('id', session.user.id)
+    .eq('id', user.id)
     .single();
 
   // If no referral code exists yet, generate and save one.
   if (!profile?.referral_code) {
     // Use a simple but unique-enough code for now.
-    const generatedCode = session.user.id.slice(0, 8);
+    const generatedCode = user.id.slice(0, 8);
     const { error: updateError } = await supabase
       .from('profiles')
       .update({ referral_code: generatedCode })
-      .eq('id', session.user.id);
+      .eq('id', user.id);
 
     if (updateError) {
       console.error("Error generating referral code:", updateError);

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
@@ -10,7 +11,8 @@ import { useLinkPreview } from './useLinkPreview';
 import { Conversation } from '@/contexts/ChatContext';
 import { getInitials } from '@/lib/utils';
 import { User } from '@supabase/supabase-js';
-import { mergeMessages, MESSAGE_POLL_MS } from './mergeMessages';
+import { useMessages } from './useMessages';
+import { MessageHistoryStatus } from './MessageHistoryStatus';
 import { isEncryptedMessagingEnabled } from '@/lib/messaging/featureFlag';
 import { EncryptedChatPanel } from './EncryptedChatPanel';
 import { ForwardDialog } from './ForwardDialog';
@@ -26,7 +28,7 @@ interface ChatWindowProps {
 export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProps) {
   const { toast } = useToast();
   const supabase = useSupabaseClient();
-  const [messages, setMessages] = useState<MessageType[]>([]);
+  const { messages, loading, failed, hasOlder, loadingOlder, loadOlder, addOwn } = useMessages(conversation.id, currentUser.id, 'messages');
   const [newMessage, setNewMessage] = useState('');
   const [forwardMsg, setForwardMsg] = useState<MessageType | null>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
@@ -43,95 +45,9 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
     if (list) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   };
 
-  useEffect(() => {
-    if (!supabase) return;
-
-    const fetchMessages = async () => {
-      const { data, error } = await supabase
-        .from('messages')
-        .select('*, sender:profiles(id, full_name, avatar_url, badge_level), link_preview')
-        .eq('conversation_id', conversation.id)
-        .order('created_at', { ascending: true });
-      
-      if (error) {
-        console.error('Error fetching messages:', error);
-        return;
-      }
-
-      // ✅ Parse link_preview JSON safely
-      const parsed = data.map((msg) => ({
-        ...msg,
-        link_preview:
-          typeof msg.link_preview === "string"
-            ? JSON.parse(msg.link_preview)
-            : msg.link_preview,
-      }));
-
-      setMessages(parsed || []);
-    };
-
-    fetchMessages();
-  }, [conversation.id, supabase]);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  useEffect(() => {
-    if (!supabase) return;
-
-    const channel = supabase.channel(`messages:${conversation.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversation.id}` }, async (payload) => {
-        // Ignore updates from the current user, as they are handled optimistically.
-        if (payload.new.sender_id === currentUser.id) {
-          return;
-        }
-
-        const { data: senderProfile, error } = await supabase
-          .from('profiles')
-          .select('id, full_name, avatar_url, badge_level')
-          .eq('id', payload.new.sender_id)
-          .single();
-
-        if (error) {
-          console.error('Error fetching sender profile for new message:', error);
-          return;
-        }
-        
-        const newMessageWithSender = {
-          ...payload.new,
-          sender: senderProfile,
-        } as MessageType;
-        setMessages(currentMessages => currentMessages.some(m => m.id === (newMessageWithSender as any).id) ? currentMessages : [...currentMessages, newMessageWithSender as any]);
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [conversation.id, supabase, currentUser]);
-
-  // Safety net: if a live update is missed, pick the message up within a few seconds.
-  useEffect(() => {
-    if (!conversation?.id || !supabase) return;
-    let stopped = false;
-    const refresh = async () => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      const { data } = await supabase
-        .from('messages')
-        .select('*, sender:profiles(id, full_name, avatar_url, badge_level), link_preview')
-        .eq('conversation_id', conversation.id)
-        .order('created_at', { ascending: true });
-      if (stopped || !data) return;
-      const parsed = data.map((msg: any) => ({
-        ...msg,
-        link_preview: typeof msg.link_preview === 'string' ? JSON.parse(msg.link_preview) : msg.link_preview,
-      }));
-      setMessages((current) => mergeMessages(current, parsed as any) as any);
-    };
-    const timer = setInterval(refresh, MESSAGE_POLL_MS);
-    return () => { stopped = true; clearInterval(timer); };
-  }, [conversation?.id, supabase]);
+  const lastId = (messages[messages.length - 1] as any)?.id;
+  // Follow new messages, but stay in place when older ones are added at the top.
+  useEffect(() => { scrollToBottom(); }, [lastId]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,7 +67,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
         .upload(filePath, mediaFile);
 
       if (uploadError) {
-        toast({ title: "Error", description: `Failed to upload file: ${uploadError.message}`, variant: "destructive" });
+        toast({ title: "The file was not sent", description: uploadError.message, variant: "destructive" });
         return;
       }
 
@@ -185,8 +101,8 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
     if (error || !data || data.length === 0) {
       console.error('Error sending message:', error);
       toast({
-        title: "Error",
-        description: `Failed to send message. ${error ? error.message : 'You may not have permission or the connection was lost.'}`,
+        title: "Your message was not sent",
+        description: `${error ? error.message : 'You may not have permission or the connection was lost.'}`,
         variant: "destructive",
       });
     } else {
@@ -199,7 +115,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
           avatar_url: currentUser.user_metadata.avatar_url,
         }
       } as MessageType;
-      setMessages(currentMessages => [...currentMessages, newMessageWithSender]);
+      addOwn(newMessageWithSender);
       setNewMessage('');
       removeMedia();
       clearLinkPreview();
@@ -228,7 +144,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
   };
 
   if (!supabase) {
-    return <div className="flex items-center justify-center h-full">Initializing chat...</div>;
+    return <div className="flex items-center justify-center h-full">Loading…</div>;
   }
 
   // Add a check for the participant to prevent errors if the conversation object is malformed.
@@ -265,25 +181,26 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
 
   return (
     <div className="flex flex-col h-full bg-card">
-      <div className="flex items-center gap-3 border-b border-border/60 px-4 py-3">
+      <div className="flex items-center h-14 shrink-0 gap-3 border-b px-4">
         {onBack && (
           <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ml-2 rounded-full p-2 hover:bg-muted md:hidden">
             <ArrowLeft className="h-5 w-5" />
           </button>
         )}
-        <Avatar className="h-10 w-10">
+        <Avatar className="h-8 w-8">
           <AvatarImage src={participant.avatar_url ?? undefined} alt={participant.full_name} />
           <AvatarFallback>{getInitials(participant.full_name)}</AvatarFallback>
         </Avatar>
-        <p className="font-semibold">{participant.full_name}</p>
+        <Link href={`/${participant.id}`} className="truncate text-sm font-semibold hover:underline">{participant.full_name}</Link>
       </div>
-      <div className="flex-grow space-y-1 overflow-y-auto bg-muted/40 px-4 py-4">
+      <div className="flex-grow space-y-1 overflow-y-auto bg-background px-4 py-4">
+        <MessageHistoryStatus loading={loading} failed={failed} empty={!messages.length} hasOlder={hasOlder} loadingOlder={loadingOlder} onLoadOlder={loadOlder} />
         {messages.map(msg => (
           <Message key={msg.id} message={msg} isCurrentUser={msg.sender_id === currentUser.id} onForward={setForwardMsg} />
         ))}
         <div ref={messagesEndRef} />
       </div>
-      <div className="flex flex-col gap-2 border-t border-border/60 bg-card p-3 md:p-4">
+      <div className="flex flex-col gap-2 border-t bg-card p-3">
         {mediaPreview && (
           <div className="relative w-fit p-2 border rounded-md bg-muted">
             {mediaPreview === 'file' ? (
@@ -294,14 +211,14 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
             ) : (
               <img src={mediaPreview} alt="Preview" className="max-h-24 rounded" />
             )}
-            <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={removeMedia}>
+            <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" aria-label="Remove the file" onClick={removeMedia}>
               <X size={12} />
             </Button>
           </div>
         )}
         {draftUrl && !linkPreview && (
           <Button type="button" variant="outline" size="sm" className="w-fit" disabled={isFetchingPreview} onClick={addLinkPreview}>
-            {isFetchingPreview ? 'Fetching link preview...' : 'Add link preview'}
+            {isFetchingPreview ? 'Loading the preview…' : 'Add link preview'}
           </Button>
         )}
         {linkPreview && !mediaFile && (
@@ -313,7 +230,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
                 <p className="text-sm text-muted-foreground line-clamp-2">{linkPreview.description}</p>
               </div>
             </div>
-             <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={clearLinkPreview}>
+             <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" aria-label="Remove the link preview" onClick={clearLinkPreview}>
               <X size={12} />
             </Button>
           </div>
@@ -325,18 +242,18 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
             onChange={handleFileSelect}
             className="hidden"
           />
-          <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" aria-label="Attach a file" onClick={() => fileInputRef.current?.click()}>
+          <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Attach a file" onClick={() => fileInputRef.current?.click()}>
             <Paperclip className="h-4 w-4" />
           </Button>
           <Input
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="Type a message..."
+            placeholder="Write a message" aria-label="Write a message" dir="auto"
             autoComplete="off"
-            className="h-10 rounded-full border-transparent bg-muted px-4 focus-visible:ring-1"
+            className="h-9"
           />
           <EmojiPicker placement="above" align="right" onSelect={(emoji) => setNewMessage((prev) => prev + emoji)} />
-          <Button type="submit" size="icon" className="shrink-0 rounded-full" aria-label="Send message">
+          <Button type="submit" size="icon" className="shrink-0" aria-label="Send message">
             <Send className="h-4 w-4" />
           </Button>
         </form>

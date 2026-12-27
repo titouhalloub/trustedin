@@ -1,387 +1,205 @@
-"use client";
-
-import { ReportDialog } from '@/components/ReportDialog';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { useState, useRef, useEffect } from "react";
-import { useSupabaseClient } from "@supabase/auth-helpers-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import {
-  Heart,
-  MessageCircle,
-  Share,
-  MoreHorizontal, Flag,
-  Award,
-  Shield,
-  Paperclip,
-  Trash2,
-  Edit,
-  X,
-} from "lucide-react";
-import { useUser } from '@supabase/auth-helpers-react';
-import { Input } from "@/components/ui/input";
-import { Profile, Post } from '@/lib/types';
-
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
+import { Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2 } from 'lucide-react';
+import { ReportDialog } from '@/components/ReportDialog';
+import { UserAvatar } from '@/components/UserAvatar';
+import { VerifiedMark } from '@/components/VerifiedMark';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/components/ui/use-toast';
+import { fetchPosts } from '@/lib/feed';
+import { cn } from '@/lib/utils';
+import type { Post } from '@/lib/types';
 
 interface ProfileFeedProps {
-  profile: Profile;
   posts: Post[];
-  onDataRefresh?: () => void;
-  isLoading?: boolean;
+  /** True when there are older posts than the ones given. */
+  hasMore?: boolean;
+  /** Show only this member's posts. */
+  authorId?: string;
+  emptyText?: string;
 }
 
-export const ProfileFeed = ({ profile, posts, onDataRefresh, isLoading = false }: ProfileFeedProps) => {
+/** A list of posts. Likes, comments, edits and older pages are handled here, without reloading the page. */
+export function ProfileFeed({ posts: initialPosts, hasMore: initialHasMore = false, authorId, emptyText = 'No posts yet.' }: ProfileFeedProps) {
   const user = useUser();
   const supabase = useSupabaseClient();
-  const [editingPost, setEditingPost] = useState<Post | null>(null);
-  const [editedContent, setEditedContent] = useState("");
-  const [reportedPost, setReportedPost] = useState<number | null>(null);
-  const [commentingPostId, setCommentingPostId] = useState<number | null>(null);
-  const [commentContent, setCommentContent] = useState("");
-  const [commentMediaFile, setCommentMediaFile] = useState<File | null>(null);
-  const [commentMediaPreview, setCommentMediaPreview] = useState<string | null>(null);
-  const commentFileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+  const [posts, setPosts] = useState(initialPosts);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [reported, setReported] = useState<number | null>(null);
 
+  // New posts from the page above are added; pages loaded here stay.
   useEffect(() => {
-    if (editingPost) setEditedContent(editingPost.content);
-  }, [editingPost]);
-
-  const getInitials = (name?: string | null) => {
-    return (name || '')
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  const getVerificationIcon = (level: string) => {
-    switch (level) {
-      case "premium":
-        return <Award className="h-3 w-3 text-spark" />;
-      case "verified":
-        return <Shield className="h-3 w-3 text-green-500" />;
-      default:
-        return null;
-    }
-  };
-
-  const handleCommentMediaSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && (file.type.startsWith('image/') || file.type.startsWith('video/'))) {
-      setCommentMediaFile(file);
-      setCommentMediaPreview(URL.createObjectURL(file));
-    }
-  };
-
-  const removeCommentMedia = () => {
-    setCommentMediaFile(null);
-    setCommentMediaPreview(null);
-    if (commentFileInputRef.current) {
-      commentFileInputRef.current.value = '';
-    }
-  };
-
-  const handleLike = async (postId: number, userHasLiked: boolean) => {
-    if (!user) return;
-
-    if (userHasLiked) {
-      await supabase.from("post_likes").delete().match({ post_id: postId, user_id: user.id });
-    } else {
-      await supabase.from("post_likes").insert({ post_id: postId, user_id: user.id });
-    }
-    onDataRefresh?.();
-  };
-
-  const handleComment = async (postId: number) => {
-    if (!user || !commentContent.trim()) return;
-
-    const { error } = await supabase.from("post_comments").insert({
-      post_id: postId,
-      user_id: user.id,
-      content: commentContent,
+    setPosts((current) => {
+      const given = new Set(initialPosts.map((p) => p.id));
+      const oldest = initialPosts[initialPosts.length - 1]?.created_at;
+      return [...initialPosts, ...current.filter((p) => !given.has(p.id) && oldest && p.created_at < oldest)];
     });
+  }, [initialPosts]);
 
-    if (error) {
-      console.error("Error posting comment:", error);
-    } else {
-      setCommentContent("");
-      setCommentingPostId(null);
-      onDataRefresh?.();
-    }
+  const change = (id: number, update: (post: Post) => Post) => setPosts((list) => list.map((p) => (p.id === id ? update(p) : p)));
+  const failed = (description = 'Please try again.') => { toast({ variant: 'destructive', title: 'That did not work', description }); };
+
+  const loadMore = async () => {
+    if (!user || !posts.length) return;
+    setLoadingMore(true);
+    const page = await fetchPosts(supabase, user.id, { before: posts[posts.length - 1].created_at, authorId });
+    setLoadingMore(false);
+    if (page.failed) return failed('Older posts could not be loaded.');
+    setPosts((list) => [...list, ...page.posts.filter((p) => !list.some((known) => known.id === p.id))]);
+    setHasMore(page.hasMore);
   };
 
-  const handleShare = async (postId: number) => {
+  const toggleLike = async (post: Post) => {
     if (!user) return;
-    // For now, just incrementing the share count via an insert.
-    await supabase.from("post_shares").insert({ post_id: postId, user_id: user.id });
-    onDataRefresh?.();
+    const liked = post.user_has_liked;
+    const set = (value: boolean) => change(post.id, (p) => (p.user_has_liked === value ? p : { ...p, user_has_liked: value, likes: p.likes + (value ? 1 : -1) }));
+    set(!liked);
+    const { error } = liked
+      ? await supabase.from('post_likes').delete().match({ post_id: post.id, user_id: user.id })
+      : await supabase.from('post_likes').insert({ post_id: post.id, user_id: user.id });
+    if (error) { set(!!liked); failed(); }
   };
 
-  const handleDelete = async (postId: number) => {
+  const share = async (post: Post) => {
     if (!user) return;
-    const isConfirmed = window.confirm("Are you sure you want to delete this post?");
-    if (isConfirmed) {
-      await supabase.from("posts").delete().match({ id: postId, author_id: user.id });
-      onDataRefresh?.();
+    const text = `${post.author?.full_name || 'A member'} on Trustedin: ${post.content}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        toast({ title: 'Copied', description: 'The post text is ready to paste.' });
+      }
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') failed('Your browser did not allow sharing.');
+      return;
     }
+    const { error } = await supabase.from('post_shares').insert({ post_id: post.id, user_id: user.id });
+    if (!error) change(post.id, (p) => ({ ...p, shares: p.shares + 1 }));
   };
 
-  const handleEditSave = async () => {
-    if (!editingPost || !user) return;
-
-    const { error } = await supabase
-      .from("posts")
-      .update({ content: editedContent })
-      .match({ id: editingPost.id, author_id: user.id });
-
-    if (error) {
-      console.error("Error updating post:", error);
-    } else {
-      setEditingPost(null);
-      onDataRefresh?.();
-    }
+  const addComment = async (post: Post, content: string): Promise<boolean> => {
+    if (!user) return false;
+    const { data, error } = await supabase.from('post_comments').insert({ post_id: post.id, user_id: user.id, content })
+      .select('id, content, created_at, profiles!post_comments_user_id_fkey(username, avatar_url)').single();
+    if (error) { failed('Your comment was not saved.'); return false; }
+    change(post.id, (p) => ({ ...p, comments: p.comments + 1, post_comments: [...p.post_comments, data as any] }));
+    return true;
   };
 
-  if (isLoading) {
-    return (
-      <Card className="p-6 text-center text-muted-foreground">
-        Loading posts...
-      </Card>
-    );
-  }
+  const saveEdit = async (post: Post, content: string): Promise<boolean> => {
+    const { data, error } = await supabase.from('posts').update({ content }).match({ id: post.id, author_id: user?.id }).select('id');
+    if (error || !data?.length) { failed('Your change was not saved.'); return false; }
+    change(post.id, (p) => ({ ...p, content }));
+    return true;
+  };
 
-  if (posts.length === 0) {
-    return (
-      <Card className="p-6 text-center text-muted-foreground">
-        This user hasn't posted anything yet.
-      </Card>
-    );
-  }
+  const remove = async (post: Post) => {
+    if (!window.confirm('Delete this post? This cannot be undone.')) return;
+    const { data, error } = await supabase.from('posts').delete().match({ id: post.id, author_id: user?.id }).select('id');
+    if (error || !data?.length) return failed('The post was not deleted.');
+    setPosts((list) => list.filter((p) => p.id !== post.id));
+  };
+
+  if (posts.length === 0) return <Card className="p-8 text-center text-sm text-muted-foreground">{emptyText}</Card>;
 
   return (
-    <div className="space-y-6">
-      <ReportDialog target={reportedPost === null ? null : { type: 'post', id: reportedPost, label: 'this post' }} onClose={() => setReportedPost(null)} />
+    <div className="space-y-4">
+      <ReportDialog target={reported === null ? null : { type: 'post', id: reported, label: 'this post' }} onClose={() => setReported(null)} />
       {posts.map((post) => (
-        <Card
-          key={post.id}
-          className="shadow-sm hover:shadow-md transition-shadow"
-        >
-          <CardContent className="p-6">
-            {/* Post Header */}
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex items-start gap-3">
-                <Link href={`/${post.author_id}`}>
-                  <Avatar className="h-12 w-12">
-                    <AvatarImage
-                      src={post.author?.avatar_url ?? undefined}
-                      alt={post.author?.full_name || 'User'}
-                    />
-                    <AvatarFallback className="bg-gradient-to-br from-primary to-secondary text-white">
-                      {post.author?.full_name
-                        ? getInitials(post.author.full_name)
-                        : "U"}
-                    </AvatarFallback>
-                  </Avatar>
-                </Link>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Link href={`/${post.author_id}`}>
-                      <span className="font-semibold text-foreground hover:underline">
-                        {post.author?.full_name || "Anonymous"}
-                      </span>
-                    </Link>
-                    {getVerificationIcon(
-                      post.author?.verification_level || "unverified"
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <span>@{post.author?.username || "user"}</span>
-                    <span>•</span>
-                    <span>{post.timestamp}</span>
-                  </div>
-                </div>
-              </div>
-              {user?.id === post.author_id && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setEditingPost(post)}>
-                      <Edit className="mr-2 h-4 w-4" />
-                      <span>Edit</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => handleDelete(post.id)}
-                      className="text-red-600"
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      <span>Delete</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-              {user && user.id !== post.author_id && (
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Report this post" title="Report this post" onClick={() => setReportedPost(post.id)}>
-                  <Flag className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
-
-            {/* Post Content */}
-            <div className="mb-4">
-              {/* This is the corrected section */}
-              {editingPost?.id === post.id ? (
-                <div className="mt-2 space-y-2">
-                  <Input
-                    value={editedContent}
-                    onChange={(e) => setEditedContent(e.target.value)}
-                    className="text-base"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <Button variant="ghost" onClick={() => setEditingPost(null)}>Cancel</Button>
-                    <Button onClick={handleEditSave}>Save</Button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <p className="text-foreground leading-relaxed whitespace-pre-wrap">
-                    {post.content}
-                  </p>
-                  {post.media_urls && post.media_urls.length > 0 && (
-                    <div className="mt-4 rounded-lg overflow-hidden border border-border">
-                      {/* For now, we'll just display the first image. This can be expanded to a gallery later. */}
-                      <img
-                        src={post.media_urls[0]}
-                        alt="Post media"
-                        className="w-full h-auto object-cover"
-                      />
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* Post Actions */}
-            <div className="flex items-center justify-between pt-4 border-t border-border">
-              <div className="flex items-center gap-6">
-                <Button
-                  onClick={() => handleLike(post.id, post.user_has_liked)}
-                  variant="ghost"
-                  size="sm"
-                  className={`text-muted-foreground hover:text-red-500 transition-colors ${
-                    post.user_has_liked ? "text-red-500" : ""
-                  }`}
-                >
-                  <Heart
-                    className="h-4 w-4 mr-1"
-                    fill={post.user_has_liked ? "currentColor" : "none"}
-                  />
-                  <span>{post.likes}</span>
-                </Button>
-                <Button
-                  onClick={() =>
-                    setCommentingPostId(
-                      commentingPostId === post.id ? null : post.id
-                    )
-                  }
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-blue-500 transition-colors"
-                >
-                  <MessageCircle className="h-4 w-4 mr-1" />
-                  <span>{post.comments}</span>
-                </Button>
-                <Button
-                  onClick={() => handleShare(post.id)}
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-green-500 transition-colors"
-                >
-                  <Share className="h-4 w-4 mr-1" />
-                  <span>{post.shares}</span>
-                </Button>
-              </div>
-
-              <Badge variant="secondary" className="text-xs capitalize">
-                {post.type?.replace("_", " ") ?? "General Post"}
-              </Badge>
-            </div>
-
-            {/* Comments Section */}
-            {commentingPostId === post.id && (
-              <div className="mt-4 space-y-4 border-t pt-4">
-                <div className="space-y-2">
-                  {commentMediaPreview && (
-                    <div className="relative w-fit">
-                      {commentMediaFile?.type.startsWith('image/') ? (
-                        <img src={commentMediaPreview} alt="Preview" className="rounded-lg max-h-40 w-auto" />
-                      ) : (
-                        <video src={commentMediaPreview} controls className="rounded-lg max-h-40 w-auto" />
-                      )}
-                      <Button
-                        variant="destructive" size="icon"
-                        className="absolute top-1 right-1 h-6 w-6 rounded-full"
-                        onClick={removeCommentMedia}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  )}
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Write a comment..."
-                      value={commentContent}
-                      onChange={(e) => setCommentContent(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleComment(post.id)}
-                    />
-                    <input
-                      type="file"
-                      ref={commentFileInputRef}
-                      onChange={handleCommentMediaSelect}
-                      className="hidden"
-                      accept="image/*,video/*"
-                    />
-                    <Button variant="ghost" size="icon" onClick={() => commentFileInputRef.current?.click()}>
-                      <Paperclip className="h-5 w-5" />
-                    </Button>
-                    <Button onClick={() => handleComment(post.id)} disabled={!commentContent.trim() && !commentMediaFile}>Post</Button>
-                  </div>
-                </div>
-                <div className="space-y-3 max-h-60 overflow-y-auto">
-                  {post.post_comments.map((comment) => (
-                    <div key={comment.id} className="flex items-start gap-2 text-sm">
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={comment.profiles.avatar_url ?? undefined} />
-                        <AvatarFallback>{getInitials(comment.profiles.username)}</AvatarFallback>
-                      </Avatar>
-                      <div className="bg-muted p-2 rounded-lg">
-                        <span className="font-semibold text-foreground">@{comment.profiles.username}</span>
-                        {comment.content && <p className="text-muted-foreground">{comment.content}</p>}
-                        {comment.media_url && (
-                          <div className="mt-2">
-                            {comment.media_type === 'image' ? (
-                              <img src={comment.media_url} alt="Comment media" className="rounded-md max-h-60 w-auto" />
-                            ) : comment.media_type === 'video' ? (
-                              <video src={comment.media_url} controls className="rounded-md max-h-60 w-auto" />
-                            ) : null}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <PostCard key={post.id} post={post} own={user?.id === post.author_id} onLike={() => toggleLike(post)} onShare={() => share(post)}
+          onComment={(text) => addComment(post, text)} onEdit={(text) => saveEdit(post, text)} onDelete={() => remove(post)} onReport={() => setReported(post.id)} />
       ))}
+      {hasMore && <div className="flex justify-center py-2"><Button variant="outline" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Show older posts'}</Button></div>}
     </div>
   );
-};
+}
+
+interface PostCardProps {
+  post: Post; own: boolean;
+  onLike: () => void; onShare: () => void; onDelete: () => void; onReport: () => void;
+  onComment: (text: string) => Promise<boolean>; onEdit: (text: string) => Promise<boolean>;
+}
+
+function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onReport }: PostCardProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [showComments, setShowComments] = useState(false);
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const name = post.author?.full_name || 'Member';
+
+  const run = async (action: () => Promise<boolean>, done: () => void) => {
+    setBusy(true);
+    if (await action()) done();
+    setBusy(false);
+  };
+  const action = 'h-9 gap-1.5 px-2.5 text-muted-foreground tabular-nums';
+
+  return (
+    <Card>
+      <article aria-label={`Post by ${name}`}>
+        <header className="flex items-start gap-3 p-4 pb-3 sm:px-5">
+          <UserAvatar name={name} src={post.author?.avatar_url} />
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5"><Link href={`/${post.author_id}`} className="truncate text-sm font-semibold hover:underline">{name}</Link><VerifiedMark level={post.author?.verification_level} /></p>
+            <p className="truncate text-[13px] text-muted-foreground">{post.author?.username && `@${post.author.username} · `}<time dateTime={post.created_at} suppressHydrationWarning>{post.timestamp}</time></p>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="-me-2 -mt-1" aria-label="More actions for this post"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {own ? (
+                <>
+                  <DropdownMenuItem onSelect={() => setDraft(post.content)}><Pencil className="me-2 h-4 w-4" />Edit</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive"><Trash2 className="me-2 h-4 w-4" />Delete</DropdownMenuItem>
+                </>
+              ) : <DropdownMenuItem onSelect={onReport}><Flag className="me-2 h-4 w-4" />Report</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
+
+        <div className="px-4 pb-3 sm:px-5">
+          {draft === null ? <p dir="auto" className="whitespace-pre-wrap break-words text-sm leading-6">{post.content}</p> : (
+            <div className="space-y-2">
+              <Textarea aria-label="Edit your post" dir="auto" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} />
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
+                <Button size="sm" disabled={busy || !draft.trim()} onClick={() => run(() => onEdit(draft.trim()), () => setDraft(null))}>Save</Button>
+              </div>
+            </div>
+          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {post.media_urls?.map((url) => <img key={url} src={url} alt="" loading="lazy" className="mt-3 max-h-[560px] w-full rounded-md border object-contain" />)}
+        </div>
+
+        <footer className="flex items-center gap-1 border-t px-2 py-1 sm:px-3">
+          <Button variant="ghost" className={cn(action, post.user_has_liked && 'text-red-700 hover:text-red-700')} aria-pressed={!!post.user_has_liked} aria-label={`Like, ${post.likes}`} onClick={onLike}><Heart className="h-4 w-4" fill={post.user_has_liked ? 'currentColor' : 'none'} />{post.likes}</Button>
+          <Button variant="ghost" className={action} aria-expanded={showComments} aria-label={`Comments, ${post.comments}`} onClick={() => setShowComments((v) => !v)}><MessageCircle className="h-4 w-4" />{post.comments}</Button>
+          <Button variant="ghost" className={action} aria-label={`Share, ${post.shares}`} onClick={onShare}><Share2 className="h-4 w-4" />{post.shares}</Button>
+        </footer>
+
+        {showComments && (
+          <section aria-label="Comments" className="space-y-4 rounded-b-md border-t bg-background p-4 sm:px-5">
+            {post.post_comments.length > 0 && (
+              <ul className="space-y-3">{post.post_comments.map((c) => (
+                <li key={c.id} className="flex gap-2.5 text-sm">
+                  <UserAvatar name={c.profiles?.username} src={c.profiles?.avatar_url} className="h-7 w-7" />
+                  <div className="min-w-0"><span className="font-medium">@{c.profiles?.username || 'member'}</span><p dir="auto" className="whitespace-pre-wrap break-words">{c.content}</p></div>
+                </li>
+              ))}</ul>
+            )}
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (comment.trim()) run(() => onComment(comment.trim()), () => setComment('')); }}>
+              <Input aria-label="Write a comment" dir="auto" placeholder="Write a comment" value={comment} maxLength={2000} onChange={(e) => setComment(e.target.value)} />
+              <Button type="submit" disabled={busy || !comment.trim()}>Send</Button>
+            </form>
+          </section>
+        )}
+      </article>
+    </Card>
+  );
+}

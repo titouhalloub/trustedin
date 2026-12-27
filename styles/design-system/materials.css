@@ -1,0 +1,47 @@
+/* Surface recipes. */
+.material-base {
+  background-color: var(--ds-background-100);
+  --material-radius: 6px;
+  border-radius: var(--material-radius);
+  box-shadow: var(--ds-shadow-border);
+}
+
+.material-large {
+  background-color: var(--ds-background-100);
+  --material-radius: 12px;
+  border-radius: var(--material-radius);
+  box-shadow: var(--ds-shadow-border-large);
+}
+
+.material-medium {
+  background-color: var(--ds-background-100);
+  --material-radius: 12px;
+  border-radius: var(--material-radius);
+  box-shadow: var(--ds-shadow-border-medium);
+}
+
+.material-small {
+  background-color: var(--ds-background-100);
+  --material-radius: 6px;
+  border-radius: var(--material-radius);
+  box-shadow: var(--ds-shadow-border-small);
+}
+
+.material-menu {
+  background-color: var(--ds-background-100);
+  box-shadow: var(--ds-shadow-menu);
+  border-radius: 12px;
+}
+
+.material-modal {
+  background-color: var(--ds-background-100);
+  box-shadow: var(--ds-shadow-modal);
+  border-radius: 12px;
+}
+
+.material-tooltip {
+  background-color: var(--ds-background-100);
+  box-shadow: var(--ds-shadow-tooltip);
+  border-radius: 6px;
+}
+

@@ -10,7 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
 import { useRouter } from 'next/router';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -74,27 +73,27 @@ export function NotificationBell() {
     switch (notification.type) {
       case 'new_follower':
         return {
-          icon: <Heart className="h-5 w-5 text-red-500 mt-1" />,
+          icon: <Heart className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />,
           text: <><b>{actorName}</b> started following you.</>,
-          href: `/${notification.actor.id}`
+          href: `/${notification.actor?.id}`
         };
       case 'connection_accepted':
         return {
-          icon: <UserCheck className="h-5 w-5 text-green-500 mt-1" />,
+          icon: <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />,
           text: <><b>{actorName}</b> accepted your connection request.</>,
-          href: `/${notification.actor.id}`
+          href: `/${notification.actor?.id}`
         };
       case 'connection_request':
         return {
-          icon: <UserPlus className="h-5 w-5 text-primary mt-1" />,
+          icon: <UserPlus className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />,
           text: <><b>{actorName}</b> sent you a connection request.</>,
           href: '/network'
         };
       default:
         return {
-          icon: <Bell className="h-5 w-5 text-muted-foreground mt-1" />,
+          icon: <Bell className="h-4 w-4 text-muted-foreground mt-0.5" />,
           text: <>You have a new notification.</>,
-          href: '#'
+          href: '/network'
         };
     }
   };
@@ -116,25 +115,26 @@ export function NotificationBell() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}>
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center p-0 text-xs">{unreadCount}</Badge>
+            <span aria-hidden className="absolute end-1.5 top-1.5 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-background" />
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
+      <DropdownMenuContent align="end" className="max-h-[70dvh] w-80 overflow-y-auto">
         <DropdownMenuLabel>Notifications</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {notifications.length > 0 ? notifications.map(n => {
           const { icon, text } = getNotificationContent(n);
           return (
-            <DropdownMenuItem key={n.id} onClick={() => handleNotificationClick(n)} className={`flex items-start gap-3 ${!n.read ? 'bg-muted/50' : ''}`}>
+            <DropdownMenuItem key={n.id} onClick={() => handleNotificationClick(n)} className="flex items-start gap-3">
               {icon}
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm">{text}</p>
                 <p className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}</p>
               </div>
+              {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-500"><span className="sr-only">Unread</span></span>}
             </DropdownMenuItem>
           )
         }) : <p className="p-4 text-sm text-muted-foreground text-center">No notifications yet.</p>}

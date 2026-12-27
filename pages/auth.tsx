@@ -1,9 +1,11 @@
+import Logo from '@/components/Logo';
+import Head from 'next/head';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -190,52 +192,45 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link href="/" className="text-center text-4xl font-extrabold text-primary block">
-          Trustedin
-        </Link>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12">
+      <Head><title>{`${tab === 'login' ? 'Sign in' : 'Create your profile'} · Trustedin`}</title></Head>
+      <Logo />
+      <div className="mt-8 w-full max-w-sm">
+        <h1 className="mb-6 text-center text-2xl font-semibold tracking-[-0.96px]">{tab === 'login' ? 'Sign in' : 'Create your profile'}</h1>
         <Card>
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl">
-              {tab === 'login' ? 'Sign in to your account' : 'Create a new account'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-4 sm:pt-5">
             <Tabs value={tab} onValueChange={(value) => {
               setTab(value as 'login' | 'signup');
               setError(null);
               setMessage(null);
             }} className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Login</TabsTrigger>
-                <TabsTrigger value="signup">Signup</TabsTrigger>
+                <TabsTrigger value="login">Sign in</TabsTrigger>
+                <TabsTrigger value="signup">Create account</TabsTrigger>
               </TabsList>
             </Tabs>
 
             {sentTo ? (
-              <div className="mt-6 rounded-lg border border-green-300 bg-green-50 p-5 text-center space-y-3" role="status" aria-live="polite">
-                <h2 className="text-lg font-semibold text-green-900">Check your inbox</h2>
-                <p className="text-sm text-green-900">
+              <div className="mt-6 space-y-3 text-center" role="status" aria-live="polite">
+                <h2 className="text-base font-semibold">Check your inbox</h2>
+                <p className="text-sm">
                   We sent a confirmation link to <strong>{sentTo}</strong>. Open it to activate your account.
                 </p>
-                <p className="text-xs text-green-800">It can take a minute. If you don&apos;t see it, check your spam folder.</p>
-                {resendNote && <p className="text-xs text-green-900">{resendNote}</p>}
+                <p className="text-[13px] text-muted-foreground">It can take a minute. If you don&apos;t see it, check your spam folder.</p>
+                {resendNote && <p className="text-[13px]">{resendNote}</p>}
                 <div className="flex flex-col gap-2 pt-1">
                   <Button type="button" variant="outline" onClick={handleResend} disabled={loading}>Resend the email</Button>
                   <Button type="button" variant="ghost" onClick={() => { setSentTo(null); setResendNote(null); setMessage(null); }}>Use a different email</Button>
                 </div>
               </div>
             ) : (
-            <form onSubmit={handleSubmit} className="space-y-6 mt-6">
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {/* Email */}
               <div className="grid gap-2">
                 <Label htmlFor="email">Email address</Label>
                 <Input
                   id="email"
+                  autoComplete="email"
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -248,6 +243,8 @@ export default function AuthPage() {
                 <Label htmlFor="password">Password</Label>
                 <div className="relative">
                   <Input
+                    className="pe-10"
+                    autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
                     id="password"
                     type={showPassword ? "text" : "password"}
                     value={password}
@@ -258,7 +255,7 @@ export default function AuthPage() {
                     type="button"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(prev => !prev)}
-                    className="absolute inset-y-0 right-3 flex items-center text-gray-500"
+                    className="absolute inset-y-0 end-0 grid w-10 place-items-center text-muted-foreground"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -268,19 +265,21 @@ export default function AuthPage() {
                     type="button"
                     onClick={handleForgotPassword}
                     disabled={loading}
-                    className="justify-self-end text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    className="justify-self-end text-sm text-link hover:underline"
                   >
                     Forgot password?
                   </button>
                 )}
               </div>
 
-              {/* Confirm Password (Signup only) */}
+              {/* Repeat password (Signup only) */}
               {tab === 'signup' && (
                 <div className="grid gap-2 relative">
-                  <Label htmlFor="confirmPassword">Confirm Password</Label>
+                  <Label htmlFor="confirmPassword">Repeat password</Label>
                   <div className="relative">
                     <Input
+                      className="pe-10"
+                      autoComplete="new-password"
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
                       value={confirmPassword}
@@ -291,7 +290,7 @@ export default function AuthPage() {
                       type="button"
                       aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                       onClick={() => setShowConfirmPassword(prev => !prev)}
-                      className="absolute inset-y-0 right-3 flex items-center text-gray-500"
+                      className="absolute inset-y-0 end-0 grid w-10 place-items-center text-muted-foreground"
                     >
                       {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -301,7 +300,7 @@ export default function AuthPage() {
 
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? <ReloadIcon className="mr-2 h-4 w-4 animate-spin" /> :
-                  (tab === 'login' ? 'Login' : 'Sign up')}
+                  (tab === 'login' ? 'Sign in' : 'Create account')}
               </Button>
 
               {/* Divider */}
@@ -309,9 +308,9 @@ export default function AuthPage() {
                 <div className="absolute inset-0 flex items-center">
                   <span className="w-full border-t" />
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">
-                    Or continue with
+                <div className="relative flex justify-center text-xs">
+                  <span className="bg-card px-2 text-muted-foreground">
+                    or
                   </span>
                 </div>
               </div>
@@ -322,8 +321,8 @@ export default function AuthPage() {
               </Button>
 
               {/* LinkedIn Login */}
-              <Button variant="outline" className="w-full mt-3" onClick={handleLinkedInSignIn} type="button">
-                <Linkedin className="mr-2 h-4 w-4" /> Sign in with LinkedIn
+              <Button variant="outline" className="w-full" onClick={handleLinkedInSignIn} type="button">
+                <Linkedin className="mr-2 h-4 w-4" /> Continue with LinkedIn
               </Button>
 
               {tab === 'signup' && (
@@ -332,13 +331,13 @@ export default function AuthPage() {
                   <Link href="/privacy" className="underline">Privacy Policy</Link>.
                 </p>
               )}
-              {error && <p role="alert" className="text-red-600 text-sm mt-2 text-center">{error}</p>}
-              {message && <p role="status" className="text-green-600 text-sm mt-2 text-center">{message}</p>}
+              {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
+              {message && <p role="status" className="text-center text-sm text-success">{message}</p>}
             </form>
             )}
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

@@ -14,7 +14,7 @@ export function PublicPage({ title, description, children }: { title: string; de
       </Head>
       <PublicNavbar />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{title}</h1>
         {description && <p className="mt-3 text-muted-foreground">{description}</p>}
         <div className="mt-8">{children}</div>
       </main>
@@ -28,7 +28,7 @@ export interface LegalSection { heading: string; body?: string; items?: string[]
 export function LegalSections({ updated, sections }: { updated: string; sections: LegalSection[] }) {
   return (
     <div className="space-y-8">
-      <p role="note" className="rounded-md border bg-muted/50 p-4 text-sm">
+      <p role="note" className="rounded-md bg-amber-50 p-4 text-sm text-amber-900">
         Draft, last changed on {updated}. This text is waiting for a legal review and may change.
       </p>
       {sections.map((section) => (

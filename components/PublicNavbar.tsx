@@ -5,10 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
 
 const LINKS = [
-  { href: '/#features', label: 'Features' },
-  { href: '/#report', label: 'Trust Report' },
+  { href: '/#features', label: 'What you get' },
+  { href: '/#report', label: 'How it works' },
   { href: '/subscriptions', label: 'Pricing' },
-  { href: '/auth', label: 'Sign In' },
+  { href: '/auth', label: 'Sign in' },
 ];
 
 const FOCUSABLE = 'a[href], button:not([disabled])';
@@ -64,19 +64,19 @@ export const PublicNavbar = () => {
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Logo className="hidden sm:inline-flex" />
         <Logo variant="mark" className="sm:hidden" />
 
         {/* Desktop navigation */}
         <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="font-medium text-muted-foreground hover:text-primary">
+            <Link key={l.href} href={l.href} className="text-sm text-muted-foreground hover:text-foreground">
               {l.label}
             </Link>
           ))}
           <Button asChild>
-            <Link href="/auth?view=sign_up">Get Started</Link>
+            <Link href="/auth?view=sign_up">Create profile</Link>
           </Button>
         </nav>
 
@@ -106,7 +106,7 @@ export const PublicNavbar = () => {
         aria-hidden={!isMenuOpen}
         inert={!isMenuOpen}
         onKeyDown={trapTab}
-        className={`fixed right-0 top-0 z-50 h-full w-72 max-w-[85vw] border-l bg-background shadow-2xl transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden ${
+        className={`fixed right-0 top-0 z-50 h-full w-72 max-w-[85vw] border-l bg-background shadow-modal transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden ${
           isMenuOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -121,14 +121,14 @@ export const PublicNavbar = () => {
               key={l.href}
               href={l.href}
               onClick={close}
-              className="flex min-h-12 items-center rounded-md px-3 text-lg font-medium text-foreground hover:bg-accent hover:text-accent-foreground"
+              className="flex min-h-12 items-center rounded-md px-3 text-base font-medium hover:bg-accent"
             >
               {l.label}
             </Link>
           ))}
           <Button asChild size="lg" className="mt-4 h-12">
             <Link href="/auth?view=sign_up" onClick={close}>
-              Get Started
+              Create profile
             </Link>
           </Button>
         </nav>

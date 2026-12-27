@@ -1,12 +1,11 @@
-"use client";
-
-import { Check, Loader2 } from 'lucide-react';
+import Head from 'next/head';
+import { Check } from 'lucide-react';
 import { useUser } from '@supabase/auth-helpers-react';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { clearAccessCache } from '@/hooks/useSubscriptionStatus';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
@@ -28,7 +27,7 @@ const networkingPlans = [
       'Basic credibility score',
       'Visibility in searches (limited)',
     ],
-    cta: 'Get Started for Free',
+    cta: 'Start free',
     href: '/auth',
     priceId: null, // No price for free plan
     wiseLink: null,
@@ -166,113 +165,57 @@ const PlanCard = ({ plan, highlight = false }: { plan: any, highlight?: boolean 
     if (res.ok) {
       clearAccessCache();
       toast({
-        title: 'Trial Started!',
+        title: 'Your trial has started',
         description: `You are now on a trial for the ${plan.name} plan.`,
       });
       // Redirect to a relevant page, like the feed or profile.
       router.push('/feed');
     } else {
       const error = await res.json();
-      toast({ title: 'Error Starting Trial', description: error.error || 'An unknown error occurred.', variant: 'destructive' });
+      toast({ title: 'The trial did not start', description: error.error || 'An unknown error occurred.', variant: 'destructive' });
     }
     setIsStartingTrial(false);
   };
 
   return (
-    <Card className={cn("flex flex-col", highlight && "border-primary shadow-lg ring-2 ring-primary")}>
+    <Card className={cn('flex flex-col', highlight && 'shadow-menu ring-1 ring-foreground')}>
       <CardHeader>
         <CardTitle>{plan.name}</CardTitle>
         <CardDescription>{plan.bestFor}</CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow space-y-4">
-        <div className="flex items-baseline">
-          <span className="text-4xl font-bold">{plan.price}</span>
-          {plan.priceDetail && <span className="text-muted-foreground">{plan.priceDetail}</span>}
+      <CardContent className="flex flex-1 flex-col">
+        <p className="flex items-baseline gap-1"><span className="text-4xl font-semibold tabular-nums tracking-[-0.04em]">{plan.price}</span><span className="text-sm text-muted-foreground">{plan.priceDetail}</span></p>
+        <div className="mt-5 grid gap-2">
+          <Button onClick={handleChoosePlan} variant={highlight ? 'default' : 'outline'}>{plan.cta}</Button>
+          {plan.price !== 'Free' && <Button onClick={handleStartTrial} variant="ghost" disabled={isStartingTrial}>{isStartingTrial ? 'Starting…' : 'Start a free trial'}</Button>}
         </div>
-        <ul className="space-y-2">
-          {plan.features.map((feature: string, i: number) => (
-            <li key={i} className="flex items-start">
-              <Check className="h-5 w-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" />
-              <span className="text-sm text-muted-foreground">{feature}</span>
-            </li>
+        <ul className="mt-5 space-y-2.5 border-t pt-5">
+          {plan.features.map((feature: string) => (
+            <li key={feature} className="flex items-start gap-2 text-sm"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />{feature}</li>
           ))}
         </ul>
       </CardContent>
-      <CardFooter>
-        <div className="w-full space-y-2">
-          <Button onClick={handleChoosePlan} className="w-full" variant={highlight ? 'default' : 'outline'}>
-            {plan.cta}
-          </Button>
-          {plan.price !== 'Free' && (
-            <Button onClick={handleStartTrial} className="w-full" variant="secondary" disabled={isStartingTrial}>
-              {isStartingTrial ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : null}
-              {isStartingTrial ? 'Starting...' : 'Start Free Trial'}
-            </Button>
-          )}
-        </div>
-      </CardFooter>
     </Card>
   );
 };
 
-
 export default function PricingPage() {
+  const groups = [{ title: 'For your own profile', plans: networkingPlans }, { title: 'For recruiting', plans: recruiterPlans }];
   return (
     <div className="min-h-screen bg-background">
+      <Head><title>Pricing · Trustedin</title></Head>
       <PublicNavbar />
-      {/* Header */}
-      <header className="text-center py-16 px-6">
-        <h1 className="text-4xl md:text-5xl font-extrabold text-foreground mb-4">
-          Simple, Transparent Pricing — Built for Trust
-        </h1>
-        <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-          Whether you’re growing your personal network, building your brand, or hiring top talent — Trustedin has a plan for you.
-        </p>
-      </header>
-
-      {/* Networking Plans */}
-      <section className="py-12 px-6">
-        <h2 className="text-3xl font-bold text-center mb-10">🌱 Networking Plans</h2>
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-          {networkingPlans.map(plan => (
-            <PlanCard key={plan.name} plan={plan} highlight={plan.highlight} />
-          ))}
-        </div>
-      </section>
-
-      {/* Recruiter Plans */}
-      <section className="py-16 px-6 bg-muted">
-        <h2 className="text-3xl font-bold text-center mb-10">🧑‍💼 Recruiter Plans</h2>
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-          {recruiterPlans.map(plan => (
-            <PlanCard key={plan.name} plan={plan} highlight={plan.highlight} />
-          ))}
-        </div>
-      </section>
-
-      <section className="px-6 py-12 text-center">
-        <p className="mx-auto max-w-2xl text-sm text-muted-foreground">
-          Payments open on Wise in a new tab. Use the email address of your account as the reference: our team switches the plan on by hand after the payment arrives.
-        </p>
-      </section>
-
-      {/* CTA Section */}
-      <section className="text-center py-20 px-6 border-t">
-        <h2 className="text-3xl font-bold mb-4">Start Free, Upgrade Anytime</h2>
-        <p className="text-muted-foreground mb-8">
-          Build trust. Grow your network. Hire smarter.
-        </p>
-        <div className="flex justify-center gap-4">
-          <Button asChild size="lg">
-            <Link href="/auth">Get Started for Free</Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link href="/contact?topic=sales">Talk to Sales</Link>
-          </Button>
-        </div>
-      </section>
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Pricing</h1>
+        <p className="mt-3 max-w-2xl text-muted-foreground">Start free. Payments open on Wise in a new tab: use the email of your account as the reference, and our team switches the plan on by hand after the payment arrives.</p>
+        {groups.map((group) => (
+          <section key={group.title} className="mt-12">
+            <h2 className="mb-5 text-xl font-semibold tracking-[-0.4px]">{group.title}</h2>
+            <div className="grid gap-6 md:grid-cols-3">{group.plans.map((plan) => <PlanCard key={plan.name} plan={plan} highlight={(plan as any).highlight} />)}</div>
+          </section>
+        ))}
+        <p className="mt-12 border-t pt-6 text-sm text-muted-foreground">Need something else? <Link href="/contact?topic=sales" className="text-link hover:underline">Talk to sales</Link>.</p>
+      </main>
       <SiteFooter />
     </div>
   );

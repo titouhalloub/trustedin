@@ -1,243 +1,55 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import type { ReactNode } from 'react';
+import { CalendarDays, Camera, Link as LinkIcon, MapPin } from 'lucide-react';
 import { ProfileStats } from '@/components/ProfileStats';
+import { UserAvatar } from '@/components/UserAvatar';
+import { VerifiedMark } from '@/components/VerifiedMark';
 import { Button } from '@/components/ui/button';
-import React from 'react';
-import { useRouter } from 'next/router';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
-
-import { 
-  MapPin, 
-  Calendar, 
-  Link as LinkIcon, 
-  Shield,
-  Award, 
-  Camera, 
-  LogOut,
-  Settings
-} from 'lucide-react';
-import { SupabaseClient, User as SupabaseUser } from '@supabase/supabase-js';
-import { Profile } from '@/lib/types';
-import { isHttpUrl } from '@/lib/url'; // Import from central types file
-import { getInitials } from '../lib/utils';
+import { Card } from '@/components/ui/card';
+import { isHttpUrl } from '@/lib/url';
+import type { Profile } from '@/lib/types';
 
 interface ProfileHeaderProps {
-  profile: Profile | null;
-  user?: SupabaseUser | null;
-  supabase?: SupabaseClient | null;
+  profile: Profile;
   isOwnProfile?: boolean;
-  onOpenEditProfile?: () => void;
   onEditAvatar?: () => void;
-  onLogout?: () => void;
   onEditBanner?: () => void;
-  actionButtons?: React.ReactNode;
+  /** Buttons under the name. */
+  actions?: ReactNode;
 }
 
-export const ProfileHeader = ({
-  profile,
-  supabase,
-  isOwnProfile,
-  onOpenEditProfile,
-  onEditAvatar,
-  onEditBanner,
-  onLogout,
-  actionButtons
-}: ProfileHeaderProps) => {
-  const router = useRouter();
-
-  const getVerificationIcon = (level: string) => {
-    switch (level) {
-      case 'premium': return <Award className="h-4 w-4 text-spark" />;
-      case 'verified': return <Shield className="h-4 w-4 text-green-500" />;
-      default: return null;
-    }
-    console.log("ProfileHeader:", ProfileHeader);
-
-  };
-
-  const joinedDate = profile?.created_at 
-    ? new Date(profile.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) 
-    : 'Date not available';
-
-  const handleStartConversation = async () => {
-    if (!profile || isOwnProfile || !supabase) return;
-    try {
-      const { data, error } = await supabase
-        .rpc('get_or_create_conversation', { other_user_id: profile.id })
-        .single();
-
-      if (error) throw error;
-
-      if (data) {
-        router.push(`/messages?conversationId=${(data as { id: string }).id}`);
-      }
-    } catch (error) {
-      console.error('Error starting conversation:', error);
-    }
-  };
-
+/** Cover, picture, name and facts of a member. Used for your own profile and for other people's. */
+export function ProfileHeader({ profile, isOwnProfile, onEditAvatar, onEditBanner, actions }: ProfileHeaderProps) {
+  const joined = profile.created_at ? new Date(profile.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;
   return (
-    <div className="bg-card border-b border-border">
-      {/* Cover Photo */}
-      <div
-        className={`relative h-48 bg-gradient-to-r from-primary/20 via-secondary/20 to-accent/20 overflow-hidden ${isOwnProfile ? 'group cursor-pointer' : ''}`}
-        onClick={isOwnProfile ? onEditBanner : undefined}
-      >
-        {profile?.banner_url && (
-          <img
-            src={profile.banner_url}
-            alt={profile.full_name ? `${profile.full_name}'s banner` : 'Profile banner'}
-            className="w-full h-full object-cover"
-          />
-        )}
-        {isOwnProfile && (
-          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white font-semibold">
-            <Camera className="h-5 w-5 mr-2" />
-            Edit cover photo
-          </div>
-        )}
+    <Card className="overflow-hidden">
+      <div className="relative h-32 border-b bg-muted sm:h-44">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {profile.banner_url && <img src={profile.banner_url} alt="" className="h-full w-full object-cover" />}
+        {isOwnProfile && <Button size="sm" variant="outline" className="absolute end-3 top-3" onClick={onEditBanner}><Camera className="me-2 h-4 w-4" />Change cover</Button>}
       </div>
-
-      {/* Profile Info */}
-      <div className="px-6 pb-6">
-        {/* Profile Picture and Actions */}
-        <div className="flex items-end justify-between -mt-16 mb-4">
-          <div
-            className={`relative group ${isOwnProfile ? 'cursor-pointer' : ''}`}
-            onClick={isOwnProfile ? onEditAvatar : undefined}
-          >
-            <Avatar className="h-32 w-32 border-4 border-card">
-              <AvatarImage src={profile?.avatar_url ?? undefined} alt={profile?.full_name || 'Avatar'} />
-              <AvatarFallback className="text-2xl font-bold bg-gradient-to-br from-primary to-secondary text-white">
-                {profile?.full_name ? getInitials(profile.full_name) : 'U'}
-              </AvatarFallback>
-            </Avatar>
-            {isOwnProfile && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-full">
-                <Camera className="h-6 w-6 text-white" />
-              </div>
-            )}
-          </div>
-     
-             
-
-
-<Card className="p-3 border-t">
-     
-
-  <div className="flex justify-between items-center w-full text-xs">
-
-   
-    <div className="flex items-center gap-1 text-muted-foreground text-left">
-      <Award className="h-4 w-4" />   
-
-
-      <span>Credits</span>
-
-      {profile?.credits ?? 0}
-    </div>
-  </div>
-</Card>
-             <Button variant="outline" size="icon" onClick={onLogout}>
-                <LogOut className="h-4 w-4 mr-2" />
-              </Button>
-
-
-        
-
-
-
-
-   </div>
-
-
-        {/* Name and Handle */}
-        <div className="space-y-2 mb-4">
-
-
-
-{/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-2">
-          {actionButtons}
-          {isOwnProfile ? (
-            <>
-              {profile?.verification_level !== 'verified' && profile?.verification_level !== 'pending' && (
-                <Button variant="outline" onClick={() => router.push('/settings/verification')} className="w-full sm:w-auto">
-                  <Shield className="h-4 w-4 mr-2" />
-                  Verify Account
-                </Button>
-              )}
-              <Button variant="outline" onClick={onOpenEditProfile} className="w-full sm:w-auto">
-                <Settings className="h-4 w-4 mr-2" />
-                Edit Profile
-              </Button>
-              
-            </>
-          ) : (
-            <Button variant="default" onClick={handleStartConversation} className="w-full sm:w-auto">
-              Message
-            </Button>
-
- 
-
-          )}
+      <div className="px-4 pb-5 sm:px-6">
+        <div className="relative -mt-12 w-fit">
+          <UserAvatar name={profile.full_name} src={profile.avatar_url} className="h-24 w-24 text-3xl ring-4 ring-card" />
+          {isOwnProfile && <Button size="icon" variant="outline" className="absolute -bottom-1 -end-1 h-8 w-8 rounded-full" aria-label="Change your picture" onClick={onEditAvatar}><Camera className="h-4 w-4" /></Button>}
         </div>
-
-
-
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-foreground">
-              {profile?.full_name || 'Your Name'}
-            </h1>
-            {getVerificationIcon(profile?.verification_level || 'unverified')}
+        <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-[-0.96px]"><span className="break-words">{profile.full_name || 'Member'}</span><VerifiedMark level={profile.verification_level} className="h-5 w-5" /></h1>
+            {profile.username && <p className="text-sm text-muted-foreground">@{profile.username}</p>}
+            {profile.headline && <p dir="auto" className="mt-1 text-sm">{profile.headline}</p>}
           </div>
-          <p className="text-muted-foreground">@{profile?.username || 'username'}</p>
-          <p className="text-foreground mt-2">
-            {profile?.bio || 'No bio available. Click "Edit Profile" to add a bio.'}
-          </p>
+          {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
         </div>
-
-
-
-
-
-
-
-
-        {/* Profile Details */}
-        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-4">
-          {profile?.location && (
-            <div className="flex items-center gap-1">
-              <MapPin className="h-4 w-4" />
-              <span>{profile.location}</span>
-            </div>
+        {(profile.bio || isOwnProfile) && <p dir="auto" className={`mt-4 max-w-2xl whitespace-pre-wrap text-sm leading-6 ${profile.bio ? '' : 'text-muted-foreground'}`}>{profile.bio || 'Add a short introduction so people know who you are.'}</p>}
+        <ul className="mb-3 mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-muted-foreground">
+          {profile.location && <li className="flex items-center gap-1.5"><MapPin aria-hidden className="h-4 w-4" />{profile.location}</li>}
+          {profile.website && isHttpUrl(profile.website) && (
+            <li className="flex min-w-0 items-center gap-1.5"><LinkIcon aria-hidden className="h-4 w-4 shrink-0" /><a href={profile.website} target="_blank" rel="noopener noreferrer nofollow" className="truncate text-link hover:underline">{profile.website.replace(/^https?:\/\//, '')}</a></li>
           )}
-          {profile?.website && isHttpUrl(profile.website) && (
-            <div className="flex items-center gap-1">
-              <LinkIcon className="h-4 w-4" />
-              <a href={profile.website} className="text-primary hover:underline" target="_blank" rel="noreferrer">
-                {profile.website.replace(/^https?:\/\//, '')}
-              </a>
-            </div>
-          )}
-          <div className="flex items-center gap-1">
-            <Calendar className="h-4 w-4" />
-            <span>Joined {joinedDate}</span>
-          </div>
-        </div>
-
-        {/* Stats */}
-        {profile && (
-          <ProfileStats
-            profileId={profile.id}
-            following={profile.following_count}
-            followers={profile.followers_count}
-            connections={profile.connections_count}
-            isOwnProfile
-          />
-        )}
-
-
+          {joined && <li className="flex items-center gap-1.5"><CalendarDays aria-hidden className="h-4 w-4" />Joined {joined}</li>}
+        </ul>
+        <ProfileStats profileId={profile.id} following={profile.following_count} followers={profile.followers_count} connections={profile.connections_count} isOwnProfile={isOwnProfile} />
       </div>
-    </div>
+    </Card>
   );
-};
+}

@@ -32,7 +32,7 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
   const [searching, setSearching] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
-  // Search TrustedIn members as the candidate types.
+  // Search Trustedin members as the candidate types.
   useEffect(() => {
     if (mode !== 'member' || memberQuery.trim().length < 2) { setMembers([]); return; }
     let cancelled = false;
@@ -87,7 +87,7 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
 
       if (result.inApp) {
         setSentTo(verifierEmail.trim());
-        toast({ title: 'Request sent', description: 'They will see it in their TrustedIn verification inbox.' });
+        toast({ title: 'Request sent', description: 'They will see it in their Trustedin verification inbox.' });
         return;
       }
       setSentTo(verifierEmail.trim());
@@ -106,34 +106,34 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => { setVerifierEmail(''); setCanReplace(false); setMode('member'); setMemberQuery(''); setMembers([]); setSentTo(null); setIsOpen(true); }}>
-        Request Verification
+        Ask someone to confirm
       </Button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Request Professional Verification</DialogTitle>
+            <DialogTitle>Ask someone to confirm this</DialogTitle>
             <DialogDescription>
               Enter the work email of a manager, colleague, or HR representative who can verify this experience or education entry. We email them a secure link. For the confirmation to mean something, only they receive it.
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant={mode === 'member' ? 'default' : 'outline'} onClick={() => setMode('member')}>TrustedIn member</Button>
+            <Button type="button" size="sm" variant={mode === 'member' ? 'default' : 'outline'} onClick={() => setMode('member')}>Trustedin member</Button>
             <Button type="button" size="sm" variant={mode === 'email' ? 'default' : 'outline'} onClick={() => setMode('email')}>Invite by email</Button>
           </div>
           {mode === 'member' && (
             <div className="grid gap-3 py-4">
               {sentTo ? (
-                <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">Request sent to {sentTo}. They can approve it from their verification inbox. Members who are verified themselves give your profile the most weight.</p>
+                <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">Request sent to {sentTo}. They can approve it from their verification inbox. Members who are verified themselves give your profile the most weight.</p>
               ) : (
                 <>
-                  <Label htmlFor="member-search">Find a TrustedIn member who can vouch for this entry</Label>
+                  <Label htmlFor="member-search">Find a Trustedin member who can vouch for this entry</Label>
                   <Input id="member-search" value={memberQuery} onChange={(e) => setMemberQuery(e.target.value)} placeholder="Name or username" autoComplete="off" />
-                  {searching && <p className="text-sm text-muted-foreground">Searching...</p>}
+                  {searching && <p className="text-sm text-muted-foreground">Searching…</p>}
                   <ul className="space-y-2">
                     {members.map((m) => (
                       <li key={m.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
                         <div className="min-w-0">
-                          <p className="truncate font-medium">{m.full_name || m.username}{m.verification_level === 'verified' && <span className="ml-2 text-xs text-green-700">Verified</span>}</p>
+                          <p className="truncate font-medium">{m.full_name || m.username}{m.verification_level === 'verified' && <span className="ms-2 text-xs text-green-700">Verified</span>}</p>
                           <p className="truncate text-xs text-muted-foreground">{m.headline || m.location || '@' + m.username}</p>
                         </div>
                         <Button type="button" size="sm" onClick={() => requestMember(m)}>Request</Button>
@@ -148,18 +148,17 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
             </div>
           )}
           {mode === 'email' && (sentTo ? (
-            <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">Request sent to {sentTo}.</p>
+            <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-900">Request sent to {sentTo}.</p>
           ) : (
           <form onSubmit={handleSubmit}>
             <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="verifier-email" className="text-right">Professional email</Label>
+                <div className="grid gap-2">
+                  <Label htmlFor="verifier-email">Professional email</Label>
                   <Input
                     id="verifier-email"
                     type="email"
                     value={verifierEmail}
                     onChange={(event) => { setVerifierEmail(event.target.value); setCanReplace(false); }}
-                    className="col-span-3"
                     placeholder="manager@company.com"
                     required
                   />

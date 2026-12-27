@@ -1,135 +1,63 @@
 import { useEffect, useState } from 'react';
-import { ProfileSidebar } from '../components/ProfileSidebar';
-import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
-import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import Link from 'next/link';
+import { useSupabaseClient } from '@supabase/auth-helpers-react';
+import { Search } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
 import { CandidateCard } from '@/components/marketplace/CandidateCard';
-import { Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext } from '@/components/ui/pagination';
+import { EmptyState, PageHeader } from '@/components/PageHeader';
+import { Pager } from '@/components/Pager';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 
-// Define a type for the candidate profiles we'll fetch
-interface CandidateProfile {
-  id: string;
-  full_name: string;
-  username: string;
-  avatar_url: string | null;
-  bio: string | null;
-  trust_score: number;
-  reputation_points: number;
-  verification_level: string;
+const PER_PAGE = 9;
+
+interface Candidate {
+  id: string; full_name: string; username: string; avatar_url: string | null; bio: string | null;
+  trust_score: number; reputation_points: number; verification_level: string;
 }
 
 export default function MarketplacePage() {
-  const user = useUser();
   const supabase = useSupabaseClient();
-  const [profile, setProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const { isActive: canAccessMarketplace, loading: accessLoading } = useSubscriptionStatus();
+  const { isActive: allowed, loading: checking } = useSubscriptionStatus();
+  const [query, setQuery] = useState('');
+  const [text] = useDebounce(query.trim(), 400);
+  const [page, setPage] = useState(1);
+  const [people, setPeople] = useState<Candidate[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => { setPage(1); }, [text]);
 
   useEffect(() => {
-    if (user && supabase) {
-      const checkAccessAndFetchData = async () => {
-        setLoading(true);
-        const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-        if (error) console.error('Could not load your profile:', error.message);
-        else setProfile(data); // for the sidebar
-        setLoading(false);
-      };
+    if (!allowed) return;
+    let stopped = false;
+    setPeople(null);
+    // One more than a page, to know whether there is a next one.
+    supabase.rpc('search_candidates', { search_query: text, page_limit: PER_PAGE + 1, page_offset: (page - 1) * PER_PAGE }).then(({ data, error }) => {
+      if (stopped) return;
+      if (error) console.error('Error searching candidates:', error.message);
+      setFailed(!!error);
+      setPeople(data || []);
+    });
+    return () => { stopped = true; };
+  }, [text, page, allowed, supabase]);
 
-      checkAccessAndFetchData();
-    }
-  }, [user, supabase]);
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearchQuery] = useDebounce(searchQuery, 500);
-  const [candidates, setCandidates] = useState<CandidateProfile[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalCandidates, setTotalCandidates] = useState(0);
-  const resultsPerPage = 9;
-
-  useEffect(() => {
-    if (!supabase || !canAccessMarketplace) return;
-
-    const fetchCandidates = async () => {
-      setIsSearching(true);
-      const { data, error, count } = await supabase.rpc('search_candidates', {
-        search_query: debouncedSearchQuery,
-        page_limit: resultsPerPage,
-        page_offset: (currentPage - 1) * resultsPerPage,
-      });
-
-      if (error) {
-        console.error('Error searching candidates:', error);
-        setCandidates([]);
-      } else {
-        setCandidates(data || []);
-      }
-      // We need a way to get the total count. Assuming the RPC can return it.
-      // If not, a separate count RPC is needed. For now, we'll estimate.
-      // A better approach is to modify the RPC to return total count.
-      // For now, let's assume we can get it from another call or header.
-      // This part needs to be implemented based on how you get total count.
-      // setTotalCandidates(count || 0); 
-      setIsSearching(false);
-    };
-
-    fetchCandidates();
-  }, [debouncedSearchQuery, supabase, canAccessMarketplace, currentPage]);
-
+  const grid = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3';
   return (
-    <div className="flex min-h-screen bg-background max-w-screen-2xl mx-auto">
-      <aside className="w-1/5 xl:w-1/4 sticky top-0 h-screen hidden md:block p-6">
-        {profile && <ProfileSidebar profile={profile} onOpenLinkedInPost={() => {}} />}
-      </aside>
-      <main className="w-full md:w-4/5 xl:w-3/4 p-8">
-        <h1 className="text-3xl font-bold mb-6">Recruiter Marketplace</h1>
-        {loading || accessLoading ? (
-          <div className="space-y-4">
-            <Skeleton className="h-10 w-1/2" />
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-64 w-full" />)}
-            </div>
-          </div>
-        ) : canAccessMarketplace ? (
-          <div className="space-y-6">
-            <Input 
-              placeholder="Search by name, skills, or bio..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {isSearching && !candidates.length ? <p>Searching...</p> : null}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {candidates.map(candidate => <CandidateCard key={candidate.id} candidate={candidate} />)}
-            </div>
-            {!isSearching && !candidates.length && (
-              <p className="text-center text-muted-foreground pt-8">
-                {debouncedSearchQuery ? `No candidates found for "${debouncedSearchQuery}".` : "No candidates to display."}
-              </p>
-            )}
-            {candidates.length > 0 && (
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious href="#" onClick={(e) => { e.preventDefault(); setCurrentPage(p => Math.max(1, p - 1)); }} />
-                  </PaginationItem>
-                  {/* This is a simplified pagination. A more robust one would show page numbers. */}
-                  <PaginationItem><PaginationNext href="#" onClick={(e) => { e.preventDefault(); setCurrentPage(p => p + 1); }} /></PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            )}
-          </div>
-        ) : (
-          <div className="text-center border rounded-lg p-8">
-            <h2 className="text-xl font-semibold mb-2">Access Denied</h2>
-            <p className="text-muted-foreground mb-4">You need an active subscription to access the Recruiter Marketplace.</p>
-            <Button asChild><Link href="/subscriptions">View Plans</Link></Button>
-          </div>
+    <main className="page">
+      <PageHeader title="Talent market" description="Members who can be found by recruiters, with their Trust Score." />
+      {checking ? <div className={grid}>{[1, 2, 3].map((n) => <Skeleton key={n} className="h-56" />)}</div>
+        : !allowed ? <EmptyState title="This page is part of the recruiter plan" action={<Button asChild><Link href="/subscriptions">See plans</Link></Button>}>With an active plan you can search members by name, skill or introduction.</EmptyState>
+        : (
+          <>
+            <div className="relative mb-6 max-w-md"><Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" aria-label="Search members" placeholder="Name, skill or introduction" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+            {!people ? <div role="status" aria-label="Searching" className={grid}>{[1, 2, 3].map((n) => <Skeleton key={n} className="h-56" />)}</div>
+              : people.length === 0 ? <EmptyState title={failed ? 'The search did not work' : 'No one found'}>{failed ? 'Please try again.' : text ? 'Try fewer or other words.' : undefined}</EmptyState>
+              : <div className={grid}>{people.slice(0, PER_PAGE).map((person) => <CandidateCard key={person.id} candidate={person} />)}</div>}
+            {people && <Pager page={page} hasNext={people.length > PER_PAGE} onPage={setPage} />}
+          </>
         )}
-      </main>
-    </div>
+    </main>
   );
 }

@@ -1,16 +1,18 @@
 import { Html, Head, Main, NextScript } from 'next/document';
+import { THEME_SCRIPT } from '@/lib/theme';
 
 export default function Document() {
   return (
-    <Html lang="en">
+    <Html lang="en" suppressHydrationWarning>
       <Head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* Default charset and viewport */}
         <meta charSet="UTF-8" />
 
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
         {/* Project Info */}
-        <meta name="description" content="TrustedIn" />
+        <meta name="description" content="Profiles that carry evidence: confirmed identity, confirmed experience and a Trust Score you can check." />
         <meta name="author" content="TrustedIn" />
 
         {/* Open Graph / Facebook */}
