@@ -218,6 +218,67 @@ begin
   perform public.emit_event('job.requirements_changed', jsonb_build_object('job_id', p_job));
 end $$;
 
+-- Joins a proposed skill with a known one. Proof and requirements move over, and the old name keeps working.
+create or replace function public.merge_skill(p_from uuid, p_into uuid) returns void
+language plpgsql security definer set search_path to 'pg_catalog','public' as $$
+begin
+  if p_from = p_into or not exists (select 1 from public.skill_nodes where id = p_into and status = 'active')
+     or not exists (select 1 from public.skill_nodes where id = p_from and status = 'proposed') then raise exception 'CANNOT_MERGE'; end if;
+  update public.evidence set skill_id = p_into where skill_id = p_from;
+  delete from public.job_requirements r where r.skill_id = p_from and exists (select 1 from public.job_requirements x where x.job_id = r.job_id and x.skill_id = p_into);
+  update public.job_requirements set skill_id = p_into where skill_id = p_from;
+  delete from public.role_requirements r where r.skill_id = p_from and exists (select 1 from public.role_requirements x where x.role_profile_id = r.role_profile_id and x.skill_id = p_into);
+  update public.role_requirements set skill_id = p_into where skill_id = p_from;
+  update public.assessments set skill_id = p_into where skill_id = p_from;
+  update public.assessment_items set skill_id = p_into where skill_id = p_from;
+  update public.learning_items set skill_id = p_into where skill_id = p_from;
+  insert into public.skill_labels (skill_id, lang, label) select p_into, lang, label from public.skill_labels where skill_id = p_from on conflict do nothing;
+  delete from public.skill_states where skill_id = p_from;
+  update public.skill_nodes set status = 'merged', merged_into = p_into where id = p_from;
+end $$;
+
+-- Who can be compared with a job: people who applied, and people who agreed to be found and have proof of a needed skill.
+create or replace function public.match_pool(p_job bigint, p_limit int default 500) returns table (person_id uuid, applied boolean)
+language sql stable security definer set search_path to 'pg_catalog','public' as $$
+  select person_id, bool_or(applied) from (
+    (select candidate_id person_id, true applied from public.job_applications where job_id = p_job and status::text <> 'rejected' order by created_at limit p_limit)
+    union all
+    (select p.person_id, false from (
+        select e.person_id, count(distinct e.skill_id) n from public.evidence e join public.job_requirements r on r.job_id = p_job and r.skill_id = e.skill_id
+         where e.status = 'active' group by e.person_id) p
+      join public.jobs j on j.id = p_job
+     where p.person_id is distinct from j.recruiter_id and public.has_consent(p.person_id, 'matching')
+       and not public.is_blocked_between(p.person_id, j.recruiter_id)
+       and not exists (select 1 from public.job_applications a where a.job_id = p_job and a.candidate_id = p.person_id)
+     order by p.n desc, md5(p.person_id::text) limit p_limit)
+  ) x group by person_id
+$$;
+
+-- Once a job has requirements, an offer, a hire or a rejection needs a recorded decision by a person, with a reason.
+create or replace function public.application_needs_decision() returns trigger
+language plpgsql security definer set search_path to 'pg_catalog','public' as $$
+begin
+  if new.status is distinct from old.status and new.status::text in ('offer','hired','rejected')
+     and exists (select 1 from public.job_requirements where job_id = new.job_id)
+     and new.status::text is distinct from (select o.value from public.outcomes o where o.job_id = new.job_id and o.person_id = new.candidate_id and o.kind = 'decision' order by o.id desc limit 1)
+  then raise exception 'DECISION_NEEDED'; end if;
+  return new;
+end $$;
+drop trigger if exists applications_need_decision on public.job_applications;
+create trigger applications_need_decision before update of status on public.job_applications for each row execute function public.application_needs_decision();
+create or replace function public.record_decision(p_job bigint, p_person uuid, p_value text, p_reason text, p_by uuid) returns text
+language plpgsql security definer set search_path to 'pg_catalog','public' as $$
+declare cur text; nxt text;
+begin
+  if p_by is null then raise exception 'A_PERSON_MUST_DECIDE'; end if;
+  select status::text into cur from public.job_applications where job_id = p_job and candidate_id = p_person for update;
+  if cur is null then raise exception 'NO_APPLICATION'; end if;
+  insert into public.outcomes (job_id, person_id, kind, value, reason, decided_by) values (p_job, p_person, 'decision', p_value, p_reason, p_by);
+  nxt := case p_value when 'advance' then case cur when 'applied' then 'screening' when 'screening' then 'interview' else cur end when 'hold' then cur else p_value end;
+  if nxt <> cur then update public.job_applications set status = nxt where job_id = p_job and candidate_id = p_person; end if;
+  return nxt;
+end $$;
+
 -- ------------------------------------------------------------ access
 do $$ declare t text; begin
   foreach t in array array['match_runs','match_results','recommendations','assessments','assessment_items','assessment_attempts','interview_kits','scorecards','outcomes','appeals','fairness_answers'] loop
@@ -234,8 +295,8 @@ do $$ declare t text; begin
   end loop;
 end $$;
 revoke all on function public.fairness_counts(bigint[]), public.save_job_requirements(bigint, jsonb, jsonb, boolean), public.learning_and_test_events(),
-  public.outcome_event(), public.scorecard_is_final(), public.appeal_needs_another_person() from public, anon, authenticated;
-grant execute on function public.fairness_counts(bigint[]), public.save_job_requirements(bigint, jsonb, jsonb, boolean) to service_role;
+  public.merge_skill(uuid, uuid), public.match_pool(bigint, int), public.record_decision(bigint, uuid, text, text, uuid), public.application_needs_decision(), public.outcome_event(), public.scorecard_is_final(), public.appeal_needs_another_person() from public, anon, authenticated;
+grant execute on function public.merge_skill(uuid, uuid), public.match_pool(bigint, int), public.record_decision(bigint, uuid, text, text, uuid), public.fairness_counts(bigint[]), public.save_job_requirements(bigint, jsonb, jsonb, boolean) to service_role;
 
 -- ------------------------------------------------------------ Evidence-based Trust Score, beside today's score
 -- Adds three signals to the existing engine and a "shadow" configuration. Members keep today's score until an admin publishes the new one.

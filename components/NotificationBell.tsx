@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
-import { Bell, UserPlus, Heart, UserCheck } from 'lucide-react';
+import { Bell, ClipboardCheck, UserPlus, Heart, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -15,7 +15,7 @@ import { formatDistanceToNow } from 'date-fns';
 
 interface Notification {
   id: number;
-  type: 'new_follower' | 'connection_accepted' | 'connection_request';
+  type: 'new_follower' | 'connection_accepted' | 'connection_request' | 'assessment_invite' | 'assessment_scored' | 'application_update' | 'appeal_answered';
   read: boolean;
   created_at: string;
   actor: {
@@ -82,6 +82,18 @@ export function NotificationBell() {
           icon: <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />,
           text: <><b>{actorName}</b> accepted your connection request.</>,
           href: `/${notification.actor?.id}`
+        };
+      case 'assessment_invite': case 'assessment_scored':
+        return {
+          icon: <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />,
+          text: notification.type === 'assessment_invite' ? <><b>{actorName}</b> invited you to take a test.</> : <><b>{actorName}</b> scored your test.</>,
+          href: '/skills'
+        };
+      case 'application_update': case 'appeal_answered':
+        return {
+          icon: <Bell className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />,
+          text: notification.type === 'application_update' ? <>There is news about your application.</> : <>Your request for another look was answered.</>,
+          href: '/appeals'
         };
       case 'connection_request':
         return {

@@ -2,6 +2,9 @@ import { isHttpUrl } from '@/lib/url';
 
 export const APPLICATION_STATUSES = ['applied', 'screening', 'interview', 'offer', 'hired', 'rejected'];
 
+/** Shown when someone sets an offer, a hire or a rejection without a recorded reason. */
+export const DECISION_NEEDED = 'Record the decision and its reason on the evaluation page first.';
+
 const EMAIL = /^[^\s@<>"'?&]+@[^\s@<>"'?&]+\.[^\s@<>"'?&]+$/;
 
 export type ApplyAction = { kind: 'link'; href: string } | { kind: 'email'; href: string } | { kind: 'platform' } | { kind: 'none' };

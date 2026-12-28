@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { applyAction } from '@/lib/jobs';
 import { requireUser } from '@/lib/orgAccess';
+import { employerOf } from '@/lib/platform/server';
 import { enforceRateLimit } from '@/lib/rateLimit';
 
 /** Applies to a job posted on TrustedIn with the member's profile, or withdraws an application nobody has acted on yet. */
@@ -34,8 +35,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!(await enforceRateLimit(admin, res, { action: 'job-apply', userId: user.id, max: 50, windowSeconds: 86400 }))) return;
 
   const { data: job } = await admin.from('jobs')
-    .select('id, title, status, recruiter_id, application_method, application_contact, application_deadline').eq('id', jobId).maybeSingle();
+    .select('*').eq('id', jobId).maybeSingle();
   if (!job || job.status !== 'open') return res.status(404).json({ error: 'This job is no longer open.' });
+  if (job.internal_only && !(await employerOf(admin, user.id)).includes(Number(job.organization_id))) return res.status(404).json({ error: 'This job is no longer open.' });
   if (job.recruiter_id === user.id) return res.status(400).json({ error: 'You posted this job.' });
   if (applyAction(job).kind !== 'platform') return res.status(400).json({ error: 'This employer takes applications elsewhere.' });
   // The deadline is a date: applications stay open until the end of that day.
