@@ -1,6 +1,6 @@
 import { route, rows, skillNames, text } from '@/lib/platform/server';
 
-/** Finds skills by name in English, French or Arabic, and returns the meaning of each level. */
+/** Finds skills by name in any language, and returns the meaning of each level. */
 export default route({
   GET: async ({ admin, query }) => {
     if (query.guides) return { guides: await rows(admin.from('skill_level_guides').select('kind, level, lang, description').is('skill_id', null).order('level')) };

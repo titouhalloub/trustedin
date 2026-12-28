@@ -1,9 +1,11 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { isMissingSchema, isUuid } from '@/lib/apiHelpers';
 import { canManageJob } from '@/lib/entitlements';
 import { requireUser, type OrgRole } from '@/lib/orgAccess';
 import { enforceRateLimit } from '@/lib/rateLimit';
+import { isLanguage } from './languages';
 import { STRENGTH, UNSUPERVISED_TEST, candidateFit, checkRules, diversify, jobFit, nextSkills, relatedExperience, skillState, type EvidenceRow, type Fit, type Preferences, type Requirement, type RuleAnswer, type Similar, type SkillState, type Source, type States } from './engine';
 
 // ------------------------------------------------------------ request handling
@@ -12,6 +14,8 @@ export const fail = (status: number, message: string): never => { throw new Http
 export type Ctx = { req: NextApiRequest; res: NextApiResponse; admin: SupabaseClient; user: User; body: any; query: Record<string, string> };
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+/** The language the member is reading in, for skill names. */
+const reading = new AsyncLocalStorage<string>();
 /** Signed-in JSON route: checks the method and the session, limits writes, and turns known errors into short answers. */
 export const route = (handlers: Partial<Record<Method, (ctx: Ctx) => Promise<unknown>>>) => async (req: NextApiRequest, res: NextApiResponse) => {
   const handler = handlers[req.method as Method];
@@ -22,7 +26,8 @@ export const route = (handlers: Partial<Record<Method, (ctx: Ctx) => Promise<unk
   if (req.method !== 'GET' && !(await enforceRateLimit(admin, res, { action: 'platform-write', userId: user.id, max: 300, windowSeconds: 3600 }))) return;
   const query = Object.fromEntries(Object.entries(req.query).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value || '']));
   try {
-    const answer = await handler({ req, res, admin, user, query, body: req.body && typeof req.body === 'object' ? req.body : {} });
+    const lang = req.headers['x-language'];
+    const answer = await reading.run(isLanguage(lang) ? lang : 'en', () => handler({ req, res, admin, user, query, body: req.body && typeof req.body === 'object' ? req.body : {} }));
     if (!res.headersSent) { res.setHeader('Cache-Control', 'private, no-store'); res.status(200).json(answer ?? { ok: true }); }
   } catch (error: any) {
     if (error instanceof HttpError) return res.status(error.status).json({ error: error.message });
@@ -102,24 +107,26 @@ export async function notify(admin: SupabaseClient, person: string, type: string
 }
 
 // ------------------------------------------------------------ skills
-export type SkillName = { id: string; kind: string; half_life: number; status: string; en: string; fr: string; ar: string };
+export type SkillName = { id: string; kind: string; half_life: number; status: string; en: string; [lang: string]: string | number };
+/** Skill names in English and in the member's language. */
 export async function skillNames(admin: SupabaseClient, ids: string[]): Promise<Record<string, SkillName>> {
+  const lang = reading.getStore() || 'en';
   const [nodes, labels] = await Promise.all([
     byIds(ids, (group) => admin.from('skill_nodes').select('id, slug, kind, half_life_months, status').in('id', group).order('id')),
-    byIds(ids, (group) => admin.from('skill_labels').select('skill_id, lang, label').in('skill_id', group).eq('preferred', true).in('lang', ['en', 'fr', 'ar']).order('id')),
+    byIds(ids, (group) => admin.from('skill_labels').select('skill_id, lang, label').in('skill_id', group).eq('preferred', true).order('id')),
   ]);
   const byLang = new Map<string, string>(labels.map((row: any) => [`${row.skill_id}:${row.lang}`, row.label]));
   return Object.fromEntries(nodes.map((node: any) => {
-    const label = (lang: string) => byLang.get(`${node.id}:${lang}`);
-    const any = label('en') || label('fr') || label('ar') || node.slug;
-    return [node.id, { id: node.id, kind: node.kind, half_life: node.half_life_months, status: node.status, en: any, fr: label('fr') || any, ar: label('ar') || any }];
+    // A skill first added in another language has no English name yet, so any name it has is used.
+    const english = byLang.get(`${node.id}:en`) || labels.find((row: any) => row.skill_id === node.id)?.label || node.slug;
+    return [node.id, { id: node.id, kind: node.kind, half_life: node.half_life_months, status: node.status, en: english, [lang]: byLang.get(`${node.id}:${lang}`) || english }];
   }));
 }
 /** Turns ids or names typed by a person into known skills. Unknown names become proposals for the admin to review. */
 export async function skillId(admin: SupabaseClient, value: unknown): Promise<string | null> {
   if (isUuid(value)) return (await rows(admin.from('skill_nodes').select('id').eq('id', value).in('status', ['active', 'proposed']).maybeSingle()))?.id ?? null;
   const name = text(value, 100);
-  return name.length >= 2 ? rows<string | null>(admin.rpc('resolve_or_propose_skill', { p_name: name })) : null;
+  return name.length >= 2 ? rows<string | null>(admin.rpc('propose_skill_in', { p_name: name, p_lang: reading.getStore() === 'en' ? null : reading.getStore() ?? null })) : null;
 }
 export async function similarSkills(admin: SupabaseClient, ids: string[]): Promise<Similar> {
   const [out, back] = await Promise.all(['from_id', 'to_id'].map((side) =>

@@ -1,56 +1,58 @@
-import { useCallback, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/use-toast';
-import { LABELS, translate, type UiLang } from '@/lib/platform/i18n';
+import { LABELS } from '@/lib/platform/labels';
+import { fill, readLanguage, setLanguage, useLanguage } from '@/lib/platform/language';
+import { LANGUAGE_OPTIONS, WRITTEN, dirOf } from '@/lib/platform/languages';
 import { cn } from '@/lib/utils';
 
 // ------------------------------------------------------------ language
-const listeners = new Set<() => void>();
-const readLang = (): UiLang => { try { const saved = localStorage.getItem('lang'); return saved === 'fr' || saved === 'ar' ? saved : 'en'; } catch { return 'en'; } };
-const subscribe = (listener: () => void) => { listeners.add(listener); window.addEventListener('storage', listener); return () => { listeners.delete(listener); window.removeEventListener('storage', listener); }; };
-export type Names = Record<string, { en: string; fr: string; ar: string; kind?: string; status?: string }>;
+export type Names = Record<string, { en: string; kind?: string; status?: string; [lang: string]: string | undefined }>;
 
 /** Texts, dates and numbers in the language the member chose. */
-export function useT() {
-  const lang = useSyncExternalStore<UiLang>(subscribe, readLang, () => 'en');
-  const locale = lang === 'ar' ? 'ar-u-nu-latn' : lang;
-  const t = (key: string, values?: Record<string, string | number>) => translate(lang, key, values);
+export function useT(active = true) {
+  const { lang, texts, state } = useLanguage(active);
+  const locale = dirOf(lang) === 'rtl' ? `${lang}-u-nu-latn` : lang;
+  const t = (key: string, values?: Record<string, string | number>) => fill(texts, key, values);
   return {
-    lang, dir: lang === 'ar' ? 'rtl' as const : 'ltr' as const, t,
+    lang, dir: dirOf(lang), t, state,
     /** A stored value, such as "work_sample", in words. */
     label: (value: string | null | undefined) => (value ? t(LABELS[value] || value) : ''),
-    skill: (names: Names | undefined, id: string) => names?.[id]?.[lang] || t('Unknown skill'),
-    role: (role: { name: string; name_fr?: string | null; name_ar?: string | null } | undefined) => (role ? (lang === 'fr' && role.name_fr) || (lang === 'ar' && role.name_ar) || role.name : ''),
+    skill: (names: Names | undefined, id: string) => names?.[id]?.[lang] || names?.[id]?.en || t('Unknown skill'),
+    role: (role: { name: string; name_fr?: string | null; name_ar?: string | null } | undefined) => (role ? (lang === 'fr' && role.name_fr) || (lang === 'ar' && role.name_ar) || t(role.name) : ''),
     date: (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : ''),
     num: (value: number | string | null | undefined, digits = 1) => (value === null || value === undefined ? '–' : Number(value).toLocaleString(locale, { maximumFractionDigits: digits })),
   };
 }
 export type T = ReturnType<typeof useT>;
-function LanguageSelect() {
+export function LanguageSelect({ className }: { className?: string }) {
   const { lang, t } = useT();
-  return (
-    <select className="field" aria-label={t('Language')} value={lang} onChange={(e) => { try { localStorage.setItem('lang', e.target.value); } catch { /* the choice is then lost on leaving */ } listeners.forEach((listener) => listener()); }}>
-      <option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option>
-    </select>
-  );
+  return <Choice className={cn('max-w-48', className)} label={t('Language')} value={lang} onChange={setLanguage} options={LANGUAGE_OPTIONS} />;
+}
+/** Says when a page is being translated, was translated by a machine, or could not be. */
+function LanguageNote() {
+  const { lang, state, t } = useT();
+  if (WRITTEN.includes(lang)) return null;
+  return <p role={state === 'loading' ? 'status' : undefined} className="mb-4 text-[13px] text-muted-foreground">{state === 'loading' ? t('Translating the pages. The rest follows shortly.') : state === 'failed' ? t('This language is not ready yet, so some texts are in English.') : t('Translated by a machine. Read the English text before you agree to something important.')}</p>;
 }
 
 // ------------------------------------------------------------ page and data
 export function PlatformPage({ title, description, back, actions, nav, children, inner }: { title: string; description?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; nav?: ReactNode; children: ReactNode; /** Already inside a page frame. */ inner?: boolean }) {
   const { lang, dir } = useT(); const Frame = inner ? 'div' : 'main';
   return (
-    <Frame className={cn(!inner && 'page', lang === 'ar' && 'font-arabic')} lang={lang} dir={dir}>
+    <Frame className={cn(!inner && 'page', dir === 'rtl' && 'font-arabic')} lang={lang} dir={dir}>
       <PageHeader title={title} description={description} back={back} actions={<>{actions}<LanguageSelect /></>} />
       {nav}
+      <LanguageNote />
       <div className="space-y-6">{children}</div>
     </Frame>
   );
 }
 export async function send(method: string, url: string, body?: unknown): Promise<any> {
-  const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null);
+  const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'X-Language': readLanguage() }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null);
   const answer = await response?.json().catch(() => null);
   if (!response?.ok) throw new Error(answer?.error || 'Something went wrong. Please try again.');
   return answer;

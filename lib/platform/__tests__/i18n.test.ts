@@ -1,6 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
-import { LABELS, TEXTS, translate } from '../i18n';
+import { TEXTS } from '../i18n';
+import { LABELS } from '../labels';
+import { fill } from '../language';
+import { LANGUAGES, dirOf, isLanguage } from '../languages';
 
 const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => { const path = join(dir, name); return statSync(path).isDirectory() ? files(path) : [path]; });
 const TEXT = `'((?:[^'\\\\]|\\\\.)*)'`;
@@ -8,11 +11,17 @@ const all = (source: string, pattern: string) => [...source.matchAll(new RegExp(
 const screens = [...files('components/platform'), ...files('pages')].filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(f, 'utf8')).filter((s) => s.includes('useT'));
 const server = ['lib/platform/server.ts', ...files('pages/api/v1')].map((f) => readFileSync(f, 'utf8'));
 
-describe('French and Arabic texts', () => {
+const menus = ['components/AppShell.tsx', 'components/org/OrgNav.tsx', 'pages/recruiter/RecruiterDashboardLayout.tsx'].map((f) => readFileSync(f, 'utf8'));
+
+describe('Texts in every language', () => {
   it('has every text of every page', () => {
-    const used = new Set(screens.flatMap((s) => [...all(s, `\\bt\\(\\s*${TEXT}`), ...all(s, `\\bt\\([^'()]*\\? ${TEXT} : ${TEXT}`)]));
+    const used = new Set([...screens, ...menus].flatMap((s) => [...all(s, `\\bt\\(\\s*${TEXT}`), ...all(s, `\\bt\\([^'()]*\\? ${TEXT} : ${TEXT}`)]));
     expect(used.size).toBeGreaterThan(400);
     expect([...used].filter((text) => !TEXTS[text])).toEqual([]);
+  });
+  it('has every menu name', () => {
+    const used = menus.flatMap((s) => all(s, `(?:label|title|name): ${TEXT}`));
+    expect(used.length).toBeGreaterThan(40); expect([...new Set(used)].filter((text) => !TEXTS[text])).toEqual([]);
   });
   it('has every message the server can send', () => {
     const used = new Set(server.flatMap((s) => [...all(s, `fail\\(\\d+,\\s*${TEXT}`), ...all(s, `error: ${TEXT}`), ...all(s, `\\bid\\([^;]*?,\\s*${TEXT}\\)`).filter((x) => /^[A-Z].*\.$/.test(x))]));
@@ -25,6 +34,11 @@ describe('French and Arabic texts', () => {
     expect(Object.entries(TEXTS).filter(([en, [fr, ar]]) => slots(en) !== slots(fr) || slots(en) !== slots(ar) || !fr || !/[\u0600-\u06ff]/.test(ar)).map(([en]) => en)).toEqual([]);
   });
   it('fills in values and falls back to English', () => {
-    expect(translate('fr', 'Level {n}', { n: 3 })).toBe('Niveau 3'); expect(translate('ar', 'Something unknown')).toBe('Something unknown');
+    expect(fill({ 'Level {n}': 'Niveau {n}' }, 'Level {n}', { n: 3 })).toBe('Niveau 3'); expect(fill({}, 'Something unknown')).toBe('Something unknown'); expect(fill(undefined, 'Level {n}', { n: 2 })).toBe('Level 2');
+  });
+  it('offers every language once, each usable for dates and numbers', () => {
+    expect(LANGUAGES.length).toBeGreaterThan(200); expect(new Set(LANGUAGES.map(([code]) => code)).size).toBe(LANGUAGES.length);
+    for (const [code, name] of LANGUAGES) { expect(code).toMatch(/^[a-z]{2,3}(-[A-Z][A-Za-z]{1,3})?$/); expect(name).toBeTruthy(); expect(() => new Date(0).toLocaleDateString(code)).not.toThrow(); }
+    expect(isLanguage('ja') && isLanguage('sw') && isLanguage('pt-BR')).toBe(true); expect(isLanguage('xx1')).toBe(false); expect(dirOf('ur')).toBe('rtl'); expect(dirOf('de')).toBe('ltr');
   });
 });

@@ -1,3 +1,4 @@
+import { isLanguage } from '@/lib/platform/languages';
 import { all, fail, id, isAdmin, list, nudge, number, orgRole, route, rows, skillId, skillNames, text, type Ctx } from '@/lib/platform/server';
 
 const KINDS = ['knowledge', 'language', 'work_sample', 'portfolio'];
@@ -28,7 +29,7 @@ export default route({
   POST: async (ctx) => {
     const { admin, user, body } = ctx; const org = await owner(ctx, body.organization_id);
     const skill = await skillId(admin, body.skill) ?? fail(400, 'Choose a skill.');
-    const lang = ['en', 'fr', 'ar'].includes(body.lang) ? body.lang : 'en';
+    const lang = isLanguage(body.lang) ? body.lang : 'en';
     if (body.type === 'item') {
       const question = text(body.question, 2000); const options = Array.isArray(body.options) ? body.options.map((o: unknown) => text(o, 300)).filter(Boolean) : [];
       const answer = number(body.answer, 0, options.length - 1); const level = number(body.level, 1, 5);

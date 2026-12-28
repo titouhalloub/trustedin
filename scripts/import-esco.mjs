@@ -1,19 +1,18 @@
-// Adds the full ESCO skill list (about 13,900 skills, version 1.2.1) in English, French and Arabic.
+// Adds the full ESCO skill list (about 13,900 skills, version 1.2.1) in every language ESCO has (28).
 // 1. Download the CSV files from https://esco.ec.europa.eu/en/use-esco/download (classification, one download per language).
-// 2. Put skills_en.csv, skills_fr.csv, skills_ar.csv and broaderRelationsSkillPillar_en.csv in one folder.
+// 2. Put skills_en.csv, one skills_xx.csv for each other language you want, and broaderRelationsSkillPillar_en.csv in one folder.
 // 3. node scripts/import-esco.mjs <folder>            shows what would change
 //    node scripts/import-esco.mjs <folder> --write    saves it. Safe to run again.
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { admin, every, ok, readCsv } from './lib.mjs';
 
 const folder = process.argv[2]; const write = process.argv.includes('--write');
 if (!folder || !existsSync(join(folder, 'skills_en.csv'))) { console.error('Usage: node scripts/import-esco.mjs <folder with skills_en.csv> [--write]'); process.exit(1); }
 const db = admin(); const same = (text) => text.trim().toLowerCase();
-const labels = new Map(); const kinds = new Map(); const missing = [];
-for (const lang of ['en', 'fr', 'ar']) {
+const labels = new Map(); const kinds = new Map(); const languages = ['en', ...readdirSync(folder).map((file) => file.match(/^skills_([a-z]{2})\.csv$/)?.[1]).filter((lang) => lang && lang !== 'en')];
+for (const lang of languages) {
   const file = join(folder, `skills_${lang}.csv`);
-  if (!existsSync(file)) { missing.push(lang); continue; }
   for (const row of readCsv(file)) {
     if (!row.conceptUri || !row.preferredLabel || (row.status && row.status !== 'released')) continue;
     if (lang === 'en') kinds.set(row.conceptUri, row.skillType === 'knowledge' ? 'knowledge' : 'skill');
@@ -33,7 +32,7 @@ for (const [uri, names] of labels) {
   const match = starter.get(same(names.find((name) => name.lang === 'en' && name.preferred).label));
   if (match && free.has(match)) { free.delete(match); joined.push([uri, match]); } else fresh.push({ slug: `esco-${uri.split('/').pop()}`, kind: kinds.get(uri), esco_uri: uri });
 }
-console.log(`${labels.size} ESCO skills read. ${known.size} already here, ${joined.length} join a starter skill, ${fresh.length} are new.${missing.length ? ` No file for: ${missing.join(', ')}.` : ''}`);
+console.log(`${labels.size} ESCO skills read. ${known.size} already here, ${joined.length} join a starter skill, ${fresh.length} are new. Languages: ${languages.join(', ')}.`);
 if (write) await save(); else console.log('Nothing was saved. Add --write to save.');
 
 async function save() {

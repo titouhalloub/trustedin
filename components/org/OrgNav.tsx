@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useT } from '@/components/platform/kit';
 
 const TABS = [
   { href: '/org', label: 'Overview' },
@@ -15,14 +16,14 @@ const TABS = [
 
 /** Tab strip shared by every organization page. */
 export default function OrgNav() {
-  const { pathname } = useRouter();
+  const { pathname } = useRouter(); const { t, lang, dir } = useT();
   const here = (href: string) => pathname === href || (href !== '/org' && pathname.startsWith(`${href}/`));
   return (
-    <nav aria-label="Organization" className="mb-6 flex gap-5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b text-sm">
-      {TABS.map((t) => (
-        <Link key={t.href} href={t.href} aria-current={here(t.href) ? 'page' : undefined}
-          className={`-mb-px whitespace-nowrap border-b-2 py-2.5 ${here(t.href) ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-          {t.label}
+    <nav aria-label={t('Organization')} lang={lang} dir={dir} className="mb-6 flex gap-5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b text-sm">
+      {TABS.map((tab) => (
+        <Link key={tab.href} href={tab.href} aria-current={here(tab.href) ? 'page' : undefined}
+          className={`-mb-px whitespace-nowrap border-b-2 py-2.5 ${here(tab.href) ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          {t(tab.label)}
         </Link>
       ))}
     </nav>

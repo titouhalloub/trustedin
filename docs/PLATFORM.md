@@ -12,10 +12,20 @@ Built on `feat/employment-platform`. The formulas are in `lib/platform/engine.ts
    - `20261228040000_training_and_workforce.sql`
    - `20261228050000_starter_skills.sql`
    - `20261228060000_platform_backfill.sql`
+   - `20261228070000_all_languages.sql`
 3. `CRON_SECRET` must be set. Work is done right after each change, and `/api/cron/process-events` picks up what is left once a day. On a paid Vercel plan, run it every 10 minutes (`vercel.json`).
 4. Optional: import the full ESCO list with `node scripts/import-esco.mjs <folder>`, then add `--write`.
 
 Until the migrations have run, the new pages say "This part is not switched on yet" and the rest of the app works as before.
+
+## Languages
+
+- A member can pick any of the 228 languages in `lib/platform/languages.ts`. One more line there adds another. Skill names, tests, questions, courses, search and right-to-left layout follow.
+- English is in the pages. French and Arabic were written by hand (`lib/platform/i18n.ts`).
+- Any other language is translated by the AI provider the first time someone picks it, and stored in `ui_texts` for everyone. This needs an AI key (see `lib/llm.ts`); without one the pages stay in English and say so.
+- Machine translations are marked as such on the page. An admin reads and corrects them in Admin > Platform control > Languages.
+- Only page texts, shared role names and starter skill names are sent to the AI provider. Nothing about a member is.
+- The older pages (feed, profile, messages, papos, public pages) are still in English only, apart from the menus.
 
 ## Rules the software keeps
 
@@ -40,6 +50,6 @@ Until the migrations have run, the new pages say "This part is not switched on y
 | Tests measure what they should | Compare test levels with how people do at work after 90 days. |
 | One real hire and one real training review | Go through both from start to end with a pilot customer. |
 | Privacy, automated decisions and employment law | A lawyer checks each country before launch, including the consent texts and how long data is kept. |
-| French and Arabic texts | A native speaker reads the pages. |
+| Texts in each language you promote | A native speaker reads the pages, first the ones about consent and decisions. |
 
 Left out on purpose: a link to performance reviews. It needs a legal basis and a works council or employee agreement first.

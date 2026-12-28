@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AppealForm } from '@/components/platform/AppealForm';
 import { Field, LevelBar, LevelChoice, Loading, Panel, PlatformPage, SkillPicker, useApi, useSend, useT } from '@/components/platform/kit';
+import { WRITTEN } from '@/lib/platform/languages';
 
 export default function SkillsPage() {
   const { t, lang, label, skill, date, num } = useT();
@@ -43,7 +44,7 @@ export default function SkillsPage() {
             <Button size="sm" disabled={busy || !form.name}>{t('Add')}</Button>
           </form>
           <details className="mt-4 text-[13px]"><summary className="cursor-pointer text-muted-foreground">{t('What the levels mean')}</summary>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">{['skill', 'language'].map((kind) => <div key={kind}><p className="font-medium">{kind === 'skill' ? t('Skills') : t('Languages')}</p><ol className="mt-1 space-y-1 text-muted-foreground">{(guides.data?.guides || []).filter((g: any) => g.kind === kind && g.lang === lang).map((g: any) => <li key={g.level}>{g.level} · {g.description}</li>)}</ol></div>)}</div></details>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">{['skill', 'language'].map((kind) => <div key={kind}><p className="font-medium">{kind === 'skill' ? t('Skills') : t('Languages')}</p><ol className="mt-1 space-y-1 text-muted-foreground">{(guides.data?.guides || []).filter((g: any) => g.kind === kind && g.lang === (WRITTEN.includes(lang) ? lang : 'en')).map((g: any) => <li key={g.level}>{g.level} · {t(g.description)}</li>)}</ol></div>)}</div></details>
         </Panel>
         <div className="grid gap-6 sm:grid-cols-2">
           <Panel title={t('Trust Score')} text={t('How sure others can be that your profile is true. It is not a skill level and never changes your place in a list.')}><p className="text-2xl font-semibold tabular-nums">{num(data.trust?.total ?? null, 0)}</p><div className="mt-2 flex flex-wrap gap-4 text-[13px]"><Link className="underline underline-offset-4" href="/trust-report">{t('See the details')}</Link></div><div className="mt-2"><AppealForm subject="trust" /></div></Panel>

@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { Button } from '@/components/ui/button';
 import { AppealForm } from '@/components/platform/AppealForm';
 import { area, Loading, Panel, PlatformPage, useApi, useSend, useT } from '@/components/platform/kit';
+import { dirOf } from '@/lib/platform/languages';
 
 export default function AssessmentPage() {
   const { t, num } = useT(); const id = useRouter().query.id as string | undefined;
@@ -22,7 +23,7 @@ export default function AssessmentPage() {
       {data.status === 'started' && <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         {left !== null && <p role="timer" className="sticky top-16 z-10 w-fit rounded-md bg-card px-3 py-1.5 text-sm font-medium tabular-nums shadow-card">{t('Time left')}: <span dir="ltr">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span></p>}
         {data.instructions && <Panel title={t('Task')}><p dir="auto" className="whitespace-pre-wrap text-sm leading-6">{data.instructions}</p></Panel>}
-        {choice ? data.questions.map((q: any, i: number) => <fieldset key={q.id} className="rounded-md bg-card p-4 shadow-card sm:p-5" lang={data.lang} dir={data.lang === 'ar' ? 'rtl' : 'ltr'}><legend className="float-start mb-3 w-full text-sm font-medium">{num(i + 1)}. {q.question}</legend><div className="clear-both space-y-2">{q.options.map((option: string, n: number) => <label key={n} className="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent"><input type="radio" name={q.id} checked={answers[q.id] === n} onChange={() => setAnswers({ ...answers, [q.id]: n })} />{option}</label>)}</div></fieldset>)
+        {choice ? data.questions.map((q: any, i: number) => <fieldset key={q.id} className="rounded-md bg-card p-4 shadow-card sm:p-5" lang={data.lang} dir={dirOf(data.lang)}><legend className="float-start mb-3 w-full text-sm font-medium">{num(i + 1)}. {q.question}</legend><div className="clear-both space-y-2">{q.options.map((option: string, n: number) => <label key={n} className="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent"><input type="radio" name={q.id} checked={answers[q.id] === n} onChange={() => setAnswers({ ...answers, [q.id]: n })} />{option}</label>)}</div></fieldset>)
           : <Panel title={t('Your answer')} text={t('Write it here, or add a link to your work and say what you did yourself.')}><textarea className={`${area} min-h-60`} dir="auto" required minLength={20} maxLength={20000} aria-label={t('Your answer')} value={work} onChange={(e) => setWork(e.target.value)} /></Panel>}
         <div className="flex flex-wrap items-center gap-3"><Button disabled={busy}>{t('Hand in')}</Button>{choice && <span className="text-[13px] text-muted-foreground">{t('{n} of {total} answered', { n: Object.keys(answers).length, total: data.questions.length })}</span>}</div></form>}
       {data.status === 'submitted' && <Panel title={t('Handed in')} text={t('Thank you. A person will look at your work. You will get a notification.')} />}
