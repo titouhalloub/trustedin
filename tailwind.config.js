@@ -23,7 +23,7 @@ module.exports = {
   theme: {
     container: { center: true, padding: "1.5rem", screens: { "2xl": "1400px" } },
     extend: {
-      fontFamily: { sans: ['var(--font-sans)'], mono: ['var(--font-mono)'] },
+      fontFamily: { sans: ['var(--font-sans)'], mono: ['var(--font-mono)'], arabic: ['var(--font-sans)', '"Segoe UI"', '"SF Arabic"', '"Noto Sans Arabic"', 'Tahoma', 'sans-serif'] },
       colors: {
         gray, slate: gray, zinc: gray, neutral: gray, stone: gray,
         blue: scale('blue'), indigo: scale('blue'), sky: scale('blue'),

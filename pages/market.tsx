@@ -1,0 +1,13 @@
+import { Loading, Panel, PlatformPage, useApi, useT } from '@/components/platform/kit';
+
+export default function MarketPage() {
+  const { t, skill, role, num, label } = useT(); const { data, error } = useApi('/api/v1/market');
+  const th = 'px-2 py-2 text-start font-medium text-muted-foreground'; const td = 'px-2 py-2.5 tabular-nums';
+  return (
+    <PlatformPage title={t('Job market')} description={t('What employers ask for on Trustedin, and what members can show. Small numbers are left out.')}>
+      {!data ? <Loading error={error} /> : <>
+        <Panel title={t('Skills in demand')} text={t('Last 90 days against the 90 days before.')}>{data.skills.length === 0 ? <p className="text-sm text-muted-foreground">{t('Not enough jobs with a list of skills yet. A skill appears once five jobs ask for it.')}</p> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b"><th className={th}>{t('Skill')}</th><th className={th}>{t('Jobs now')}</th><th className={th}>{t('Jobs before')}</th><th className={th}>{t('Members at level 3 or more')}</th><th className={th}>{t('Courses')}</th></tr></thead><tbody className="divide-y">{data.skills.map((row: any) => <tr key={row.skill_id}><td className={td}>{skill(data.names, row.skill_id)}</td><td className={td}>{num(row.jobs_now)}</td><td className={td}>{num(row.jobs_before)}</td><td className={td}>{row.members === null ? t('Fewer than 10') : num(row.members)}</td><td className={td}>{num(row.courses)}</td></tr>)}</tbody></table></div>}</Panel>
+        <Panel title={t('Pay ranges')} text={t('Shown only when at least five employers shared their pay for the same role, level and country.')}>{data.pay.length === 0 ? <p className="text-sm text-muted-foreground">{t('Not enough employers have shared their pay yet.')}</p> : <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b"><th className={th}>{t('Role')}</th><th className={th}>{t('Country')}</th><th className={th}>{t('Low')}</th><th className={th}>{t('Middle')}</th><th className={th}>{t('High')}</th><th className={th}>{t('Employers')}</th></tr></thead><tbody className="divide-y">{data.pay.map((row: any, i: number) => <tr key={i}><td className={td}>{role(data.roles.find((r: any) => r.id === row.role_profile_id))}<span className="block text-[13px] text-muted-foreground">{label(row.seniority)}</span></td><td className={td}>{row.country}</td>{['low', 'middle', 'high'].map((key) => <td key={key} className={td}>{num(row[key], 0)} {row.currency}</td>)}<td className={td}>{num(row.employers)}</td></tr>)}</tbody></table></div>}</Panel></>}
+    </PlatformPage>
+  );
+}

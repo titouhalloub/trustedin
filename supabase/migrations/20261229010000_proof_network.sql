@@ -78,7 +78,11 @@ begin
     from public.placements p join public.jobs j on j.id = p.job_id
    where p.id = f.placement_id and f.status = 'waiting' and f.due_on <= p_today and p.status = 'active'
      and public.has_consent(p.person_id, 'follow_up', p.organization_id)
-  returning f.id, f.side, case f.side when 'employee' then p.person_id else coalesce(p.start_set_by, j.recruiter_id) end;
+  -- For the employer: whoever set the date or posted the job, if still in the company, otherwise an owner.
+  returning f.id, f.side, case f.side when 'employee' then p.person_id else (select x.u from (
+      select p.start_set_by u, 1 o union all select j.recruiter_id, 2
+      union all (select m.user_id, 3 from public.user_organizations m where m.organization_id = p.organization_id and public.org_role(p.organization_id, m.user_id) = 'owner' order by m.user_id limit 1)
+    ) x where x.u is not null and public.org_role(p.organization_id, x.u) in ('owner','recruiter') order by x.o limit 1) end;
 end $$;
 
 create or replace function public.answer_follow_up(p_id uuid, p_by uuid, p_still boolean, p_rating int, p_note text) returns void

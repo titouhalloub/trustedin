@@ -31,6 +31,12 @@ export default function JobsPage() {
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
 
+  // A link such as /jobs?job=12 opens that job.
+  useEffect(() => {
+    const wanted = Number(new URLSearchParams(window.location.search).get('job'));
+    if (wanted) { setSelectedId(wanted); setOpened(true); }
+  }, []);
+
   const load = async () => {
     setState('loading');
     const response = await fetch('/api/jobs').catch(() => null);
@@ -49,7 +55,7 @@ export default function JobsPage() {
 
   const pages = Math.max(1, Math.ceil(found.length / PER_PAGE));
   const shown = found.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  const selected = shown.find((job) => job.id === selectedId) || shown[0];
+  const selected = found.find((job) => job.id === selectedId) || shown[0];
 
   const select = (job: JobWithProfile) => { setSelectedId(job.id); setOpened(true); window.scrollTo({ top: 0 }); };
   const onAppliedChange = (id: number, applied: boolean) => setJobs((list) => list.map((job) => (job.id === id ? { ...job, has_applied: applied } : job)));

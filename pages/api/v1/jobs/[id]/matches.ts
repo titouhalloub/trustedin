@@ -17,7 +17,10 @@ export default route({
     const allowed = new Set(pool.map((row) => row.person_id)); const stage = new Map(applications.map((row) => [row.candidate_id, row.status]));
     const people = results.filter((row) => allowed.has(row.person_id)).map((row) => ({ ...row, stage: stage.get(row.person_id) || null, middle: (Number(row.fit_low) + Number(row.fit_high)) / 2 }))
       .sort((a, b) => b.middle - a.middle || Number(b.fit_low) - Number(a.fit_low));
-    return { job, run, people, has_requirements: requirements.length > 0, names: await skillNames(ctx.admin, [...requirements.map((need) => need.skill_id), ...results.flatMap((row) => row.reasons.lines.flatMap((line: any) => [line.skill_id, line.through].filter(Boolean)))]) };
+    // Says so when someone new or a new proof is not in this list yet.
+    const listed = new Set(results.map((row) => row.person_id)); let stale = pool.some((row) => !listed.has(row.person_id));
+    for (let i = 0; i < people.length && !stale; i += 100) stale = (await rows<any[]>(ctx.admin.from('evidence').select('id').in('person_id', people.slice(i, i + 100).map((row) => row.person_id)).gt('created_at', run.created_at).limit(1))).length > 0;
+    return { job, run, stale, people, has_requirements: requirements.length > 0, names: await skillNames(ctx.admin, [...requirements.map((need) => need.skill_id), ...results.flatMap((row) => row.reasons.lines.flatMap((line: any) => [line.skill_id, line.through].filter(Boolean)))]) };
   },
   POST: async (ctx) => {
     const job = await managedJob(ctx, ctx.query.id);

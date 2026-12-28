@@ -3,14 +3,16 @@ import { ProofLine, PublicFrame } from '@/components/moat/kit';
 import { Badge } from '@/components/ui/badge';
 import { readUiLang, texts, type UiLang } from '@/lib/moat/i18n';
 import { loadSharedProof, type SharedProof } from '@/lib/moat/server';
+import { inLanguage } from '@/lib/platform/server';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 
 type Props = { shared: SharedProof | null; lang: UiLang };
 export const getServerSideProps: GetServerSideProps<Props> = async ({ params, query, res }) => {
   res.setHeader('Cache-Control', 'private, no-store'); res.setHeader('Referrer-Policy', 'no-referrer');
-  const shared = await loadSharedProof(createSupabaseAdminClient(), String(params?.token || ''));
+  const lang = readUiLang(query.lang) || 'en';
+  const shared = await inLanguage(lang, () => loadSharedProof(createSupabaseAdminClient(), String(params?.token || '')));
   if (!shared) res.statusCode = 404;
-  return { props: { shared: JSON.parse(JSON.stringify(shared)), lang: readUiLang(query.lang) || 'en' } };
+  return { props: { shared: JSON.parse(JSON.stringify(shared)), lang } };
 };
 /** What someone sees when a member shares a proof link. No account needed. */
 export default function SharedProofPage({ shared, lang }: Props) {

@@ -36,8 +36,9 @@ export default route({
     if (!purpose || typeof body.granted !== 'boolean') return fail(400, 'Choose what you agree to.');
     const organization_id = purpose === 'development' ? number(body.organization_id, 1, 1e15) : null;
     if (purpose === 'development') {
-      const link = organization_id && await rows(admin.from('org_member_links').select('user_id').eq('user_id', user.id).eq('organization_id', organization_id).eq('status', 'accepted').maybeSingle());
-      if (!link) fail(404, 'You are not linked with this organization.');
+      const link = organization_id && await rows<any>(admin.from('org_member_links').select('relation').eq('user_id', user.id).eq('organization_id', organization_id).eq('status', 'accepted').maybeSingle());
+      // Only an employee can agree to this. Taking it back is always possible.
+      if (!link || (body.granted && link.relation !== 'employee')) fail(404, 'You are not linked with this organization.');
     }
     await rows(admin.from('consents').insert({ person_id: user.id, purpose, organization_id, granted: body.granted }));
     // Taking back an agreement works at once: saved results for jobs the person did not apply to are removed.

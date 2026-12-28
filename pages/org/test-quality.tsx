@@ -3,11 +3,12 @@ import { Check, Field, NoOrg, Page, Panel, Quiet, useAction, useData, useOrg, us
 import OrgNav from '@/components/org/OrgNav';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { LANGUAGES } from '@/lib/platform/languages';
 
+const LANGS: Record<string, string> = Object.fromEntries(LANGUAGES.map(([code, name]) => [code, name]));
 const API = '/api/v1/org/test-quality';
 export default function TestQuality() {
   const { t, num, skill, label } = useTexts(); const { org, none, error: orgError } = useOrg(); const { data, error, reload } = useData(org && `${API}?org=${org.id}`); const { run, busy } = useAction(reload); const [only, setOnly] = useState(false); const [count, setCount] = useState(50);
-  const LANGS: Record<string, string> = { en: t('English'), fr: t('French'), ar: t('Arabic') };
   const bad = (item: any) => item.worn || item.flags.some((flag: string) => flag !== 'not_enough') || item.languages.some((other: any) => other.unfair); const items: any[] = data?.items.filter((item: any) => !only || bad(item)) || [];
   return (
     <Page title={t('Test quality')} description={t('Protect your tests and find questions that work badly.')} nav={<OrgNav />}>

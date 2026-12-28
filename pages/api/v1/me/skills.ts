@@ -22,6 +22,8 @@ export default route({
     const level = number(body.level, 0, 5) ?? fail(400, 'Choose a level from 0 to 5.');
     const link = text(body.link, 500);
     if (link && !isHttpUrl(link)) fail(400, 'Use a full web address that starts with https://.');
+    // The newest claim replaces the older ones, so saying it twice does not count twice.
+    await rows(admin.from('evidence').update({ status: 'replaced' }).eq('person_id', user.id).eq('skill_id', skill).eq('source', 'self').like('origin', 'own:%').eq('status', 'active'));
     await addEvidence(admin, { person_id: user.id, skill_id: skill, level, source: 'self', strength: STRENGTH.self, issuer_id: user.id, proof_ref: link || null, origin: `own:${randomUUID()}` });
     await computeStates(admin, [user.id]);
     return { ok: true };

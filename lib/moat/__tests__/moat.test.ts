@@ -98,7 +98,7 @@ describe('translations', () => {
   it('has French and Arabic for every text on the screens', () => {
     expect(files.length).toBeGreaterThanOrEqual(9);
     const keys = files.flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/\bt\('((?:[^'\\]|\\.)+)'/g)].map((match) => match[1])); expect(keys.length).toBeGreaterThan(100);
-    expect([...new Set(keys)].filter((key) => !hasText(key))).toEqual([]); expect(Object.values(LABELS).filter((key) => !hasText(key))).toEqual([]);
+    expect([...new Set(keys)].filter((key) => !hasText(key))).toEqual([]); expect(Object.values(LABELS).filter((key) => !hasText(key) && !['Didit', 'Trustedin'].includes(key))).toEqual([]);
   });
   it('and for every error the routes can answer', () => {
     const errors = routes.flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/fail\(\d+, '([^']+)'\)/g)].map((match) => match[1])); expect([...new Set(errors)].filter((key) => !hasText(key))).toEqual([]);

@@ -186,6 +186,8 @@ export const JobPostings = () => {
                             <TableCell className="text-end">
                               <div className="flex gap-2 justify-end">
                                 <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/applicants`}><Users className="me-2 h-4 w-4" /> Applicants</Link></Button>
+                                <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/matches`}>Matches</Link></Button>
+                                <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/requirements`}>Skills needed</Link></Button>
                                 <Button variant="outline" size="sm" onClick={() => handleEditJob(job)}><Edit className="me-2 h-4 w-4" /> Edit</Button>
                               </div>
                             </TableCell>

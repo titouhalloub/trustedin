@@ -10,6 +10,7 @@ const AREAS = [
   { href: '/admin/subscriptions', title: 'Subscriptions', text: 'Switch a plan on after a payment, or give a trial.' },
   { href: '/admin/partners', title: 'Partners', text: 'Organizations that may issue assessed-by credentials.' },
   { href: '/admin/scoring', title: 'Trust Score', text: 'How the score is calculated for each kind of profession.' },
+  { href: '/admin/platform', title: 'Platform control', text: 'New skills, second looks, complaints and failed work.' },
   { href: '/admin/job-import', title: 'Import jobs', text: 'Add many jobs at once from a CSV file.' },
 ];
 

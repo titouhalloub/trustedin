@@ -13,10 +13,10 @@ export default route({
     const row: any = { person_id: user.id, subject: body.subject, subject_ref: 'me', message };
     if (body.subject === 'decision' || body.subject === 'match') {
       const jobId = number(body.ref, 1, 1e15);
-      const application = jobId && await rows<any>(admin.from('job_applications').select('job_id, jobs(organization_id, recruiter_id)').eq('job_id', jobId).eq('candidate_id', user.id).limit(1).maybeSingle());
+      const application = jobId && await rows<any>(admin.from('job_applications').select('job_id, jobs(organization_id)').eq('job_id', jobId).eq('candidate_id', user.id).limit(1).maybeSingle());
       if (!application) return fail(404, 'You did not apply to this job.');
       const last = await rows<any>(admin.from('outcomes').select('decided_by').eq('job_id', jobId).eq('person_id', user.id).eq('kind', 'decision').order('id', { ascending: false }).limit(1).maybeSingle());
-      Object.assign(row, { subject_ref: String(jobId), organization_id: application.jobs?.organization_id ?? null, original_decider: last?.decided_by ?? application.jobs?.recruiter_id ?? null });
+      Object.assign(row, { subject_ref: String(jobId), organization_id: application.jobs?.organization_id ?? null, original_decider: last?.decided_by ?? null });
     } else if (body.subject === 'assessment') {
       const attempt = await rows<any>(admin.from('assessment_attempts').select('id, scored_by, assessments(organization_id)').eq('id', id(body.ref)).eq('person_id', user.id).maybeSingle());
       if (!attempt) return fail(404, 'Test not found.');

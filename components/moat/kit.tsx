@@ -1,47 +1,25 @@
 import Head from 'next/head';
-import { useCallback, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import Logo from '@/components/Logo';
-import { PageHeader } from '@/components/PageHeader';
+import { PlatformPage, send, useT } from '@/components/platform/kit';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/use-toast';
-import { readUiLang, texts, type Texts, type UiLang } from '@/lib/moat/i18n';
+import { wordsFor, type Texts } from '@/lib/moat/i18n';
 
-// The language is the same browser setting the other pages use.
-const listeners = new Set<() => void>();
-const saved = (): UiLang => { try { return readUiLang(localStorage.getItem('lang')) || 'en'; } catch { return 'en'; } };
-const subscribe = (listener: () => void) => { listeners.add(listener); window.addEventListener('storage', listener); return () => { listeners.delete(listener); window.removeEventListener('storage', listener); }; };
-export const useTexts = (): Texts => texts(useSyncExternalStore<UiLang>(subscribe, saved, () => 'en'));
-const choose = (lang: string) => { try { localStorage.setItem('lang', lang); } catch { /* the choice is then lost on leaving */ } listeners.forEach((listener) => listener()); };
-function LanguageSelect({ value, onChange, label }: { value: UiLang; onChange: (lang: string) => void; label: string }) {
-  return <select className="field" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>;
-}
-
-export function Page({ title, description, nav, back, actions, children }: { title: string; description?: ReactNode; nav?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; children: ReactNode }) {
-  const { lang, dir, t } = useTexts();
-  return (
-    <main className="page" lang={lang} dir={dir}>
-      <PageHeader title={title} description={description} back={back} actions={<>{actions}<LanguageSelect value={lang} onChange={choose} label={t('Language')} /></>} />
-      {nav}<div className="space-y-6">{children}</div>
-    </main>
-  );
-}
+/** Same frame, language choice and requests as the other platform pages. */
+export const Page = PlatformPage;
+export function useTexts(): Texts { const { lang, dir, t } = useT(); return wordsFor(lang, dir, t); }
 /** Frame of a page anyone can open. The language is in the address, so the server can draw the right one. */
 export function PublicFrame({ title, words, index, children }: { title: string; words: Texts; index?: boolean; children: ReactNode }) {
   const { lang, dir, t } = words;
   return (
     <main className="mx-auto max-w-2xl space-y-5 p-4 sm:p-8" lang={lang} dir={dir}>
       <Head><title>{`${title} · Trustedin`}</title>{!index && <meta name="robots" content="noindex,nofollow" />}<meta name="referrer" content="no-referrer" /></Head>
-      <div className="flex items-center justify-between gap-3"><Logo /><LanguageSelect value={lang} label={t('Language')} onChange={(next) => { const url = new URL(window.location.href); url.searchParams.set('lang', next); window.location.assign(url.toString()); }} /></div>
+      <div className="flex items-center justify-between gap-3"><Logo /><select className="field" aria-label={t('Language')} value={lang} onChange={(e) => { const url = new URL(window.location.href); url.searchParams.set('lang', e.target.value); window.location.assign(url.toString()); }}><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select></div>
       {children}
     </main>
   );
-}
-export async function send(method: string, url: string, body?: unknown): Promise<any> {
-  const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null);
-  const answer = await response?.json().catch(() => null);
-  if (!response?.ok) throw new Error(answer?.error || 'Something went wrong. Please try again.');
-  return answer;
 }
 /** Reads an address. `data` stays on screen while it is read again. Pass null to wait. */
 export function useData<D = any>(url: string | null) {
@@ -90,7 +68,7 @@ export const Check = ({ checked, onChange, disabled, children }: { checked: bool
 export function LevelSelect({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {
   return <select className="field" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>{['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5'].map((n) => <option key={n}>{n}</option>)}</select>;
 }
-/** Skill name in any of the three languages, with known names offered while typing. */
+/** Skill name in any language, with known names offered while typing. */
 export function SkillInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const { t, lang } = useTexts(); const list = useId(); const [found, setFound] = useState<any[]>([]);
   useEffect(() => {
@@ -98,7 +76,7 @@ export function SkillInput({ value, onChange }: { value: string; onChange: (valu
     let live = true; const timer = setTimeout(() => send('GET', `/api/v1/skills?q=${encodeURIComponent(value)}`).then((answer) => live && setFound(answer.skills), () => undefined), 200);
     return () => { live = false; clearTimeout(timer); };
   }, [value]);
-  return <><input className="field w-full" aria-label={t('Skill')} list={list} maxLength={100} value={value} onChange={(e) => onChange(e.target.value)} /><datalist id={list}>{found.map((skill) => <option key={skill.id} value={skill[lang]} />)}</datalist></>;
+  return <><input className="field w-full" aria-label={t('Skill')} list={list} maxLength={100} value={value} onChange={(e) => onChange(e.target.value)} /><datalist id={list}>{found.map((skill) => <option key={skill.id} value={skill[lang] || skill.en} />)}</datalist></>;
 }
 export type PublicProof = { source: string; level: number; by: string | null; on: string; until: string | null; strong: boolean };
 export function ProofLine({ proof, words }: { proof: PublicProof; words: Texts }) {
