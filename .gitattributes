@@ -1,0 +1,2 @@
+# Database files hold line-based lists, so they keep Unix line endings on Windows too.
+*.sql text eol=lf
