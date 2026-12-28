@@ -7,6 +7,9 @@ const TABS = [
   { href: '/org/import', label: 'Import candidates' },
   { href: '/org/board', label: 'Hiring board' },
   { href: '/org/credentials', label: 'Partner credentials' },
+  { href: '/org/proof-desk', label: 'Partner desk' },
+  { href: '/org/after-hire', label: 'After hiring' },
+  { href: '/org/test-quality', label: 'Test quality' },
 ];
 
 /** Tab strip shared by every organization page. */

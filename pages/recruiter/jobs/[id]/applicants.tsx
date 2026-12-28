@@ -1,16 +1,18 @@
 import { PageHeader } from '@/components/PageHeader';
 import { GetServerSidePropsContext } from 'next';
+import Link from 'next/link';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { canManageJob } from '@/lib/entitlements';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 import RecruiterDashboardLayout from '../../RecruiterDashboardLayout';
 import withSubscription from '@/components/withSubscription';
+import { Button } from '@/components/ui/button';
 import { CandidatePipeline } from '@/components/recruiter/CandidatePipeline';
 
 const ApplicantsPage = ({ job }: { job: any }) => {
   return (
     <RecruiterDashboardLayout>
-      <PageHeader title={`Applicants: ${job.title}`} back={{ href: '/recruiter/jobs', label: 'Jobs' }} />
+      <PageHeader title={`Applicants: ${job.title}`} back={{ href: '/recruiter/jobs', label: 'Jobs' }} actions={<Button size="sm" variant="outline" asChild><Link href={`/recruiter/jobs/${job.id}/proofs`}>Proofs from elsewhere</Link></Button>} />
       <CandidatePipeline applicants={job.applicants} />
     </RecruiterDashboardLayout>
   );

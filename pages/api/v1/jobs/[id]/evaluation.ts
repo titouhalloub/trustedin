@@ -86,6 +86,8 @@ export default route({
       if (!test || (test.organization_id && test.organization_id !== job.organization_id)) return fail(404, 'Test not found.');
       const { error } = await admin.from('assessment_attempts').insert({ assessment_id: test.id, person_id: personId, job_id: job.id, invited_by: user.id, adjustment_percent: number(body.extra_time, 0, 200) ?? 0 });
       if (error?.code === '23505') fail(409, 'This person already has an open invitation for this test.');
+      if (/RETAKE_TOO_SOON/.test(error?.message || '')) fail(409, 'This person took the test a short time ago. Wait until the next try is allowed.');
+      if (/RETAKE_LIMIT/.test(error?.message || '')) fail(409, 'This person has used all tries for this test in the last twelve months.');
       if (error) throw error;
       await notify(admin, personId, 'assessment_invite', user.id);
       return { ok: true };

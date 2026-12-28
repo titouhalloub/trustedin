@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import * as Drawer from '@radix-ui/react-dialog';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
 import {
-  Briefcase, Building2, CreditCard, Gift, Home, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, ScanSearch,
+  BadgeCheck, Briefcase, Building2, CreditCard, Gift, Home, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, ScanSearch,
   Settings, ShieldCheck, Store, Sun, Target, User, Users, X, type LucideIcon,
 } from 'lucide-react';
 
@@ -34,6 +34,7 @@ const MAIN: NavItem[] = [
 const YOU: NavItem[] = [
   { href: '/profile', label: 'Profile', icon: User, match: ['/profile', '/profile/edit'] },
   { href: '/trust-report', label: 'Trust report', icon: ShieldCheck },
+  { href: '/my-proof', label: 'My proof', icon: BadgeCheck },
   { href: '/papo/dashboard', label: 'Papos', icon: LayoutGrid, match: ['/papo'] },
   { href: '/profile/referrals', label: 'Referrals', icon: Gift },
 ];

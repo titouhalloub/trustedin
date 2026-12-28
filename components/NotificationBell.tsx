@@ -15,7 +15,7 @@ import { formatDistanceToNow } from 'date-fns';
 
 interface Notification {
   id: number;
-  type: 'new_follower' | 'connection_accepted' | 'connection_request' | 'assessment_invite' | 'assessment_scored' | 'application_update' | 'appeal_answered';
+  type: 'new_follower' | 'connection_accepted' | 'connection_request' | 'assessment_invite' | 'assessment_scored' | 'application_update' | 'appeal_answered' | 'after_hire' | 'after_hire_employer' | 'proof_confirmed' | 'proof_answer';
   read: boolean;
   created_at: string;
   actor: {
@@ -94,6 +94,18 @@ export function NotificationBell() {
           icon: <Bell className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />,
           text: notification.type === 'application_update' ? <>There is news about your application.</> : <>Your request for another look was answered.</>,
           href: '/appeals'
+        };
+      case 'after_hire': case 'after_hire_employer':
+        return {
+          icon: <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />,
+          text: <>There is something to check about a new job.</>,
+          href: notification.type === 'after_hire' ? '/my-proof/after-hire' : '/org/after-hire'
+        };
+      case 'proof_confirmed': case 'proof_answer':
+        return {
+          icon: <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />,
+          text: notification.type === 'proof_confirmed' ? <>A partner confirmed one of your skills.</> : <>A partner answered about one of your skills.</>,
+          href: '/my-proof'
         };
       case 'connection_request':
         return {
