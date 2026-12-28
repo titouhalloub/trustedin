@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import * as Drawer from '@radix-ui/react-dialog';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
 import {
-  Briefcase, Building2, CreditCard, Gift, Home, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, ScanSearch,
+  BadgeCheck, Briefcase, ChartLine, GraduationCap, Scale, Sparkles, Building2, CreditCard, Gift, Home, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, ScanSearch,
   Settings, ShieldCheck, Store, Sun, Target, User, Users, X, type LucideIcon,
 } from 'lucide-react';
 
@@ -15,6 +15,7 @@ import {
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import Logo from '@/components/Logo';
+import { LanguageSelect, useT } from '@/components/platform/kit';
 import { NotificationBell } from '@/components/NotificationBell';
 import { PeopleQuickSearch } from '@/components/PeopleQuickSearch';
 import { clearAccessCache, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
@@ -30,6 +31,13 @@ const MAIN: NavItem[] = [
   { href: '/network', label: 'Network', icon: Users },
   { href: '/messages', label: 'Messages', icon: Mail },
   { href: '/jobs', label: 'Jobs', icon: Briefcase },
+];
+const GROW: NavItem[] = [
+  { href: '/for-you', label: 'For you', icon: Sparkles },
+  { href: '/skills', label: 'Skills', icon: BadgeCheck, match: ['/skills', '/assessments'] },
+  { href: '/learning', label: 'Learning', icon: GraduationCap },
+  { href: '/appeals', label: 'Decisions', icon: Scale },
+  { href: '/market', label: 'Job market', icon: ChartLine },
 ];
 const YOU: NavItem[] = [
   { href: '/profile', label: 'Profile', icon: User, match: ['/profile', '/profile/edit'] },
@@ -48,11 +56,12 @@ function isActive(pathname: string, item: NavItem) {
 }
 
 function NavLinks({ groups, pathname }: { groups: NavGroup[]; pathname: string }) {
+  const { t, lang, dir } = useT();
   return (
-    <nav aria-label="Main" className="flex-1 space-y-4 overflow-y-auto px-2 py-2">
+    <nav aria-label={t('Main menu')} lang={lang} dir={dir} className="flex-1 space-y-4 overflow-y-auto px-2 py-2">
       {groups.map((group, index) => (
         <div key={group.title || index}>
-          {group.title && <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.title}</p>}
+          {group.title && <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{t(group.title)}</p>}
           <ul className="space-y-px">
             {group.items.map((item) => {
               const active = isActive(pathname, item);
@@ -61,7 +70,7 @@ function NavLinks({ groups, pathname }: { groups: NavGroup[]; pathname: string }
                   <Link href={item.href} aria-current={active ? 'page' : undefined}
                     className={cn('flex h-9 items-center gap-2.5 rounded-md px-3 text-sm font-medium tracking-[-0.28px] transition-colors',
                       active ? 'bg-gray-200 text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
-                    <item.icon aria-hidden className="h-4 w-4" />{item.label}
+                    <item.icon aria-hidden className="h-4 w-4" />{t(item.label)}
                   </Link>
                 </li>
               );
@@ -87,6 +96,7 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
   const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null; role?: string | null } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const show = !!user && !bare && !NO_NAV_ROUTES.includes(pathname);
+  const { t, lang, dir } = useT(show);
   const userId = user?.id;
   const { isActive: canRecruit } = useSubscriptionStatus(show ? userId : undefined);
 
@@ -106,13 +116,13 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
     { href: '/search', label: 'Look up a contact', icon: ScanSearch },
   ];
   const groups: NavGroup[] = [
-    { items: MAIN }, { title: 'You', items: YOU }, { title: 'Work', items: work },
+    { items: MAIN }, { title: 'Grow', items: GROW }, { title: 'You', items: YOU }, { title: 'Work', items: work },
     { title: 'Account', items: [
       { href: '/settings', label: 'Settings', icon: Settings }, { href: '/subscriptions', label: 'Plans', icon: CreditCard },
       ...(profile?.role === 'admin' ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
     ] },
   ];
-  const name = profile?.full_name || 'Your account';
+  const name = profile?.full_name || t('Your account');
   const signOut = async () => {
     await supabase.auth.signOut();
     clearAccessCache();
@@ -121,7 +131,7 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
 
   return (
     <>
-      <a href="#content" className="sr-only z-[100] rounded-md bg-card px-3 py-2 text-sm shadow-menu focus:not-sr-only focus:fixed focus:start-3 focus:top-3">Skip to content</a>
+      <a href="#content" className="sr-only z-[100] rounded-md bg-card px-3 py-2 text-sm shadow-menu focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{t('Skip to content')}</a>
 
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e bg-background lg:flex">
         <div className="flex h-14 shrink-0 items-center px-5"><Logo href="/feed" /></div>
@@ -131,14 +141,14 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
       <div className="flex min-h-dvh min-w-0 flex-col lg:ps-64">
         <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
           <Drawer.Root open={menuOpen} onOpenChange={setMenuOpen}>
-            <Drawer.Trigger asChild><Button variant="ghost" size="icon" aria-label="Open menu" className="-ms-2 lg:hidden"><Menu className="h-5 w-5" /></Button></Drawer.Trigger>
+            <Drawer.Trigger asChild><Button variant="ghost" size="icon" aria-label={t('Open menu')} className="-ms-2 lg:hidden"><Menu className="h-5 w-5" /></Button></Drawer.Trigger>
             <Drawer.Portal>
               <Drawer.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
               <Drawer.Content aria-describedby={undefined} className="fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col bg-background shadow-modal outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0">
                 <div className="flex h-14 shrink-0 items-center justify-between ps-5 pe-2">
-                  <Drawer.Title className="sr-only">Menu</Drawer.Title>
+                  <Drawer.Title className="sr-only">{t('Main menu')}</Drawer.Title>
                   <Logo href="/feed" />
-                  <Drawer.Close asChild><Button variant="ghost" size="icon" aria-label="Close menu"><X className="h-5 w-5" /></Button></Drawer.Close>
+                  <Drawer.Close asChild><Button variant="ghost" size="icon" aria-label={t('Close menu')}><X className="h-5 w-5" /></Button></Drawer.Close>
                 </div>
                 <NavLinks groups={groups} pathname={pathname} />
               </Drawer.Content>
@@ -148,24 +158,25 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
           <PeopleQuickSearch userId={user.id} className="min-w-0 flex-1 sm:max-w-xs" />
 
           <div className="ms-auto flex shrink-0 items-center gap-1">
+            <LanguageSelect className="hidden w-32 sm:block" />
             <NotificationBell />
             <DropdownMenu>
-              <DropdownMenuTrigger aria-label="Your account" className="rounded-full p-1">
+              <DropdownMenuTrigger aria-label={t('Your account')} className="rounded-full p-1">
                 <Avatar className="h-8 w-8"><AvatarImage src={profile?.avatar_url ?? undefined} alt="" /><AvatarFallback className="text-xs">{getInitials(profile?.full_name) || 'U'}</AvatarFallback></Avatar>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuContent align="end" className="w-60" lang={lang}>
                 <DropdownMenuLabel className="truncate">{name}</DropdownMenuLabel>
-                <DropdownMenuItem asChild><Link href="/profile"><User className="me-2 h-4 w-4" />Your profile</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link href="/settings"><Settings className="me-2 h-4 w-4" />Settings</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/profile"><User className="me-2 h-4 w-4" />{t('Your profile')}</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/settings"><Settings className="me-2 h-4 w-4" />{t('Settings')}</Link></DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Appearance</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">{t('Appearance')}</DropdownMenuLabel>
                 <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value as Theme)}>
                   {THEMES.map(({ value, label, icon: Icon }) => (
-                    <DropdownMenuRadioItem key={value} value={value} onSelect={(event) => event.preventDefault()}><Icon className="me-2 h-4 w-4" />{label}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem key={value} value={value} onSelect={(event) => event.preventDefault()}><Icon className="me-2 h-4 w-4" />{t(label)}</DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={signOut}><LogOut className="me-2 h-4 w-4" />Sign out</DropdownMenuItem>
+                <DropdownMenuItem onSelect={signOut}><LogOut className="me-2 h-4 w-4" />{t('Sign out')}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -174,7 +185,7 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
         <div id="content" tabIndex={-1} className="min-w-0 flex-1 pb-20 outline-none lg:pb-0">{children}</div>
       </div>
 
-      <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label={t('Quick links')} lang={lang} dir={dir} className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="mx-auto flex h-16 max-w-lg items-stretch">
           {PHONE.map((item) => {
             const active = isActive(pathname, item);
@@ -182,7 +193,7 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
               <li key={item.href} className="flex-1">
                 <Link href={item.href} aria-current={active ? 'page' : undefined}
                   className={cn('flex h-full flex-col items-center justify-center gap-1 text-xs', active ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-                  <item.icon aria-hidden className="h-5 w-5" />{item.label}
+                  <item.icon aria-hidden className="h-5 w-5" />{t(item.label)}
                 </Link>
               </li>
             );

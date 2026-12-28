@@ -6,12 +6,13 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { containsAny } from '@/lib/feed';
 import { cn, getInitials } from '@/lib/utils';
+import { useT } from '@/components/platform/kit';
 
 type Result = { id: string; full_name: string | null; username: string | null; headline: string | null; avatar_url: string | null };
 
 /** Finds members by name. Press "/" anywhere to start typing. */
 export function PeopleQuickSearch({ userId, className }: { userId: string; className?: string }) {
-  const supabase = useSupabaseClient();
+  const supabase = useSupabaseClient(); const { t } = useT();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Result[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -57,7 +58,7 @@ export function PeopleQuickSearch({ userId, className }: { userId: string; class
     <div ref={box} className={cn('relative', className)} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
       onBlur={(e) => { if (e.relatedTarget && !box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <Search aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-      <Input ref={input} type="search" value={query} placeholder="Find people" aria-label="Find people" autoComplete="off"
+      <Input ref={input} type="search" value={query} placeholder={t('Find people')} aria-label={t('Find people')} autoComplete="off"
         className="h-8 ps-8" onFocus={() => setOpen(true)} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} />
       {!query && <kbd aria-hidden className="pointer-events-none absolute end-2 top-1/2 hidden h-5 min-w-5 -translate-y-1/2 place-items-center rounded bg-card px-1 font-sans text-xs text-muted-foreground shadow-field md:grid">/</kbd>}
       {open && text && (
@@ -65,11 +66,11 @@ export function PeopleQuickSearch({ userId, className }: { userId: string; class
           {results?.map((person) => (
             <Link key={person.id} href={`/${person.id}`} onClick={done} className="flex items-center gap-3 rounded-md p-2 hover:bg-accent focus-visible:bg-accent">
               <Avatar className="h-8 w-8"><AvatarImage src={person.avatar_url ?? undefined} alt="" /><AvatarFallback className="text-xs">{getInitials(person.full_name) || 'U'}</AvatarFallback></Avatar>
-              <span className="min-w-0"><span className="block truncate text-sm font-medium">{person.full_name || 'Member'}</span><span className="block truncate text-[13px] text-muted-foreground">{person.headline || (person.username ? `@${person.username}` : '')}</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm font-medium">{person.full_name || t('Member')}</span><span className="block truncate text-[13px] text-muted-foreground">{person.headline || (person.username ? `@${person.username}` : '')}</span></span>
             </Link>
           ))}
           <p role="status" className={cn('px-2 py-3 text-sm text-muted-foreground', !!results?.length && 'sr-only')}>
-            {!results ? 'Searching…' : failed ? 'The search did not work. Please try again.' : results.length ? `${results.length} people found` : 'No one found.'}
+            {!results ? t('Searching…') : failed ? t('The search did not work. Please try again.') : results.length ? t('People: {n}', { n: results.length }) : t('No one found.')}
           </p>
         </div>
       )}

@@ -1,11 +1,12 @@
 import { PageHeader } from '@/components/PageHeader';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import OrgNav from '@/components/org/OrgNav';
 
 type Org = { id: number; name: string; role: string };
-type Card = { id: string; stage: string; note: string | null; name: string; headline: string | null; kind: string; status: string | null; candidate_id?: string | null; link?: string | null };
-const STAGES = [['shortlist', 'Shortlist'], ['interview', 'Interview'], ['placed', 'Placed']] as const;
+type Card = { id: string; stage: string; note: string | null; name: string; headline: string | null; kind: string; status: string | null; candidate_id?: string | null; job_id?: number | null; link?: string | null };
+const STAGES = [['shortlist', 'Shortlist'], ['applied', 'Applied'], ['screening', 'Screening'], ['interview', 'Interview'], ['offer', 'Offer'], ['hired', 'Hired'], ['rejected', 'Rejected']] as const;
 
 export default function OrgBoard() {
   const [org, setOrg] = useState<Org | null>(null);
@@ -56,7 +57,7 @@ export default function OrgBoard() {
 
   if (!org) return <main className="page">{msg || 'Loading…'}</main>;
   return (
-    <main className="mx-auto max-w-5xl p-4 space-y-4">
+    <main className="page space-y-4">
       <PageHeader title={`${org.name}: hiring board`} description={`Your role: ${role}`} />
       <OrgNav />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
@@ -81,8 +82,8 @@ export default function OrgBoard() {
         </div>
       )}
       {msg && <p className="text-sm text-destructive">{msg}</p>}
-      <div className="grid items-start gap-4 md:grid-cols-3">
-        {STAGES.map(([key, label], si) => {
+      <div className="grid items-start gap-3 pb-2 md:auto-cols-[minmax(14rem,1fr)] md:grid-flow-col md:overflow-x-auto">
+        {STAGES.map(([key, label]) => {
           const col = cards.filter((c) => c.stage === key);
           return (
             <section key={key} className="space-y-2 rounded-md bg-muted p-2">
@@ -95,8 +96,8 @@ export default function OrgBoard() {
                   {c.note && <div className="text-xs text-foreground whitespace-pre-wrap">{c.note}</div>}
                   {canEdit && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
-                      {si > 0 && <Button size="sm" variant="outline" onClick={() => patch(c.id, { stage: STAGES[si - 1][0] })}>← {STAGES[si - 1][1]}</Button>}
-                      {si < 2 && <Button size="sm" variant="outline" onClick={() => patch(c.id, { stage: STAGES[si + 1][0] })}>{STAGES[si + 1][1]} →</Button>}
+                      <select className="field" aria-label={`Stage of ${c.name}`} value={c.stage} onChange={(e) => patch(c.id, { stage: e.target.value })}>{STAGES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select>
+                      {c.job_id && c.candidate_id && <Button asChild size="sm" variant="outline"><Link href={`/recruiter/jobs/${c.job_id}/evaluation?person=${c.candidate_id}`}>Evaluate</Link></Button>}
                       <Button size="sm" variant="outline" onClick={() => editNote(c)}>Note</Button>
                       <Button size="sm" variant="ghost" className="ms-auto text-destructive" onClick={() => remove(c.id)}>Remove</Button>
                     </div>

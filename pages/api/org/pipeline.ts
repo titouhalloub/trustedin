@@ -1,7 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { requireOrgUser } from '@/lib/orgAccess';
+import { DECISION_NEEDED } from '@/lib/jobs';
 
-const STAGES = ['shortlist', 'interview', 'placed'];
+const STAGES = ['shortlist', 'applied', 'screening', 'interview', 'offer', 'hired', 'rejected'];
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -20,7 +21,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (readOnly) {
     const projectId = Number(req.query.project);
     if (!Number.isFinite(projectId) || !(await projectOk(projectId))) return res.status(404).json({ error: 'Project not found.' });
-    const { data: rows } = await admin.from('project_pipeline').select('id, candidate_id, imported_id, stage, note, updated_at').eq('project_id', projectId).limit(500);
+    const { data: rows } = await admin.from('project_pipeline').select('id, candidate_id, imported_id, job_id, stage, note, updated_at').eq('project_id', projectId).limit(500);
     const memberIds = (rows || []).map((r: any) => r.candidate_id).filter(Boolean);
     const importedIds = (rows || []).map((r: any) => r.imported_id).filter(Boolean);
     const [profs, imps] = await Promise.all([
@@ -35,7 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       role: ctx.role,
       cards: (rows || []).map((r: any) => {
         const p: any = r.candidate_id ? pm.get(r.candidate_id) : im.get(r.imported_id);
-        return { id: r.id, stage: r.stage, note: r.note, name: p?.full_name || 'Unknown', headline: p?.headline || null, kind: r.candidate_id ? 'member' : 'imported', candidate_id: r.candidate_id || null, link: r.candidate_id ? (lm.get(r.candidate_id) || 'none') : null, status: r.imported_id ? p?.status : null };
+        return { id: r.id, stage: r.stage, note: r.note, name: p?.full_name || 'Unknown', headline: p?.headline || null, kind: r.candidate_id ? 'member' : 'imported', candidate_id: r.candidate_id || null, job_id: r.job_id || null, link: r.candidate_id ? (lm.get(r.candidate_id) || 'none') : null, status: r.imported_id ? p?.status : null };
       }),
     });
   }
@@ -73,6 +74,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (req.body?.stage !== undefined) { if (!STAGES.includes(req.body.stage)) return res.status(400).json({ error: 'Invalid stage.' }); patch.stage = req.body.stage; }
     if (req.body?.note !== undefined) patch.note = String(req.body.note).slice(0, 1000) || null;
     const { data, error } = await admin.from('project_pipeline').update(patch).eq('id', String(req.body?.id || '')).eq('organization_id', orgId).select('id').maybeSingle();
+    if (error?.message.includes('DECISION_NEEDED')) return res.status(409).json({ error: DECISION_NEEDED });
     if (error) return res.status(500).json({ error: 'Update failed.' });
     return data ? res.status(200).json({ ok: true }) : res.status(404).json({ error: 'Card not found.' });
   }
