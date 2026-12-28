@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { offerBlockers, panelSummary, type Ratings } from '@/lib/platform/engine';
-import { addEvidence, fail, fitFor, id, issuerStrength, jobRequirements, managedJob, notify, nudge, number, route, rows, skillId, skillNames, text, type Ctx, type Job } from '@/lib/platform/server';
+import { addEvidence, all, fail, fitFor, id, issuerStrength, jobRequirements, managedJob, notify, nudge, number, route, rows, skillId, skillNames, text, type Ctx, type Job } from '@/lib/platform/server';
 
 async function candidate(ctx: Ctx, job: Job, person: unknown) {
   const personId = id(person, 'Person not found.');
@@ -16,7 +16,13 @@ export default route({
     const job = await managedJob(ctx, ctx.query.id);
     const [kit, requirements] = await Promise.all([kitOf(ctx, job), jobRequirements(ctx.admin, job.id)]);
     const names = await skillNames(ctx.admin, [...requirements.map((need) => need.skill_id), ...(kit?.questions || []).map((q: any) => q.skill_id)]);
-    if (!ctx.query.person) return { job, kit, requirements, names };
+    if (!ctx.query.person) {
+      const [applicants, cards] = await Promise.all([
+        all<any>(() => ctx.admin.from('job_applications').select('id, candidate_id, status, profiles(full_name)').eq('job_id', job.id).order('id')),
+        kit ? rows<any[]>(ctx.admin.from('scorecards').select('id').eq('kit_id', kit.id).limit(1)) : [],
+      ]);
+      return { job, kit, requirements, names, applicants, kit_locked: cards.length > 0 };
+    }
     const { personId, application } = await candidate(ctx, job, ctx.query.person);
     const [cards, attempts, decisions, fits, tests] = await Promise.all([
       kit ? cardsOf(ctx, kit.id, personId) : [],

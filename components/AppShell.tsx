@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import * as Drawer from '@radix-ui/react-dialog';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
 import {
-  Briefcase, Building2, CreditCard, Gift, Home, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, ScanSearch,
+  BadgeCheck, Briefcase, ChartLine, GraduationCap, Scale, Sparkles, Building2, CreditCard, Gift, Home, LayoutGrid, LogOut, Mail, Menu, Monitor, Moon, ScanSearch,
   Settings, ShieldCheck, Store, Sun, Target, User, Users, X, type LucideIcon,
 } from 'lucide-react';
 
@@ -30,6 +30,13 @@ const MAIN: NavItem[] = [
   { href: '/network', label: 'Network', icon: Users },
   { href: '/messages', label: 'Messages', icon: Mail },
   { href: '/jobs', label: 'Jobs', icon: Briefcase },
+];
+const GROW: NavItem[] = [
+  { href: '/for-you', label: 'For you', icon: Sparkles },
+  { href: '/skills', label: 'Skills', icon: BadgeCheck, match: ['/skills', '/assessments'] },
+  { href: '/learning', label: 'Learning', icon: GraduationCap },
+  { href: '/appeals', label: 'Decisions', icon: Scale },
+  { href: '/market', label: 'Job market', icon: ChartLine },
 ];
 const YOU: NavItem[] = [
   { href: '/profile', label: 'Profile', icon: User, match: ['/profile', '/profile/edit'] },
@@ -106,7 +113,7 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
     { href: '/search', label: 'Look up a contact', icon: ScanSearch },
   ];
   const groups: NavGroup[] = [
-    { items: MAIN }, { title: 'You', items: YOU }, { title: 'Work', items: work },
+    { items: MAIN }, { title: 'Grow', items: GROW }, { title: 'You', items: YOU }, { title: 'Work', items: work },
     { title: 'Account', items: [
       { href: '/settings', label: 'Settings', icon: Settings }, { href: '/subscriptions', label: 'Plans', icon: CreditCard },
       ...(profile?.role === 'admin' ? [{ href: '/admin', label: 'Admin', icon: ShieldCheck }] : []),

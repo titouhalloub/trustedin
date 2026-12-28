@@ -37,9 +37,11 @@ const RecruiterDashboardLayout = ({ children }: { children: ReactNode }) => {
     { name: 'Search', href: '/recruiter/search' },
     { name: 'Scoring', href: '/recruiter/scoring' },
     { name: 'Jobs', href: '/recruiter/jobs' },
+    { name: 'Tests', href: '/recruiter/assessments' },
     { name: 'Board', href: '/org/board' },
     { name: 'Import', href: '/org/import' },
     { name: 'Credentials', href: '/org/credentials' },
+    { name: 'Fairness', href: '/recruiter/fairness' },
     { name: 'Analytics', href: '/recruiter/analytics' },
   ];
 
@@ -57,7 +59,7 @@ const RecruiterDashboardLayout = ({ children }: { children: ReactNode }) => {
       <nav aria-label="Recruiting" className="sticky top-14 z-20 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b bg-background px-4 sm:px-6">
         <ul className="flex gap-1">
           {navigation.map((item) => {
-            const active = router.pathname === item.href;
+            const active = router.pathname === item.href || (item.href === '/recruiter/jobs' && router.pathname.startsWith('/recruiter/jobs/'));
             return (
               <li key={item.name}>
                 <Link href={item.href} aria-current={active ? 'page' : undefined}

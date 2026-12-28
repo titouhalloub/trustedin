@@ -1,3 +1,4 @@
+import { JobFit } from '@/components/platform/JobFit';
 import { useState } from 'react';
 import { JobWithProfile } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -95,6 +96,7 @@ const JobDetails = ({ job, onAppliedChange }: JobDetailsProps) => {
           <button type="button" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setReporting(true)}>Report this job</button>
           <ReportDialog target={reporting ? { type: 'job', id: job.id, label: 'this job' } : null} onClose={() => setReporting(false)} />
         </div>
+        {!job.is_external && <JobFit jobId={job.id} />}
         <Section title={job.is_external ? "Summary" : "About the job"} content={job.description} />
         <Section title="Responsibilities" content={job.responsibilities} />
         <Section title="Requirements" content={job.requirements} />
