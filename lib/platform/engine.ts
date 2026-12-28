@@ -10,6 +10,8 @@ export const STRENGTH: Record<Source, number> = {
 export const UNSUPERVISED_TEST = 0.5;
 const K = 0.5;
 const ENDORSEMENT_CAP = 0.3;
+/** Repeating a weak claim adds nothing: all own claims together, and all proof from unapproved organizations together, have a limit. */
+const OWN_CAP = 0.1; const UNAPPROVED_CAP = 0.2;
 const MONTH = 30.4375 * 86400000;
 
 export type EvidenceRow = { id?: string; level: number; source: Source; strength: number; observed_at: string; expires_at?: string | null; status?: string };
@@ -25,8 +27,10 @@ export function skillState(rows: EvidenceRow[], halfLifeMonths = 36, now = Date.
     const age = Math.max(0, now - Date.parse(row.observed_at)) / MONTH;
     return { row, weight: Number(row.strength) * 0.5 ** (age / halfLifeMonths) };
   });
-  const endorsed = weighted.filter((x) => x.row.source === 'endorsement').reduce((sum, x) => sum + x.weight, 0);
-  if (endorsed > ENDORSEMENT_CAP) for (const x of weighted) if (x.row.source === 'endorsement') x.weight *= ENDORSEMENT_CAP / endorsed;
+  const limit = (group: typeof weighted, cap: number) => { const sum = group.reduce((total, x) => total + x.weight, 0); if (sum > cap) for (const x of group) x.weight *= cap / sum; };
+  limit(weighted.filter((x) => x.row.source === 'endorsement'), ENDORSEMENT_CAP);
+  limit(weighted.filter((x) => x.row.source === 'self'), OWN_CAP);
+  limit(weighted.filter((x) => x.row.source !== 'endorsement' && x.row.source !== 'self' && Number(x.row.strength) <= UNAPPROVED_CAP), UNAPPROVED_CAP);
   const total = weighted.reduce((sum, x) => sum + x.weight, 0);
   if (total <= 0) return null;
   const strong = weighted.filter((x) => Number(x.row.strength) >= 0.6).map((x) => Number(x.row.level));
@@ -234,4 +238,9 @@ export function impactRatios(groups: GroupCount[], minimum = 30) {
     const rate = g.advanced / g.applied; const ratio = round(rate / best);
     return { ...g, rate: round(rate), ratio, state: ratio < 0.8 ? 'review' as const : 'ok' as const };
   });
+}
+/** What an employer sees: whether to look closer comes from the exact numbers, the numbers themselves are rounded so one person cannot be picked out. */
+export function safeRatios(groups: GroupCount[]) {
+  const five = (n: number) => Math.round(n / 5) * 5; const step = (n: number | null) => (n === null ? null : round(Math.floor(n * 20 + 1e-9) / 20));
+  return impactRatios(groups).map((g) => (g.state === 'not_enough' ? { ...g, applied: null, advanced: null } : { ...g, applied: five(g.applied), advanced: five(g.advanced), rate: step(g.rate), ratio: step(g.ratio) }));
 }

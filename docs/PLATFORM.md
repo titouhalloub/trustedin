@@ -13,6 +13,7 @@ Built on `feat/employment-platform`. The formulas are in `lib/platform/engine.ts
    - `20261228050000_starter_skills.sql`
    - `20261228060000_platform_backfill.sql`
    - `20261228070000_all_languages.sql`
+   - `20261228080000_tighter_rules.sql`
 3. `CRON_SECRET` must be set. Work is done right after each change, and `/api/cron/process-events` picks up what is left once a day. On a paid Vercel plan, run it every 10 minutes (`vercel.json`).
 4. Optional: import the full ESCO list with `node scripts/import-esco.mjs <folder>`, then add `--write`.
 
@@ -34,7 +35,11 @@ Until the migrations have run, the new pages say "This part is not switched on y
 - An employer sees people who applied, or who agreed to be found. Agreement can be taken back and works at once.
 - An offer, a hire or a rejection on a job with a skill list needs a person and a written reason. The database refuses it otherwise.
 - An offer needs proof for every must-have skill.
-- Interviewers score alone before they see other scores, and talk about large differences.
+- Interviewers score alone before they see other scores, and talk about large differences. Once the result is saved, no more scores are taken.
+- One decision covers one stage change. Nobody moves their own application.
+- People who can open a test's answers cannot take it. The same skill can be tested again after 30 days, and the newest result replaces the older one. A test counts as supervised only when a named person confirms they were there.
+- Repeating a weak claim adds nothing: own claims, endorsements and proof from unapproved organizations each have a limit.
+- Fairness totals are rounded and renewed once a month.
 - Anyone can ask for a second look. Another person answers within 10 working days.
 - An employer uses an employee's skills for training only when that person agreed. It may not be used for dismissal or pay.
 - Finishing a course proves nothing. A new test or check does.

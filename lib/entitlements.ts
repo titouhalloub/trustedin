@@ -35,10 +35,9 @@ export async function requireRecruiter(req: NextApiRequest, res: NextApiResponse
   return ctx;
 }
 
-/** True for the person who posted the job and for owners and recruiters of the organization it was posted under. */
+/** An organization's job belongs to its owners and recruiters, so someone who left loses it. Any other job belongs to its poster. */
 export async function canManageJob(admin: SupabaseClient, userId: string, job: { recruiter_id: string | null; organization_id?: number | null }) {
-  if (job.recruiter_id === userId) return true;
-  if (!job.organization_id) return false;
+  if (!job.organization_id) return job.recruiter_id === userId;
   const { data: role } = await admin.rpc('org_role', { p_org: job.organization_id, p_user: userId });
   return role === 'owner' || role === 'recruiter';
 }

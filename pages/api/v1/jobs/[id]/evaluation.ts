@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { offerBlockers, panelSummary, type Ratings } from '@/lib/platform/engine';
-import { addEvidence, all, fail, fitFor, id, issuerStrength, jobRequirements, managedJob, notify, nudge, number, route, rows, skillId, skillNames, text, type Ctx, type Job } from '@/lib/platform/server';
+import { addEvidence, all, fail, fitFor, id, issuerStrength, jobRequirements, managedJob, notify, nudge, number, route, rows, seesAnswers, skillId, skillNames, text, type Ctx, type Job } from '@/lib/platform/server';
 
 async function candidate(ctx: Ctx, job: Job, person: unknown) {
   const personId = id(person, 'Person not found.');
@@ -9,6 +9,9 @@ async function candidate(ctx: Ctx, job: Job, person: unknown) {
 }
 const kitOf = (ctx: Ctx, job: Job) => rows<any>(ctx.admin.from('interview_kits').select('id, title, questions').eq('job_id', job.id).maybeSingle());
 const cardsOf = (ctx: Ctx, kitId: string, person: string) => rows<any[]>(ctx.admin.from('scorecards').select('id, assessor_id, ratings, submitted_at, profiles!scorecards_assessor_id_fkey(full_name)').eq('kit_id', kitId).eq('person_id', person).order('created_at'));
+
+const RETAKE_DAYS = 30;
+const resultSaved = async (ctx: Ctx, kitId: string, person: string) => (await rows<any[]>(ctx.admin.from('evidence').select('id').eq('person_id', person).like('origin', `interview:${kitId}:${person}:%`).limit(1))).length > 0;
 
 /** One page for judging one person fairly: same questions, separate scores first, then a decision with a reason. */
 export default route({
@@ -26,7 +29,7 @@ export default route({
     const { personId, application } = await candidate(ctx, job, ctx.query.person);
     const [cards, attempts, decisions, fits, tests] = await Promise.all([
       kit ? cardsOf(ctx, kit.id, personId) : [],
-      rows<any[]>(ctx.admin.from('assessment_attempts').select('id, status, level, result, answers, submitted_at, assessments(id, title, kind, skill_id, rubric, organization_id)').eq('person_id', personId).eq('job_id', job.id).order('created_at', { ascending: false })),
+      rows<any[]>(ctx.admin.from('assessment_attempts').select('id, status, level, result, answers, submitted_at, supervised_by, assessments(id, title, kind, skill_id, rubric, organization_id, supervised)').eq('person_id', personId).eq('job_id', job.id).order('created_at', { ascending: false })),
       rows<any[]>(ctx.admin.from('outcomes').select('value, reason, created_at, profiles!outcomes_decided_by_fkey(full_name)').eq('job_id', job.id).eq('person_id', personId).eq('kind', 'decision').order('id', { ascending: false })),
       requirements.length ? fitFor(ctx.admin, job, requirements, [personId]) : null,
       rows<any[]>(ctx.admin.from('assessments').select('id, title, kind, skill_id').eq('status', 'active').or(`organization_id.is.null${job.organization_id ? `,organization_id.eq.${Number(job.organization_id)}` : ''}`).order('title').limit(200)),
@@ -38,9 +41,9 @@ export default route({
     return {
       job, kit, requirements, names: { ...names, ...(await skillNames(ctx.admin, [...attempts.map((a) => a.assessments.skill_id), ...tests.map((x) => x.skill_id)])) },
       person: { id: personId, ...application.profiles, stage: application.status }, fit, blockers: fit ? offerBlockers(fit.lines) : [],
-      my_card: mine ? { ratings: mine.ratings, submitted: !!mine.submitted_at } : null, submitted: submitted.length,
+      my_card: mine ? { ratings: mine.ratings, submitted: !!mine.submitted_at } : null, submitted: submitted.length, result_saved: !!kit && await resultSaved(ctx, kit.id, personId),
       panel: open ? { cards: submitted.map((card) => ({ name: card.profiles?.full_name, ratings: card.ratings })), summary: panelSummary((kit?.questions || []).map((q: any) => q.id), submitted.map((card) => card.ratings)) } : null,
-      attempts: attempts.map((a) => ({ ...a, answers: a.assessments.kind === 'work_sample' || a.assessments.kind === 'portfolio' ? a.answers : undefined })), tests, decisions,
+      attempts: attempts.map(({ supervised_by, ...a }) => ({ ...a, watched: !!supervised_by, can_confirm: !supervised_by && a.status === 'scored' && a.assessments.supervised && !a.result?.late && Number(a.assessments.organization_id) === Number(job.organization_id), answers: a.assessments.kind === 'work_sample' || a.assessments.kind === 'portfolio' ? a.answers : undefined })), tests, decisions,
     };
   },
   POST: async (ctx) => {
@@ -62,6 +65,8 @@ export default route({
     if (personId === user.id) fail(403, 'You cannot judge your own application.');
     if (body.action === 'scorecard') {
       const kit = await kitOf(ctx, job) ?? fail(400, 'Write the interview questions first.');
+      // The result is part of the person's level, so scores given after it would not be independent.
+      if (await resultSaved(ctx, kit.id, personId)) fail(409, 'The interview result is already saved.');
       const ratings: Ratings = {};
       for (const q of kit.questions) {
         const score = number(body.ratings?.[q.id]?.score, 1, 5);
@@ -75,6 +80,7 @@ export default route({
     }
     if (body.action === 'interview_result') {
       const kit = await kitOf(ctx, job) ?? fail(400, 'Write the interview questions first.');
+      if (await resultSaved(ctx, kit.id, personId)) fail(409, 'The interview result is already saved.');
       const cards = (await cardsOf(ctx, kit.id, personId)).filter((card) => card.submitted_at);
       if (cards.length < 2) fail(409, 'Two people need to hand in their scores first.');
       if (!cards.some((card) => card.assessor_id === user.id)) fail(403, 'Only someone who took part in the interview can save the result.');
@@ -88,8 +94,14 @@ export default route({
       return { ok: true };
     }
     if (body.action === 'invite') {
-      const test = await rows<any>(admin.from('assessments').select('id, organization_id').eq('id', id(body.assessment_id)).eq('status', 'active').maybeSingle());
+      const test = await rows<any>(admin.from('assessments').select('id, organization_id, kind, skill_id').eq('id', id(body.assessment_id)).eq('status', 'active').maybeSingle());
       if (!test || (test.organization_id && test.organization_id !== job.organization_id)) return fail(404, 'Test not found.');
+      if (test.kind === 'knowledge' || test.kind === 'language') {
+        if (await seesAnswers(admin, personId, test.organization_id)) fail(409, 'This person can open the answers of this test, so they cannot take it.');
+        // Without a pause, someone could repeat a test until the answers are known.
+        const recent = await rows<any[]>(admin.from('assessment_attempts').select('id, assessments!inner(skill_id, organization_id, kind)').eq('person_id', personId).eq('assessments.skill_id', test.skill_id).gte('submitted_at', new Date(Date.now() - RETAKE_DAYS * 86400000).toISOString()).limit(200));
+        if (recent.some((row) => row.assessments.organization_id === test.organization_id && ['knowledge', 'language'].includes(row.assessments.kind))) fail(409, 'This person took a test for this skill less than 30 days ago.');
+      }
       const { error } = await admin.from('assessment_attempts').insert({ assessment_id: test.id, person_id: personId, job_id: job.id, invited_by: user.id, adjustment_percent: number(body.extra_time, 0, 200) ?? 0 });
       if (error?.code === '23505') fail(409, 'This person already has an open invitation for this test.');
       if (error) throw error;

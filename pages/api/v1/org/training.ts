@@ -13,15 +13,18 @@ export default route({
       return { cycles, teams: [...new Set(people.map((p) => p.team).filter(Boolean))], ready: people.filter((p) => p.agreed && p.role_profile_id).length, employees: people.filter((p) => p.relation === 'employee').length };
     }
     const cycle = await cycleOf(ctx, orgId, ctx.query.cycle);
-    const [gaps, plans, people] = await Promise.all([
+    const [allGaps, allPlans, people] = await Promise.all([
       rows<any[]>(ctx.admin.from('tna_gaps').select('*').eq('cycle_id', cycle.id).order('priority', { ascending: false })),
       rows<any[]>(ctx.admin.from('learning_plans').select('id, person_id, skill_id, item_id, target_level, level_before, level_after, status, due_on, completed_at, check_30, check_90, learning_items(title)').eq('cycle_id', cycle.id).order('created_at')),
       agreedEmployees(ctx, orgId),
     ]);
+    // Someone who took their agreement back, or left, is no longer named here.
+    const agreed = new Set(people.filter((p) => p.agreed).map((p) => p.id));
+    const plans = allPlans.filter((plan) => agreed.has(plan.person_id)); const gaps = allGaps.map((gap) => ({ ...gap, person_ids: gap.person_ids.filter((person: string) => agreed.has(person)) }));
     const items = gaps.length ? await rows<any[]>(ctx.admin.from('learning_items').select('id, title, skill_id, method, hours, cost, currency, level_from, level_to, organization_id').in('skill_id', gaps.map((gap) => gap.skill_id)).or(`organization_id.is.null,organization_id.eq.${orgId}`).order('cost').limit(500)) : [];
     const proven = plans.filter((plan) => plan.level_after !== null && plan.level_before !== null);
     return {
-      cycle, gaps: gaps.map((gap) => ({ ...gap, suggested: trainingMethod(Number(gap.avg_gap), gap.cause) })), plans, items, people: people.filter((p) => p.agreed).map(({ id: person, name, team }) => ({ id: person, name, team })),
+      cycle, gaps: gaps.map((gap) => ({ ...gap, suggested: trainingMethod(Number(gap.avg_gap), gap.cause) })), plans, items, people: people.filter((p) => agreed.has(p.id)).map(({ id: person, name, team }) => ({ id: person, name, team })),
       result: { return: cycle.benefit !== null && cycle.cost !== null ? trainingReturn(Number(cycle.benefit), Number(cycle.cost)) : null, proven: plans.filter((plan) => plan.status === 'proven').length, plans: plans.length, average_rise: proven.length ? Math.round((proven.reduce((sum, plan) => sum + Number(plan.level_after) - Number(plan.level_before), 0) / proven.length) * 100) / 100 : null },
       names: await skillNames(ctx.admin, [...gaps, ...plans].map((row) => row.skill_id)),
     };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { candidateFit, checkRules, diversify, impactRatios, jobFit, nextSkills, offerBlockers, panelSummary, relatedExperience, skillFit, skillState, staffingGap, teamGaps, testLevel, trainingMethod, trainingPriority, trainingReturn, type EvidenceRow, type Requirement, type States } from '../engine';
+import { candidateFit, checkRules, diversify, impactRatios, jobFit, nextSkills, offerBlockers, panelSummary, relatedExperience, skillFit, skillState, staffingGap, teamGaps, testLevel, trainingMethod, trainingPriority, trainingReturn, type EvidenceRow, type Requirement, type States , safeRatios } from '../engine';
 
 const NOW = Date.parse('2027-01-01T00:00:00Z');
 const ago = (months: number) => new Date(NOW - months * 30.4375 * 86400000).toISOString();
@@ -99,5 +99,22 @@ describe('fairness', () => {
   it('asks for a review under 0.80 and stays quiet on small groups', () => {
     const rows = impactRatios([{ group: 'a', applied: 100, advanced: 50 }, { group: 'b', applied: 100, advanced: 30 }, { group: 'c', applied: 6, advanced: 0 }]);
     expect(rows.map((r) => r.state)).toEqual(['ok', 'review', 'not_enough']);
+  });
+});
+
+describe('limits on weak proof and small numbers', () => {
+  const at = new Date().toISOString(); const row = (source: any, strength: number) => ({ level: 5, source, strength, observed_at: at });
+  it('repeating weak claims never proves a skill', () => {
+    const many = (source: any, strength: number) => Array.from({ length: 50 }, () => row(source, strength));
+    expect(skillState(many('self', 0.1))!.confidence).toBeCloseTo(0.17, 2);
+    expect(skillState(many('partner', 0.2))!.confidence).toBeCloseTo(0.29, 2);
+    expect(skillState([...many('self', 0.1), ...many('partner', 0.2), ...many('endorsement', 0.15)])!.confidence).toBeLessThan(0.6);
+    expect(skillState([row('assessment', 1), ...many('self', 0.1)])!.confidence).toBeGreaterThan(0.6);
+  });
+  it('rounds fairness totals but keeps the exact signal', () => {
+    const [a, b, c] = safeRatios([{ group: 'a', applied: 52, advanced: 26 }, { group: 'b', applied: 51, advanced: 20 }, { group: 'c', applied: 12, advanced: 3 }]);
+    expect(a).toMatchObject({ applied: 50, advanced: 25, ratio: 1, state: 'ok' });
+    expect(b).toMatchObject({ applied: 50, advanced: 20, ratio: 0.75, state: 'review' });
+    expect(c).toMatchObject({ applied: null, advanced: null, rate: null });
   });
 });

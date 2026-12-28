@@ -61,6 +61,9 @@ export default route({
       change.role_profile_id = body.role_profile_id || null;
     }
     const row = await rows(admin.from('org_member_links').update(change).eq('organization_id', orgId).eq('user_id', id(body.person)).eq('status', 'accepted').select('user_id').maybeSingle());
-    return row ? { ok: true } : fail(404, 'Person not found.');
+    if (!row) fail(404, 'Person not found.');
+    // The agreement was given as an employee, so it ends with the job. Coming back needs a new one.
+    if (change.relation === 'candidate') await rows(admin.from('consents').insert({ person_id: id(body.person), purpose: 'development', organization_id: orgId, granted: false }));
+    return { ok: true };
   },
 });

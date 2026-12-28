@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { isMissingSchema, isUuid } from '@/lib/apiHelpers';
-import { canManageJob } from '@/lib/entitlements';
+import { canManageJob, hasRecruiterAccess } from '@/lib/entitlements';
 import { requireUser, type OrgRole } from '@/lib/orgAccess';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { isLanguage } from './languages';
@@ -91,7 +91,9 @@ export async function readJob(ctx: Ctx, jobId: unknown): Promise<Job> {
 }
 export async function managedJob(ctx: Ctx, jobId: unknown): Promise<Job> {
   const job = await readJob(ctx, jobId);
-  return (await canManageJob(ctx.admin, ctx.user.id, job)) ? job : fail(404, 'Job not found.');
+  if (!(await canManageJob(ctx.admin, ctx.user.id, job))) fail(404, 'Job not found.');
+  // Any member can create a job row, so owning one is not enough to see other people's skills.
+  return (await hasRecruiterAccess(ctx.admin, ctx.user.id)) ? job : fail(402, 'This needs a recruiter plan.');
 }
 /** Employers inside the company, or one of the internal jobs' own employees. */
 export async function employerOf(admin: SupabaseClient, person: string): Promise<number[]> {
@@ -192,8 +194,9 @@ export async function addEvidence(admin: SupabaseClient, proof: { person_id: str
 
 /** Employees who agreed that the company may use their skills for training and career planning. */
 export async function agreedEmployees(ctx: Ctx, orgId: number) {
-  const links = await rows<any[]>(ctx.admin.from('org_member_links').select('user_id, team, role_profile_id, relation, profiles!org_member_links_user_id_fkey(full_name, username, headline)').eq('organization_id', orgId).eq('status', 'accepted').limit(1000));
-  const log = await rows<any[]>(ctx.admin.from('consents').select('person_id, granted').eq('organization_id', orgId).eq('purpose', 'development').order('id').limit(1000));
+  const links = await all<any>(() => ctx.admin.from('org_member_links').select('user_id, team, role_profile_id, relation, profiles!org_member_links_user_id_fkey(full_name, username, headline)').eq('organization_id', orgId).eq('status', 'accepted').order('user_id'));
+  // Every row, oldest first: a cut-off list would miss the newest withdrawals.
+  const log = await all<any>(() => ctx.admin.from('consents').select('person_id, granted').eq('organization_id', orgId).eq('purpose', 'development').order('id'));
   const agreed = new Map(log.map((row) => [row.person_id, row.granted]));
   return links.map((link) => ({ id: link.user_id as string, team: link.team as string | null, role_profile_id: link.role_profile_id as string | null, relation: link.relation as string, name: link.profiles?.full_name || 'Member', username: link.profiles?.username, headline: link.profiles?.headline, agreed: link.relation === 'employee' && agreed.get(link.user_id) === true }));
 }
@@ -205,11 +208,12 @@ export async function settleAppeal(ctx: Ctx, appealId: unknown, status: unknown,
   let query = ctx.admin.from('appeals').select('*').eq('id', id(appealId)).eq('status', 'open');
   if (orgId !== undefined) query = query.eq('organization_id', orgId);
   const appeal = await rows<any>(query.maybeSingle()) ?? fail(404, 'Not found.');
-  if ([appeal.original_decider, appeal.person_id].includes(ctx.user.id)) fail(403, 'Someone who did not make the first decision has to answer this.');
+  const deciders = await rows<string[]>(ctx.admin.rpc('appeal_deciders', { p_subject: appeal.subject, p_ref: appeal.subject_ref, p_person: appeal.person_id }));
+  if ([appeal.original_decider, appeal.person_id, ...(deciders || [])].includes(ctx.user.id)) fail(403, 'Someone who did not make the first decision has to answer this.');
   await rows(ctx.admin.from('appeals').update({ status, answer, decided_by: ctx.user.id, decided_at: new Date().toISOString() }).eq('id', appeal.id));
   // Proof that turned out to be wrong stops counting at once.
   if (status === 'upheld' && appeal.subject === 'skill') await rows(ctx.admin.from('evidence').update({ status: 'withdrawn' }).eq('id', appeal.subject_ref));
-  if (status === 'upheld' && appeal.subject === 'assessment') await rows(ctx.admin.from('evidence').update({ status: 'withdrawn' }).eq('origin', `attempt:${appeal.subject_ref}`));
+  if (status === 'upheld' && appeal.subject === 'assessment') await rows(ctx.admin.from('evidence').update({ status: 'withdrawn' }).in('origin', [`attempt:${appeal.subject_ref}`, `attempt:${appeal.subject_ref}:watched`]));
   await notify(ctx.admin, appeal.person_id, 'appeal_answered', ctx.user.id);
 }
 
@@ -324,8 +328,10 @@ export async function processEvents(admin: SupabaseClient, limit = 50): Promise<
 }
 /** Finishing a course proves nothing. A plan is proven only by strong new proof at the target level. */
 async function proveLearning(admin: SupabaseClient, person: string, skill: string) {
-  const plans = await rows<any[]>(admin.from('learning_plans').select('id, target_level, created_at').eq('person_id', person).eq('skill_id', skill).in('status', ['planned', 'started', 'completed']));
+  const plans = await rows<any[]>(admin.from('learning_plans').select('id, organization_id, target_level, created_at').eq('person_id', person).eq('skill_id', skill).in('status', ['planned', 'started', 'completed']));
   for (const plan of plans) {
+    // Someone who took their agreement back no longer shares new levels with the company.
+    if (plan.organization_id && !(await rows<boolean>(admin.rpc('has_consent', { p_person: person, p_purpose: 'development', p_org: plan.organization_id })))) continue;
     const proof = await rows<any[]>(admin.from('evidence').select('level').eq('person_id', person).eq('skill_id', skill).eq('status', 'active').gte('strength', 0.5).gt('observed_at', plan.created_at).order('observed_at', { ascending: false }).limit(1));
     if (proof[0]) await rows(admin.from('learning_plans').update({ level_after: proof[0].level, ...(Number(proof[0].level) >= Number(plan.target_level) ? { status: 'proven' } : {}) }).eq('id', plan.id));
   }
@@ -346,3 +352,9 @@ export async function startOnboarding(admin: SupabaseClient, jobId: number, pers
 }
 /** Runs a few events right after a change so people see the result at once. The scheduled worker does the rest. */
 export const nudge = (admin: SupabaseClient) => processEvents(admin, 10).catch((error) => console.error('Events wait for the next run:', error?.message));
+
+/** People who can open the answers of a test cannot take it. */
+export async function seesAnswers(admin: SupabaseClient, person: string, orgId: number | null): Promise<boolean> {
+  if (orgId === null) return (await rows<any>(admin.from('profiles').select('role').eq('id', person).maybeSingle()))?.role === 'admin';
+  return ['owner', 'recruiter'].includes(await rows<string>(admin.rpc('org_role', { p_org: orgId, p_user: person })));
+}
