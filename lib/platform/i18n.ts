@@ -697,5 +697,10 @@ export const TEXTS: Record<string, [string, string]> = {
   "Your profile": ["Votre profil", "ملفك الشخصي"],
   "Appearance": ["Apparence", "المظهر"],
   "Sign out": ["Se déconnecter", "تسجيل الخروج"],
+  "Find people": ["Trouver des personnes", "البحث عن أشخاص"],
+  "Member": ["Membre", "عضو"],
+  "Searching…": ["Recherche…", "جارٍ البحث…"],
+  "The search did not work. Please try again.": ["La recherche n’a pas fonctionné. Réessayez.", "لم ينجح البحث. حاول مرة أخرى."],
+  "No one found.": ["Aucun résultat.", "لم يُعثر على أحد."],
   "Quick links": ["Liens rapides", "روابط سريعة"],
 };

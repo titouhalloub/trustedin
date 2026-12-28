@@ -11,7 +11,7 @@ const all = (source: string, pattern: string) => [...source.matchAll(new RegExp(
 const screens = [...files('components/platform'), ...files('pages')].filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(f, 'utf8')).filter((s) => s.includes('useT'));
 const server = ['lib/platform/server.ts', ...files('pages/api/v1')].map((f) => readFileSync(f, 'utf8'));
 
-const menus = ['components/AppShell.tsx', 'components/org/OrgNav.tsx', 'pages/recruiter/RecruiterDashboardLayout.tsx'].map((f) => readFileSync(f, 'utf8'));
+const menus = ['components/PeopleQuickSearch.tsx', 'components/AppShell.tsx', 'components/org/OrgNav.tsx', 'pages/recruiter/RecruiterDashboardLayout.tsx'].map((f) => readFileSync(f, 'utf8'));
 
 describe('Texts in every language', () => {
   it('has every text of every page', () => {

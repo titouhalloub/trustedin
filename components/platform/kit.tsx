@@ -44,7 +44,7 @@ export function PlatformPage({ title, description, back, actions, nav, children,
   const { lang, dir } = useT(); const Frame = inner ? 'div' : 'main';
   return (
     <Frame className={cn(!inner && 'page', dir === 'rtl' && 'font-arabic')} lang={lang} dir={dir}>
-      <PageHeader title={title} description={description} back={back} actions={<>{actions}<LanguageSelect /></>} />
+      <PageHeader title={title} description={description} back={back} actions={<>{actions}{/* From this width on, the top bar has one. */}<LanguageSelect className="sm:hidden" /></>} />
       {nav}
       <LanguageNote />
       <div className="space-y-6">{children}</div>
