@@ -12,6 +12,9 @@ const TABS = [
   { href: '/org/training', label: 'Training needs' },
   { href: '/org/workforce', label: 'Workforce plan' },
   { href: '/org/credentials', label: 'Partner credentials' },
+  { href: '/org/proof-desk', label: 'Partner desk' },
+  { href: '/org/after-hire', label: 'After hiring' },
+  { href: '/org/test-quality', label: 'Test quality' },
 ];
 
 /** Tab strip shared by every organization page. */

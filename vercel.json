@@ -20,6 +20,10 @@
     {
       "path": "/api/cron/process-events",
       "schedule": "53 4 * * *"
+    },
+    {
+      "path": "/api/cron/proof-network",
+      "schedule": "11 6 * * *"
     }
   ]
 }

@@ -16,6 +16,8 @@ export const PUBLIC_ROUTES = [
   '/professional-verification/accept',
   '/claim-profile',
   '/share/[token]',
+  '/proof/[token]',
+  '/employers/[id]/facts',
   '/papo/[username]/[slug]',
   '/404',
   '/500',

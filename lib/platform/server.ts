@@ -16,6 +16,8 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** The language the member is reading in, for skill names. */
 const reading = new AsyncLocalStorage<string>();
+/** The same for pages drawn on the server. */
+export const inLanguage = <V>(lang: string, work: () => Promise<V>) => reading.run(lang, work);
 /** Signed-in JSON route: checks the method and the session, limits writes, and turns known errors into short answers. */
 export const route = (handlers: Partial<Record<Method, (ctx: Ctx) => Promise<unknown>>>) => async (req: NextApiRequest, res: NextApiResponse) => {
   const handler = handlers[req.method as Method];

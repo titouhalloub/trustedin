@@ -134,6 +134,7 @@ export interface Job {
   seniority_level: string;
   salary_type: string;
   application_deadline?: string | null;
+  organization_id?: number | null;
   is_external?: boolean;
   source_name?: string | null;
   source_url?: string | null;

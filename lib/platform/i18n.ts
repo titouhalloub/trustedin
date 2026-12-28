@@ -1,7 +1,10 @@
+import { PROOF_TEXTS } from '../moat/i18n';
+
 // Texts of the skills, matching, evaluation, training and planning pages in French and Arabic.
 // The English text is the key. Other languages are made from these keys, see language.ts. A test fails when a page or a server message has no translation here.
 /** English: [French, Arabic]. */
 export const TEXTS: Record<string, [string, string]> = {
+  ...PROOF_TEXTS,
   "A draft only fills in the list below. Nothing is saved until you have checked it.": ["Un brouillon remplit seulement la liste ci-dessous. Rien n’est enregistré avant votre vérification.", "المسودة تملأ القائمة أدناه فقط. لا يُحفظ شيء قبل أن تراجعه."],
   "A knowledge or language test uses your checked questions. A work sample is a small real task.": ["Un test de connaissances ou de langue utilise vos questions vérifiées. Un essai professionnel est une petite tâche réelle.", "يستخدم اختبار المعرفة أو اللغة أسئلتك المُراجَعة. عينة العمل هي مهمة حقيقية صغيرة."],
   "A link to your work helps people check it. It counts more once someone has reviewed it.": ["Un lien vers votre travail aide à le vérifier. Il compte davantage une fois évalué par quelqu’un.", "رابط عملك يساعد الآخرين على التحقق منه، ويزداد وزنه بعد أن يراجعه أحد."],
@@ -526,7 +529,6 @@ export const TEXTS: Record<string, [string, string]> = {
   "This needs a recruiter plan.": ["Il faut une formule recruteur.", "يتطلب هذا خطة للتوظيف."],
   "You can open the answers of this test, so you cannot take it.": ["Vous pouvez voir les réponses de ce test, vous ne pouvez donc pas le passer.", "يمكنك الاطلاع على إجابات هذا الاختبار، لذلك لا يمكنك إجراؤه."],
   "This person can open the answers of this test, so they cannot take it.": ["Cette personne peut voir les réponses de ce test, elle ne peut donc pas le passer.", "يمكن لهذا الشخص الاطلاع على إجابات الاختبار، لذلك لا يمكنه إجراؤه."],
-  "This person took a test for this skill less than 30 days ago.": ["Cette personne a passé un test pour cette compétence il y a moins de 30 jours.", "أجرى هذا الشخص اختبارًا لهذه المهارة قبل أقل من 30 يومًا."],
   "This cannot be confirmed for this test.": ["Cela ne peut pas être confirmé pour ce test.", "لا يمكن تأكيد ذلك لهذا الاختبار."],
   "The interview result is already saved.": ["Le résultat de l’entretien est déjà enregistré.", "نتيجة المقابلة محفوظة بالفعل."],
   "Numbers are rounded and renewed once a month, so nobody can be picked out.": ["Les chiffres sont arrondis et renouvelés une fois par mois, afin que personne ne puisse être reconnu.", "الأرقام مقرّبة وتُحدَّث مرة في الشهر، حتى لا يمكن التعرف على أي شخص."],

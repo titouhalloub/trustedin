@@ -56,13 +56,23 @@ export async function applyIdentityOutcome(
   throw new Error('The verification level kept changing.');
 }
 
+/** After the decision only the result and the day are kept (identity_checks), never the picture of the document. */
+export async function removeIdentityDocument(admin: SupabaseClient, submission: { id: string | number; document_url: string | null }) {
+  if (!submission.document_url) return;
+  const { error } = await admin.storage.from('verification-documents').remove([submission.document_url]);
+  // The address is kept when the file could not be removed, so it can still be found and removed later.
+  if (error) { console.error('Identity document not removed:', error.message); return; }
+  const { error: clearError } = await admin.from('verification_submissions').update({ document_url: null }).eq('id', submission.id);
+  if (clearError) console.error('Identity document address not cleared:', clearError.message);
+}
+
 /** An admin's decision. The member and the document type come from the stored submission, never from the request. */
 export async function reviewSubmission(
   admin: SupabaseClient,
   { submissionId, decision, notes, reviewerId }: { submissionId: string; decision: 'approved' | 'rejected'; notes?: unknown; reviewerId: string },
 ): Promise<{ status: number; body: { message?: string; error?: string } }> {
   const { data: submission, error } = await admin.from('verification_submissions')
-    .select('id, user_id, status, verification_type').eq('id', submissionId).maybeSingle();
+    .select('id, user_id, status, verification_type, document_url').eq('id', submissionId).maybeSingle();
   if (error) throw error;
   if (!submission) return { status: 404, body: { error: 'Submission not found.' } };
   if (submission.user_id === reviewerId) return { status: 403, body: { error: 'Another admin must review your own submission.' } };
@@ -78,6 +88,9 @@ export async function reviewSubmission(
   if (updateError) throw updateError;
   if (!updated?.length) return { status: 409, body: { error: 'This submission has already been reviewed.' } };
 
-  if (IDENTITY_TYPES.includes(submission.verification_type)) await applyIdentityOutcome(admin, submission, decision);
+  if (IDENTITY_TYPES.includes(submission.verification_type)) {
+    // Also when the level could not be saved. A file that could not be removed now is removed by the daily job.
+    try { await applyIdentityOutcome(admin, submission, decision); } finally { await removeIdentityDocument(admin, submission); }
+  }
   return { status: 200, body: { message: decision === 'approved' ? 'Verification approved.' : 'Verification rejected.' } };
 }

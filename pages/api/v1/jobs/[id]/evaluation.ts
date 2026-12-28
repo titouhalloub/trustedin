@@ -10,7 +10,6 @@ async function candidate(ctx: Ctx, job: Job, person: unknown) {
 const kitOf = (ctx: Ctx, job: Job) => rows<any>(ctx.admin.from('interview_kits').select('id, title, questions').eq('job_id', job.id).maybeSingle());
 const cardsOf = (ctx: Ctx, kitId: string, person: string) => rows<any[]>(ctx.admin.from('scorecards').select('id, assessor_id, ratings, submitted_at, profiles!scorecards_assessor_id_fkey(full_name)').eq('kit_id', kitId).eq('person_id', person).order('created_at'));
 
-const RETAKE_DAYS = 30;
 const resultSaved = async (ctx: Ctx, kitId: string, person: string) => (await rows<any[]>(ctx.admin.from('evidence').select('id').eq('person_id', person).like('origin', `interview:${kitId}:${person}:%`).limit(1))).length > 0;
 
 /** One page for judging one person fairly: same questions, separate scores first, then a decision with a reason. */
@@ -94,16 +93,19 @@ export default route({
       return { ok: true };
     }
     if (body.action === 'invite') {
-      const test = await rows<any>(admin.from('assessments').select('id, organization_id, kind, skill_id').eq('id', id(body.assessment_id)).eq('status', 'active').maybeSingle());
+      const test = await rows<any>(admin.from('assessments').select('id, organization_id, kind, skill_id, retake_days').eq('id', id(body.assessment_id)).eq('status', 'active').maybeSingle());
       if (!test || (test.organization_id && test.organization_id !== job.organization_id)) return fail(404, 'Test not found.');
       if (test.kind === 'knowledge' || test.kind === 'language') {
         if (await seesAnswers(admin, personId, test.organization_id)) fail(409, 'This person can open the answers of this test, so they cannot take it.');
-        // Without a pause, someone could repeat a test until the answers are known.
-        const recent = await rows<any[]>(admin.from('assessment_attempts').select('id, assessments!inner(skill_id, organization_id, kind)').eq('person_id', personId).eq('assessments.skill_id', test.skill_id).gte('submitted_at', new Date(Date.now() - RETAKE_DAYS * 86400000).toISOString()).limit(200));
-        if (recent.some((row) => row.assessments.organization_id === test.organization_id && ['knowledge', 'language'].includes(row.assessments.kind))) fail(409, 'This person took a test for this skill less than 30 days ago.');
+        // Without a pause, someone could repeat a test until the answers are known. The employer sets the days. A result overturned on appeal does not count.
+        const recent = await rows<any[]>(admin.from('assessment_attempts').select('id, assessments!inner(skill_id, organization_id, kind)').eq('person_id', personId).eq('assessments.skill_id', test.skill_id).gte('submitted_at', new Date(Date.now() - test.retake_days * 86400000).toISOString()).limit(200));
+        const overturned = new Set((await rows<any[]>(admin.from('appeals').select('subject_ref').eq('person_id', personId).eq('subject', 'assessment').eq('status', 'upheld').limit(200))).map((row) => row.subject_ref));
+        if (recent.some((row) => !overturned.has(row.id) && row.assessments.organization_id === test.organization_id && ['knowledge', 'language'].includes(row.assessments.kind))) fail(409, 'This person took a test for this skill a short time ago. Wait until the next try is allowed.');
       }
       const { error } = await admin.from('assessment_attempts').insert({ assessment_id: test.id, person_id: personId, job_id: job.id, invited_by: user.id, adjustment_percent: number(body.extra_time, 0, 200) ?? 0 });
       if (error?.code === '23505') fail(409, 'This person already has an open invitation for this test.');
+      if (/RETAKE_TOO_SOON/.test(error?.message || '')) fail(409, 'This person took the test a short time ago. Wait until the next try is allowed.');
+      if (/RETAKE_LIMIT/.test(error?.message || '')) fail(409, 'This person has used all tries for this test in the last twelve months.');
       if (error) throw error;
       await notify(admin, personId, 'assessment_invite', user.id);
       return { ok: true };
