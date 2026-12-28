@@ -1,9 +1,12 @@
 import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs';
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 import { JobWithProfile } from '@/lib/types';
 
 const EXTERNAL_JOB_SOURCES = ['jobicy', 'remoteok', 'usajobs', 'djezzy'] as const;
 const EXTERNAL_JOBS_PER_SOURCE = 100;
+// Other tables link jobs to people too, so the join has to name its link.
+const JOB = '*, profiles!jobs_recruiter_id_fkey(full_name), organizations(name)';
 
 export default async function handler(
   req: NextApiRequest,
@@ -18,13 +21,12 @@ export default async function handler(
 
   try {
     const { data: { user } } = await supabase.auth.getUser();
+    // The database rules refuse visitors, so the server reads for them: open jobs only, never internal ones.
+    const openJobs = user
+      ? supabase.from('jobs').select(JOB).eq('status', 'open')
+      : createSupabaseAdminClient().from('jobs').select(JOB).eq('status', 'open').eq('internal_only', false);
     const [jobsResult, ...externalResults] = await Promise.all([
-      supabase
-        .from('jobs')
-        .select('*, profiles(full_name), organizations(name)')
-        .eq('status', 'open')
-        .order('created_at', { ascending: false })
-        .limit(500),
+      openJobs.order('created_at', { ascending: false }).limit(500),
       ...EXTERNAL_JOB_SOURCES.map(source =>
         supabase
           .from('external_jobs')
@@ -85,7 +87,7 @@ export default async function handler(
       const { data: mine } = await supabase.from('job_applications').select('job_id').eq('candidate_id', user.id).limit(1000);
       mine?.forEach(row => applied.add(Number(row.job_id)));
     }
-    const ownJobs = (jobs || []).map((job: any) => ({ ...job, job_applications: [], has_applied: applied.has(Number(job.id)) }));
+    const ownJobs = (jobs || []).map((job: any) => ({ ...job, application_contact: user || job.application_method === 'url' ? job.application_contact : null, job_applications: [], has_applied: applied.has(Number(job.id)) }));
 
     return res.status(200).json([...ownJobs, ...normalizedExternal]);
   } catch (error: any) {
