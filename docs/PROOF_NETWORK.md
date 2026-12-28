@@ -27,19 +27,21 @@ Run migrations from files with Unix line endings. The starter skills file fails 
 
 ## Changes to know about
 
-- **Identity documents are deleted.** When an admin approves or rejects an identity document, the uploaded file is removed for good and only the result and the day are kept. Documents decided before this release are not touched; removing them is a separate decision.
+- **Identity documents are deleted.** When an admin approves or rejects an identity document, the uploaded file is removed for good and only the result and the day are kept. A file that could not be removed at once is removed by the daily job. Documents decided before this release are not touched; removing them is a separate decision.
 - A test taken without supervision now counts for less: 0.5, or 0.4 when it has fewer than twice as many questions as it asks. An unsupervised work sample counts 0.6 at most. Results from before keep their value.
+- Partner proofs people gave to themselves stop counting.
 - Existing tests get the default limits: 30 days before a new try, three tries in twelve months. Change them per test.
 
 ## Rules the code keeps
 
 - The employer is asked, and the answers are kept, only while the employee agrees. Taking the agreement back deletes all answers. The employer never sees the employee's answers. No answer changes a person's score.
 - Reports for partners count only people who agreed, hide groups under ten, and round every figure.
-- An upheld complaint shows the employer its kind and month, never the person or the text. Only the person who complained can mark it solved.
+- An upheld complaint shows the employer its kind and month, never the person, the job or the text. Only the person who complained can mark it solved.
 - A proof link shows all proof of a chosen skill, also when it disagrees. Only a hash of the link is stored.
 
 ## Not checked yet
 
+- Partner reports round and hide small groups, but a partner that adds and removes single people and compares reports could still guess something. A fixed yearly report would close this.
 - A badge has not been tried in an outside badge checker or wallet.
 - The live database, real emails and real Didit checks were not used.
 - French and Arabic texts need a reading by a native speaker, and the consent texts a legal review.

@@ -57,7 +57,7 @@ export async function applyIdentityOutcome(
 }
 
 /** After the decision only the result and the day are kept (identity_checks), never the picture of the document. */
-async function removeIdentityDocument(admin: SupabaseClient, submission: { id: string | number; document_url: string | null }) {
+export async function removeIdentityDocument(admin: SupabaseClient, submission: { id: string | number; document_url: string | null }) {
   if (!submission.document_url) return;
   const { error } = await admin.storage.from('verification-documents').remove([submission.document_url]);
   // The address is kept when the file could not be removed, so it can still be found and removed later.
@@ -89,8 +89,8 @@ export async function reviewSubmission(
   if (!updated?.length) return { status: 409, body: { error: 'This submission has already been reviewed.' } };
 
   if (IDENTITY_TYPES.includes(submission.verification_type)) {
-    await applyIdentityOutcome(admin, submission, decision);
-    await removeIdentityDocument(admin, submission);
+    // Also when the level could not be saved. A file that could not be removed now is removed by the daily job.
+    try { await applyIdentityOutcome(admin, submission, decision); } finally { await removeIdentityDocument(admin, submission); }
   }
   return { status: 200, body: { message: decision === 'approved' ? 'Verification approved.' : 'Verification rejected.' } };
 }

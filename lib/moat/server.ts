@@ -1,13 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { hashToken } from '@/lib/clientProfile';
 import { isUuid } from '@/lib/apiHelpers';
-import { computeStates, rows, skillNames, type SkillName } from '@/lib/platform/server';
-import { factShare, isLive, isStrong, type Proof } from './rules';
+import { all, computeStates, rows, skillNames, type SkillName } from '@/lib/platform/server';
+import { factShare, isLive, isStrong, STRONG_SOURCES, type Proof } from './rules';
 
 export const PROOF = 'id, person_id, skill_id, level, source, strength, status, observed_at, expires_at, issuer_org_id, organizations(name)';
 export const liveProofs = async (admin: SupabaseClient, people: string[]) => (people.length
   ? (await rows<any[]>(admin.from('evidence').select(PROOF).in('person_id', people).eq('status', 'active').order('observed_at', { ascending: false }).limit(1000))).filter((row) => isLive(row)) : []);
-export const strongProofs = async (admin: SupabaseClient, people: string[]) => (await liveProofs(admin, people)).filter((row) => isStrong(row as Proof));
+export const strongProofs = async (admin: SupabaseClient, people: string[]) => (people.length
+  ? (await all<any>(() => admin.from('evidence').select(PROOF).in('person_id', people).eq('status', 'active').gte('strength', 0.6).in('source', STRONG_SOURCES).order('observed_at', { ascending: false }).order('id'), 10_000)).filter((row) => isStrong(row as Proof)) : []);
 /** What others may see about one proof. Notes, links and the assessor's name stay private. */
 export const publicProof = (row: any) => ({ source: row.source as string, level: Number(row.level), by: (row.organizations?.name as string) ?? null, on: String(row.observed_at).slice(0, 10), until: row.expires_at ? String(row.expires_at).slice(0, 10) : null, strong: isStrong(row) });
 

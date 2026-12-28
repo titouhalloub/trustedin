@@ -8,8 +8,8 @@ export default route({
     const { orgId } = await orgRole(ctx, ctx.query.org); const { admin } = ctx;
     const [placements, complaints, reuse] = await Promise.all([
       rows<any[]>(admin.from('placements').select('id, person_id, started_on, person_confirmed_at, status, jobs(title), profiles!placements_person_id_fkey(full_name)').eq('organization_id', orgId).neq('status', 'cancelled').order('created_at', { ascending: false }).limit(200)),
-      // Who complained and what they wrote is not shown to the employer.
-      rows<any[]>(admin.from('employer_complaints').select('id, kind, created_at, employer_answer, solved_at, jobs(title)').eq('organization_id', orgId).eq('status', 'upheld').order('created_at', { ascending: false }).limit(100)),
+      // Who complained, what they wrote and for which job is not shown: a job can have a single applicant.
+      rows<any[]>(admin.from('employer_complaints').select('id, kind, created_at, employer_answer, solved_at').eq('organization_id', orgId).eq('status', 'upheld').order('created_at', { ascending: false }).limit(100)),
       rows<any>(admin.rpc('proof_reuse', { p_org: orgId })),
     ]);
     const asked = placements.length ? await rows<any[]>(admin.from('follow_ups').select('id, placement_id, day, due_on, status, still_employed, rating, note').eq('side', 'employer').in('placement_id', placements.map((row) => row.id)).order('day')) : [];

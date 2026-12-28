@@ -88,7 +88,8 @@ export const factShare = (part: number, whole: number, minimum = 5): number | nu
 // ---------------------------------------------------------------- proofs
 export type Proof = { id: string; skill_id: string; level: number; source: string; strength: number; status?: string; expires_at?: string | null; issuer_org_id?: number | null };
 export const isLive = (proof: Pick<Proof, 'status' | 'expires_at'>, now = Date.now()) => (proof.status ?? 'active') === 'active' && !(proof.expires_at && Date.parse(proof.expires_at) <= now);
+export const STRONG_SOURCES = ['assessment', 'work_sample', 'partner', 'interview', 'manager'];
 /** Good enough to stand in for a new test or to become a badge: checked by someone else, and still valid. */
-export const isStrong = (proof: Proof, now = Date.now()) => isLive(proof, now) && Number(proof.strength) >= 0.6 && ['assessment', 'work_sample', 'partner', 'interview', 'manager'].includes(proof.source);
+export const isStrong = (proof: Proof, now = Date.now()) => isLive(proof, now) && Number(proof.strength) >= 0.6 && STRONG_SOURCES.includes(proof.source);
 /** An employer accepts a proof only when it was made somewhere else. Its own test is not a proof it accepted. */
 export const isOutside = (proof: Proof, orgId: number | null) => proof.issuer_org_id == null || Number(proof.issuer_org_id) !== Number(orgId);

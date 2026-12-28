@@ -88,8 +88,11 @@ begin
   select * into f from public.follow_ups where id = p_id for update;
   if f.id is null or f.status <> 'open' then raise exception 'NOT_OPEN'; end if;
   select * into p from public.placements where id = f.placement_id;
+  if p.status = 'cancelled' then raise exception 'NOT_OPEN'; end if;
   if not public.has_consent(p.person_id, 'follow_up', p.organization_id) then raise exception 'NO_CONSENT'; end if;
   if (f.side = 'employee') is distinct from (p_by = p.person_id) then raise exception 'WRONG_SIDE'; end if;
+  -- Only the company itself answers for the company.
+  if f.side = 'employer' and coalesce(public.org_role(p.organization_id, p_by), '') not in ('owner','recruiter') then raise exception 'WRONG_SIDE'; end if;
   update public.follow_ups set status = 'answered', still_employed = p_still, rating = p_rating, note = p_note, answered_by = p_by, answered_at = now() where id = p_id;
   if f.side = 'employer' and f.day = 90 then
     insert into public.outcomes (job_id, person_id, kind, value, decided_by) values
@@ -98,9 +101,10 @@ begin
       insert into public.outcomes (job_id, person_id, kind, value, decided_by) values (p.job_id, p.person_id, 'manager_rating_90', p_rating::text, p_by);
     end if;
   end if;
+  -- After "no longer there" the same side is not asked again. Only the employer's own answer changes what the employer sees.
   if not p_still then
-    update public.placements set status = 'ended' where id = p.id;
-    update public.follow_ups set status = 'skipped' where placement_id = p.id and status = 'waiting';
+    if f.side = 'employer' then update public.placements set status = 'ended' where id = p.id; end if;
+    update public.follow_ups set status = 'skipped' where placement_id = p.id and status in ('waiting','open') and (side = f.side or f.side = 'employer');
   end if;
 end $$;
 
@@ -119,6 +123,10 @@ begin
     delete from public.outcomes o using public.placements p
      where p.job_id = o.job_id and p.person_id = o.person_id and p.person_id = new.person_id and p.organization_id = new.organization_id
        and o.kind in ('still_employed_90','manager_rating_90');
+    delete from public.events e using public.placements p
+     where e.type = 'outcome.recorded' and e.payload->>'person_id' = new.person_id::text and e.payload->>'job_id' = p.job_id::text
+       and p.person_id = new.person_id and p.organization_id = new.organization_id and e.payload->>'kind' in ('still_employed_90','manager_rating_90');
+    update public.placements set status = 'active' where person_id = new.person_id and organization_id = new.organization_id and status = 'ended';
   end if;
   return null;
 end $$;
@@ -156,7 +164,7 @@ begin
     if new.revoked_at is not null then update public.evidence set status = case new.revoke_reason when 'replaced' then 'replaced' else 'withdrawn' end where origin = 'credential:' || new.id and status = 'active'; end if;
     return null;
   end if;
-  if new.revoked_at is not null or new.kind = 'placement' then return null; end if;
+  if new.revoked_at is not null or new.kind = 'placement' or new.issued_by = new.candidate_id then return null; end if; -- nobody proves their own skill
   if new.skill_id is not null then v := new.skill_id;
   elsif new.kind = 'assessment' then v := public.resolve_skill(regexp_replace(new.title, '\s*(assessment|test|évaluation)\s*$', '', 'i'));
   else v := public.resolve_or_propose_skill(new.title, case when new.kind = 'language' then 'language' else 'skill' end); end if;
@@ -167,6 +175,9 @@ begin
   on conflict (origin) do nothing;
   return null;
 end $$;
+
+-- Proofs people gave themselves before this rule stop counting.
+update public.evidence set status = 'withdrawn' where origin like 'credential:%' and issuer_id = person_id and status = 'active';
 
 create or replace function public.linked_with(p_org bigint, p_person uuid) returns boolean
 language sql stable security definer set search_path to 'pg_catalog','public' as $$
@@ -320,8 +331,20 @@ begin
   on conflict (source, result) do update set checked_at = excluded.checked_at;
   return null;
 end $$;
+-- Marks the file of a decided identity check for removal. Files decided before this release are not marked.
+create or replace function public.mark_identity_document() returns trigger
+language plpgsql set search_path to 'pg_catalog','public' as $$
+begin
+  if old.status::text = 'pending' and new.status::text in ('approved','rejected') and new.verification_type::text in ('identity','didit') and new.document_url is not null then
+    new.remove_document := true;
+  end if;
+  return new;
+end $$;
 do $$ begin
   if to_regclass('public.verification_submissions') is not null then
+    alter table public.verification_submissions add column if not exists remove_document boolean not null default false;
+    drop trigger if exists submissions_mark_document on public.verification_submissions;
+    create trigger submissions_mark_document before update of status on public.verification_submissions for each row execute function public.mark_identity_document();
     drop trigger if exists submissions_to_identity_check on public.verification_submissions;
     create trigger submissions_to_identity_check after insert or update of status on public.verification_submissions for each row execute function public.submission_to_identity_check();
     insert into public.identity_checks (person_id, provider, result, checked_at, source)
@@ -341,10 +364,10 @@ create table if not exists public.badges (
   created_at timestamptz not null default now()
 );
 create index if not exists badges_person on public.badges (person_id);
--- A badge is withdrawn when its proof is withdrawn, disputed or gone.
+-- A badge is withdrawn when its proof is withdrawn, disputed, replaced by a newer one, or gone.
 create or replace function public.withdrawn_badges() returns setof int
 language sql stable security definer set search_path to 'pg_catalog','public' as $$
-  select b.status_index from public.badges b left join public.evidence e on e.id = b.evidence_id where e.id is null or e.status in ('withdrawn','disputed') order by 1
+  select b.status_index from public.badges b left join public.evidence e on e.id = b.evidence_id where e.id is null or e.status in ('withdrawn','disputed','replaced') order by 1
 $$;
 
 -- ------------------------------------------------------------ skills that are joined later

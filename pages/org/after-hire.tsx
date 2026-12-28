@@ -17,7 +17,7 @@ export default function OrgAfterHire() {
           {!data.placements.length ? <Quiet>{t('Nobody has been hired through Trustedin yet.')}</Quiet> : <ul className="divide-y">{data.placements.map((row: any) => <Colleague key={`${row.id}${row.started_on}`} row={row} busy={busy} act={act} />)}</ul>}
         </Panel>
         {!!data.complaints.length && <Panel title={t('Reports about you')} text={t('Trustedin checked these and found them right. Only the person who reported can mark one as solved.')}><ul className="divide-y">{data.complaints.map((row: any) => (
-          <li key={row.id} className="space-y-2 py-3 text-sm"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{label(row.kind)}</span><span className="text-muted-foreground"><bdi dir="ltr">{row.created_at}</bdi>{row.jobs?.title && ` · ${row.jobs.title}`}</span>{row.solved_at && <Badge variant="success">{t('Solved')}</Badge>}</div>{row.solved_at ? row.employer_answer && <p>{row.employer_answer}</p> : <Answer row={row} busy={busy} act={act} />}</li>))}</ul></Panel>}
+          <li key={row.id} className="space-y-2 py-3 text-sm"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{label(row.kind)}</span><span className="text-muted-foreground"><bdi dir="ltr">{row.created_at}</bdi></span>{row.solved_at && <Badge variant="success">{t('Solved')}</Badge>}</div>{row.solved_at ? row.employer_answer && <p>{row.employer_answer}</p> : <Answer row={row} busy={busy} act={act} />}</li>))}</ul></Panel>}
       </>}
     </Page>
   );
