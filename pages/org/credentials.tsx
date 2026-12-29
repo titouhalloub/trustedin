@@ -14,7 +14,7 @@ export default function OrgCredentials() {
 
   const load = async (id: number) => { const r = await fetch(`/api/org/credentials?org=${id}`); if (r.ok) setData(await r.json()); };
   useEffect(() => {
-    fetch('/api/org/mine').then((r) => r.json()).then((j: Org[]) => { if (j[0]) { setOrg(j[0]); load(j[0].id); } else setMsg('Create an organization first (Import candidates page).'); });
+    fetch('/api/org/mine').then((r) => r.json()).then((j: Org[]) => { if (j[0]) { setOrg(j[0]); load(j[0].id); } else setMsg('You have no organization yet. Create one on the Overview tab first.'); });
   }, []);
 
   const call = async (url: string, init: RequestInit) => { const r = await fetch(url, init); return { ok: r.ok, j: await r.json() }; };
