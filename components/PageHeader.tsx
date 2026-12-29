@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { Enter } from '@/components/motion';
 
 interface PageHeaderProps {
   title: string;
@@ -29,10 +30,10 @@ export function PageHeader({ title, description, back, actions }: PageHeaderProp
 /** Shown where a list has nothing in it, or a page is not available to this member. */
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-md border border-dashed px-6 py-12 text-center">
+    <Enter className="rounded-md border border-dashed px-6 py-12 text-center">
       <p className="text-sm font-medium">{title}</p>
       {children && <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{children}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
-    </div>
+    </Enter>
   );
 }

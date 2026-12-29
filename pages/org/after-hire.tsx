@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import Link from 'next/link';
 import { useState } from 'react';
 import { CheckIn, Field, NoOrg, Page, Panel, Quiet, useAction, useData, useOrg, useTexts, Waiting } from '@/components/moat/kit';
@@ -14,10 +15,10 @@ export default function OrgAfterHire() {
       {none ? <NoOrg /> : !data ? <Waiting error={orgError || error} /> : <>
         <Panel title={t('Proofs you accepted without a new test')}>{data.reuse.share === null ? <Quiet>{t('No choices recorded yet. Open a job, then “Proofs from elsewhere”.')}</Quiet> : <p><span className="text-2xl font-semibold tabular-nums">{num(data.reuse.share)}%</span> <span className="text-sm text-muted-foreground">{t('{a} of {b} proofs', { a: num(data.reuse.accepted), b: num(data.reuse.choices) })}</span></p>}</Panel>
         <Panel title={t('New colleagues')} text={t('These answers help to judge tests and proofs. They are not part of any score and may not be used to dismiss anyone.')}>
-          {!data.placements.length ? <Quiet>{t('Nobody has been hired through Trustedin yet.')}</Quiet> : <ul className="divide-y">{data.placements.map((row: any) => <Colleague key={`${row.id}${row.started_on}`} row={row} busy={busy} act={act} />)}</ul>}
+          {!data.placements.length ? <Quiet>{t('Nobody has been hired through Trustedin yet.')}</Quiet> : <Rows className="divide-y">{data.placements.map((row: any) => <Colleague key={`${row.id}${row.started_on}`} row={row} busy={busy} act={act} />)}</Rows>}
         </Panel>
-        {!!data.complaints.length && <Panel title={t('Reports about you')} text={t('Trustedin checked these and found them right. Only the person who reported can mark one as solved.')}><ul className="divide-y">{data.complaints.map((row: any) => (
-          <li key={row.id} className="space-y-2 py-3 text-sm"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{label(row.kind)}</span><span className="text-muted-foreground"><bdi dir="ltr">{row.created_at}</bdi></span>{row.solved_at && <Badge variant="success">{t('Solved')}</Badge>}</div>{row.solved_at ? row.employer_answer && <p>{row.employer_answer}</p> : <Answer row={row} busy={busy} act={act} />}</li>))}</ul></Panel>}
+        {!!data.complaints.length && <Panel title={t('Reports about you')} text={t('Trustedin checked these and found them right. Only the person who reported can mark one as solved.')}><Rows className="divide-y">{data.complaints.map((row: any) => (
+          <li key={row.id} className="space-y-2 py-3 text-sm"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{label(row.kind)}</span><span className="text-muted-foreground"><bdi dir="ltr">{row.created_at}</bdi></span>{row.solved_at && <Badge variant="success">{t('Solved')}</Badge>}</div>{row.solved_at ? row.employer_answer && <p>{row.employer_answer}</p> : <Answer row={row} busy={busy} act={act} />}</li>))}</Rows></Panel>}
       </>}
     </Page>
   );

@@ -14,7 +14,7 @@ export function useVisitorT() {
 /** The languages a visitor can read, and the one a member chose. */
 export function VisitorLanguage({ className }: { className?: string }) {
   const { t, lang } = useVisitorT();
-  return <Choice className={cn('w-28', className)} label={t('Language')} value={lang} onChange={setLanguage} options={LANGUAGES.filter(([code]) => WRITTEN.includes(code) || code === lang).map(([code, name]) => [code, name])} />;
+  return <Choice className={cn('w-auto', className)} label={t('Language')} value={lang} onChange={setLanguage} options={LANGUAGES.filter(([code]) => WRITTEN.includes(code) || code === lang).map(([code, name]) => [code, name])} />;
 }
 /** A translated text with links or bold words in place of its {values}. */
 export function rich(text: string, values: Record<string, ReactNode>): ReactNode {

@@ -1,3 +1,4 @@
+import { Count } from '@/components/motion';
 import { useEffect, useMemo, useState } from 'react';
 import { useSessionContext, useUser } from '@supabase/auth-helpers-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -157,7 +158,7 @@ export default function TrustReport() {
               <div><CardTitle>{L.storedScore}</CardTitle><p className="text-sm text-muted-foreground">{L.scale}</p></div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex items-end gap-2"><span className="text-5xl font-semibold tabular-nums tracking-[-0.05em]">{data.scoreExplanation.storedScore ?? '—'}</span><span className="pb-1 text-muted-foreground">/ {data.scoreExplanation.maxScore}</span></div>
+              <div className="flex items-end gap-2"><span className="text-5xl font-semibold tabular-nums tracking-[-0.03em]">{data.scoreExplanation.storedScore == null ? '—' : <Count value={Number(data.scoreExplanation.storedScore)} />}</span><span className="pb-1 text-muted-foreground">/ {data.scoreExplanation.maxScore}</span></div>
               <Progress value={score / 10}  />
               <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{profile.badge_level || L.noBadge}</span></div>
               {data.scoreExplanation.capped && <p className="text-sm text-muted-foreground">{L.capped}</p>}

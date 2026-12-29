@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { useState } from 'react';
 import Link from 'next/link';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -26,7 +27,7 @@ export function ProfileSuggestions({ suggestions = [] }: { suggestions?: Suggest
     <Card>
       <CardHeader className="pb-2 sm:pb-2"><CardTitle>People to follow</CardTitle></CardHeader>
       <CardContent>
-        <ul className="divide-y">
+        <Rows className="divide-y">
           {suggestions.map((person) => (
             <li key={person.id} className="flex items-center gap-3 py-3 last:pb-0">
               <UserAvatar name={person.full_name} src={person.avatar_url} className="h-9 w-9" />
@@ -37,7 +38,7 @@ export function ProfileSuggestions({ suggestions = [] }: { suggestions?: Suggest
               <Button size="sm" variant="outline" disabled={followed.includes(person.id)} onClick={() => follow(person.id)} aria-label={`Follow ${person.full_name || 'this member'}`}>{followed.includes(person.id) ? 'Following' : 'Follow'}</Button>
             </li>
           ))}
-        </ul>
+        </Rows>
       </CardContent>
     </Card>
   );

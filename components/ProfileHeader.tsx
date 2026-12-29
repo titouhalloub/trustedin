@@ -34,7 +34,7 @@ export function ProfileHeader({ profile, isOwnProfile, onEditAvatar, onEditBanne
         </div>
         <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-[-0.96px]"><span className="break-words">{profile.full_name || 'Member'}</span><VerifiedMark level={profile.verification_level} className="h-5 w-5" /></h1>
+            <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-[-0.48px]"><span className="break-words">{profile.full_name || 'Member'}</span><VerifiedMark level={profile.verification_level} className="h-5 w-5" /></h1>
             {profile.username && <p className="text-sm text-muted-foreground">@{profile.username}</p>}
             {profile.headline && <p dir="auto" className="mt-1 text-sm">{profile.headline}</p>}
           </div>

@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
@@ -14,13 +15,13 @@ export default function SkillsPage() {
   const waiting = (tests.data?.attempts || []).filter((a: any) => ['invited', 'started'].includes(a.status));
   return (
     <PlatformPage title={t('Your skills')} description={t('Every level is worked out from proof. Tests and checks by others count most. Your own word counts a little.')}>
-      {waiting.length > 0 && <Panel title={t('Tests waiting for you')}><ul className="divide-y">{waiting.map((a: any) => (
+      {waiting.length > 0 && <Panel title={t('Tests waiting for you')}><Rows className="divide-y">{waiting.map((a: any) => (
         <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm"><span><span className="font-medium" dir="auto">{a.assessments.title}</span><span className="block text-[13px] text-muted-foreground">{[a.assessments.organizations?.name, a.jobs?.title, a.assessments.minutes && t('{n} minutes', { n: a.assessments.minutes })].filter(Boolean).join(' · ')}</span></span>
-          <Button asChild size="sm"><Link href={`/assessments/${a.id}`}>{a.status === 'started' ? t('Continue') : t('Open')}</Link></Button></li>))}</ul></Panel>}
+          <Button asChild size="sm"><Link href={`/assessments/${a.id}`}>{a.status === 'started' ? t('Continue') : t('Open')}</Link></Button></li>))}</Rows></Panel>}
       {!data ? <Loading error={error} /> : <>
         {data.skills.length === 0 && <Panel title={t('No skills yet')} text={t('Add your first skill below. You can also add skills and languages to your profile.')} />}
         {data.skills.length > 0 && <Panel title={t('Skill passport')} text={t('Open a skill to see the proof behind it.')}>
-          <ul className="divide-y">{data.skills.map((s: any) => (
+          <Rows className="divide-y">{data.skills.map((s: any) => (
             <li key={s.skill_id} className="py-3">
               <button type="button" aria-expanded={open === s.skill_id} onClick={() => setOpen(open === s.skill_id ? '' : s.skill_id)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-start text-sm">
                 <span className="min-w-40 flex-1 font-medium">{skill(data.names, s.skill_id)}{data.names[s.skill_id]?.status === 'proposed' && <Badge variant="secondary" className="ms-2">{t('New')}</Badge>}</span>
@@ -34,7 +35,7 @@ export default function SkillsPage() {
                     {e.source === 'self' && <button type="button" className="text-muted-foreground underline underline-offset-4" disabled={busy} onClick={() => run('DELETE', `/api/v1/me/skills?id=${e.id}`, undefined, t('Removed'))}>{t('Remove')}</button>}</div>
                   {e.source !== 'self' && <AppealForm subject="skill" refId={e.id} />}
                 </li>))}</ul>}
-            </li>))}</ul>
+            </li>))}</Rows>
         </Panel>}
         <Panel title={t('Add a skill')} text={t('A link to your work helps people check it. It counts more once someone has reviewed it.')}>
           <form className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] sm:items-end" onSubmit={async (e) => { e.preventDefault(); if (await run('POST', '/api/v1/me/skills', { skill: form.id || form.name, level: form.level, link: form.link }, t('Skill added'))) setForm({ id: null, name: '', level: 3, link: '' }); }}>

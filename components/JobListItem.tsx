@@ -7,7 +7,7 @@ export default function JobListItem({ job, onSelect, isSelected }: { job: JobWit
   const facts = [job.location, job.employment_type, job.seniority_level, salaryText(job)].filter(Boolean);
   return (
     <button type="button" aria-pressed={isSelected} onClick={() => onSelect(job)}
-      className={cn('block w-full border-b px-4 py-3 text-start last:border-b-0 hover:bg-accent focus-visible:relative focus-visible:z-10', isSelected && 'bg-accent shadow-[inset_2px_0_0_hsl(var(--foreground))] rtl:shadow-[inset_-2px_0_0_hsl(var(--foreground))]')}>
+      className={cn('block w-full border-b px-4 py-3 text-start hover:bg-accent focus-visible:relative focus-visible:z-10', isSelected && 'bg-accent shadow-[inset_2px_0_0_hsl(var(--foreground))] rtl:shadow-[inset_-2px_0_0_hsl(var(--foreground))]')}>
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0 break-words text-sm font-medium">{job.title}</span>
         <span className="shrink-0 text-xs text-muted-foreground">{new Date(job.created_at).toLocaleDateString()}</span>

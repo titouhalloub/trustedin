@@ -1,0 +1,63 @@
+/*
+ * One look for everything the browser would otherwise draw itself: scrollbars, dropdowns, tick boxes,
+ * date and file fields, text selection. All colours come from the theme, so dark mode follows by itself.
+ */
+:root { --scrollbar-thumb: hsl(var(--foreground) / 0.22); accent-color: hsl(var(--primary)); scrollbar-color: var(--scrollbar-thumb) transparent; }
+:root.dark { --scrollbar-thumb: hsl(var(--foreground) / 0.28); }
+:where(*) { scrollbar-width: thin; }
+@media (prefers-contrast: more) { :root, :root.dark { --scrollbar-thumb: hsl(var(--foreground)); } }
+
+::selection { background: hsl(var(--ring) / 0.25); }
+
+/* The width follows the chosen option, not the longest one. */
+select:not([multiple], [size]) {
+  appearance: none;
+  field-sizing: content;
+  padding-inline-end: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238f8f8f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 1rem;
+}
+[dir='rtl'] select:not([multiple], [size]) { background-position-x: 0.625rem; }
+option, optgroup { background: hsl(var(--card)); color: hsl(var(--foreground)); }
+
+input:is([type='checkbox'], [type='radio']) {
+  appearance: none;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid hsl(var(--foreground) / 0.45);
+  border-radius: 4px;
+  background: hsl(var(--card)) center / 100% no-repeat;
+  vertical-align: -0.18em;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+input[type='radio'] { border-radius: 50%; }
+input:is([type='checkbox'], [type='radio']):hover:not(:disabled) { border-color: hsl(var(--foreground)); }
+input:is([type='checkbox'], [type='radio']):checked { border-color: hsl(var(--primary)); background-color: hsl(var(--primary)); }
+input[type='checkbox']:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E"); }
+.dark input[type='checkbox']:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E"); }
+input[type='radio']:checked { box-shadow: inset 0 0 0 3.5px hsl(var(--card)); }
+input:is([type='checkbox'], [type='radio']):disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Date, number and search fields */
+::-webkit-calendar-picker-indicator { padding: 2px; border-radius: 4px; opacity: 0.6; cursor: pointer; }
+::-webkit-calendar-picker-indicator:hover { opacity: 1; background-color: hsl(var(--foreground) / 0.1); }
+::-webkit-inner-spin-button, ::-webkit-outer-spin-button { appearance: none; margin: 0; }
+input[type='number'] { appearance: textfield; }
+::-webkit-search-cancel-button { appearance: none; width: 1rem; height: 1rem; cursor: pointer; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='%238f8f8f' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='m4.5 4.5 7 7m0-7-7 7'/%3E%3C/svg%3E") center / 100% no-repeat; }
+
+/* File fields: the button looks like our small button, inside or outside a field. */
+input[type='file'] { height: auto; padding-block: 0.25rem; padding-inline-start: 0.25rem; color: hsl(var(--muted-foreground)); cursor: pointer; }
+input[type='file']::file-selector-button { margin-inline-end: 0.75rem; padding: 0.3125rem 0.75rem; border: 0; border-radius: 5px; background: hsl(var(--secondary)); color: hsl(var(--foreground)); font: 500 0.8125rem/1.25rem var(--font-sans); cursor: pointer; transition: background-color 0.15s; }
+input[type='file']:hover::file-selector-button { background: hsl(var(--foreground) / 0.14); }
+
+textarea { resize: vertical; }
+summary::marker { color: hsl(var(--muted-foreground)); }
+:is(input, select, textarea):-webkit-autofill { -webkit-text-fill-color: hsl(var(--foreground)); box-shadow: inset 0 0 0 100px hsl(var(--card)), 0 0 0 1px hsl(var(--input)); }
+
+/* High-contrast mode replaces our colours, so the browser draws its own controls again. */
+@media (forced-colors: active) {
+  select:not([multiple], [size]), input:is([type='checkbox'], [type='radio']) { appearance: auto; background-image: none; }
+}

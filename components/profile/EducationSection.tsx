@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Education } from '@/lib/types';
 import RequestVerificationButton from '@/components/profile/RequestVerificationButton';
@@ -18,7 +19,7 @@ export const EducationSection = ({ education }: EducationSectionProps) => {
         <CardTitle>Education</CardTitle>
       </CardHeader>
       <CardContent>
-        <ul className="divide-y">
+        <Rows className="divide-y">
           {[...education].sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime()).map((edu: Education) => (
             <li key={edu.id} className="py-4 first:pt-0 last:pb-0">
               <div>
@@ -33,7 +34,7 @@ export const EducationSection = ({ education }: EducationSectionProps) => {
               </div>
             </li>
           ))}
-        </ul>
+        </Rows>
       </CardContent>
     </Card>
   );

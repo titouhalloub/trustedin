@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
 import { Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2 } from 'lucide-react';
 import { ReportDialog } from '@/components/ReportDialog';
+import { Fold, Pop, Rows, Stack } from '@/components/motion';
 import { UserAvatar } from '@/components/UserAvatar';
 import { VerifiedMark } from '@/components/VerifiedMark';
 import { Button } from '@/components/ui/button';
@@ -112,10 +113,10 @@ export function ProfileFeed({ posts: initialPosts, hasMore: initialHasMore = fal
   return (
     <div className="space-y-4">
       <ReportDialog target={reported === null ? null : { type: 'post', id: reported, label: 'this post' }} onClose={() => setReported(null)} />
-      {posts.map((post) => (
+      <Stack>{posts.map((post) => (
         <PostCard key={post.id} post={post} own={user?.id === post.author_id} onLike={() => toggleLike(post)} onShare={() => share(post)}
           onComment={(text) => addComment(post, text)} onEdit={(text) => saveEdit(post, text)} onDelete={() => remove(post)} onReport={() => setReported(post.id)} />
-      ))}
+      ))}</Stack>
       {hasMore && <div className="flex justify-center py-2"><Button variant="outline" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Show older posts'}</Button></div>}
     </div>
   );
@@ -178,27 +179,27 @@ function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onR
         </div>
 
         <footer className="flex items-center gap-1 border-t px-2 py-1 sm:px-3">
-          <Button variant="ghost" className={cn(action, post.user_has_liked && 'text-destructive hover:text-destructive')} aria-pressed={!!post.user_has_liked} aria-label={`Like, ${post.likes}`} onClick={onLike}><Heart className="h-4 w-4" fill={post.user_has_liked ? 'currentColor' : 'none'} />{post.likes}</Button>
+          <Button variant="ghost" className={cn(action, post.user_has_liked && 'text-destructive hover:text-destructive')} aria-pressed={!!post.user_has_liked} aria-label={`Like, ${post.likes}`} onClick={onLike}><Pop on={!!post.user_has_liked}><Heart className="h-4 w-4" fill={post.user_has_liked ? 'currentColor' : 'none'} /></Pop>{post.likes}</Button>
           <Button variant="ghost" className={action} aria-expanded={showComments} aria-label={`Comments, ${post.comments}`} onClick={() => setShowComments((v) => !v)}><MessageCircle className="h-4 w-4" />{post.comments}</Button>
           <Button variant="ghost" className={action} aria-label={`Share, ${post.shares}`} onClick={onShare}><Share2 className="h-4 w-4" />{post.shares}</Button>
         </footer>
 
-        {showComments && (
+        <Fold open={showComments}>
           <section aria-label="Comments" className="space-y-4 rounded-b-md border-t bg-background p-4 sm:px-5">
             {post.post_comments.length > 0 && (
-              <ul className="space-y-3">{post.post_comments.map((c) => (
+              <Rows className="space-y-3">{post.post_comments.map((c) => (
                 <li key={c.id} className="flex gap-2.5 text-sm">
                   <UserAvatar name={c.profiles?.username} src={c.profiles?.avatar_url} className="h-7 w-7" />
                   <div className="min-w-0"><span className="font-medium">@{c.profiles?.username || 'member'}</span><p dir="auto" className="whitespace-pre-wrap break-words">{c.content}</p></div>
                 </li>
-              ))}</ul>
+              ))}</Rows>
             )}
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (comment.trim()) run(() => onComment(comment.trim()), () => setComment('')); }}>
               <Input aria-label="Write a comment" dir="auto" placeholder="Write a comment" value={comment} maxLength={2000} onChange={(e) => setComment(e.target.value)} />
               <Button type="submit" disabled={busy || !comment.trim()}>Send</Button>
             </form>
           </section>
-        )}
+        </Fold>
       </article>
     </Card>
   );

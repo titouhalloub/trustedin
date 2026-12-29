@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { User } from '@supabase/supabase-js';
@@ -107,7 +108,7 @@ export default function NetworkPage({ initialReceivedRequests, initialSentReques
         <TabsList>{lists.map((list) => <TabsTrigger key={list.key} value={list.key}>{list.label} <span className="ms-1.5 tabular-nums text-muted-foreground">{list.items.length}</span></TabsTrigger>)}</TabsList>
         {lists.map((list) => (
           <TabsContent key={list.key} value={list.key} className="mt-6">
-            {list.items.length ? <Card><ul className="divide-y">{list.items.map((item) => <ConnectionRow key={item.id} connection={item} type={list.type} onAction={refreshData} />)}</ul></Card> : <EmptyState title={list.empty} />}
+            {list.items.length ? <Card><Rows className="divide-y">{list.items.map((item) => <ConnectionRow key={item.id} connection={item} type={list.type} onAction={refreshData} />)}</Rows></Card> : <EmptyState title={list.empty} />}
           </TabsContent>
         ))}
       </Tabs>

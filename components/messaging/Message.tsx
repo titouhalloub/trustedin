@@ -1,3 +1,4 @@
+import { Enter } from '@/components/motion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn, getInitials } from '@/lib/utils';
 import Image from 'next/image';
@@ -103,7 +104,7 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
   );
 
   return (
-    <div className={`group flex items-start gap-2 ${isCurrentUser ? "justify-end" : "justify-start"} mb-2`}>
+    <Enter className={`group flex items-start gap-2 ${isCurrentUser ? "justify-end" : "justify-start"} mb-2`}>
       {isCurrentUser && forwardButton}
       {!isCurrentUser && sender && (
         <Avatar className="h-8 w-8 self-start">
@@ -160,6 +161,6 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
         </div>
       </div>
       {!isCurrentUser && forwardButton}
-    </div>
+    </Enter>
   );
 }

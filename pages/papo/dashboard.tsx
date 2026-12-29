@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { EmptyState, PageHeader } from '@/components/PageHeader';
 import { useState, useEffect } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
@@ -96,7 +97,7 @@ const PapoDashboardPage = () => {
     <main className="page">
       <PageHeader title="My Papos" back={{ href: '/papo', label: 'Papos' }} actions={<Button asChild><Link href="/papo/new">New Papo</Link></Button>} />
       {loading ? <p role="status" className="text-sm text-muted-foreground">Loading…</p> : papos.length === 0 ? <EmptyState title="You have no Papos yet" /> : (
-        <ul className="divide-y rounded-md bg-card shadow-card">
+        <Rows className="divide-y rounded-md bg-card shadow-card">
           {papos.map((papo) => (
             <li key={papo.id} className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1 basis-60">
@@ -107,7 +108,7 @@ const PapoDashboardPage = () => {
               <Button variant="ghost" size="sm" className="text-destructive" onClick={() => handleDelete(papo.id)}>Delete</Button>
             </li>
           ))}
-        </ul>
+        </Rows>
       )}
     </main>
   );

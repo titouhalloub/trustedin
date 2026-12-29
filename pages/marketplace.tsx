@@ -1,3 +1,4 @@
+import { Enter } from '@/components/motion';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
@@ -54,7 +55,7 @@ export default function MarketplacePage() {
             <div className="relative mb-6 max-w-md"><Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" aria-label="Search members" placeholder="Name, skill or introduction" className="ps-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
             {!people ? <div role="status" aria-label="Searching" className={grid}>{[1, 2, 3].map((n) => <Skeleton key={n} className="h-56" />)}</div>
               : people.length === 0 ? <EmptyState title={failed ? 'The search did not work' : 'No one found'}>{failed ? 'Please try again.' : text ? 'Try fewer or other words.' : undefined}</EmptyState>
-              : <div className={grid}>{people.slice(0, PER_PAGE).map((person) => <CandidateCard key={person.id} candidate={person} />)}</div>}
+              : <div className={grid}>{people.slice(0, PER_PAGE).map((person, index) => <Enter key={person.id} index={index} className="grid"><CandidateCard candidate={person} /></Enter>)}</div>}
             {people && <Pager page={page} hasNext={people.length > PER_PAGE} onPage={setPage} />}
           </>
         )}

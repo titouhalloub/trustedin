@@ -7,9 +7,9 @@ import { BadgeCheck, BriefcaseBusiness, ChevronRight, Gauge, MessageSquare, Pane
 import { HomeBar } from '@/components/home/HomeBar';
 import { BoardArt, ClaimsArt, HeroMark, StepsArt } from '@/components/home/HomeArt';
 import { HeroPoints } from '@/components/home/HeroPoints';
+import { Reveal } from '@/components/motion';
 import { rich, useVisitorT } from '@/components/platform/visitor';
 import { BRAND } from '@/lib/brand';
-import { cn } from '@/lib/utils';
 
 const SIGN_UP = '/auth?view=sign_up';
 
@@ -68,7 +68,7 @@ export default function Home() {
   const parent = BRAND.parent;
   const { t, lang, dir } = useVisitorT();
   return (
-    <div className={cn('home', dir === 'rtl' && 'font-arabic')} id="top" lang={lang} dir={dir}>
+    <div className="home" id="top" lang={lang} dir={dir}>
       <Head>
         <title>{`${BRAND.name}: ${t('trust you can show')}`}</title>
         <meta key="description" name="description" content={t('A professional profile with a Trust Score, and the evidence behind it.')} />
@@ -108,22 +108,22 @@ export default function Home() {
           <div className="home-stories">
             {STORIES.map((story, index) => (
               <section className="home-story" id={story.id} key={story.id} data-reverse={index % 2 ? '' : undefined} aria-labelledby={`${story.id}-title`}>
-                <div className="home-heading"><h2 className="home-display" id={`${story.id}-title`}>{t(story.title)}</h2></div>
+                <Reveal className="home-heading"><h2 className="home-display" id={`${story.id}-title`}>{t(story.title)}</h2></Reveal>
                 <div className="home-split">
                   {story.art}
-                  <div className="home-aside">
+                  <Reveal className="home-aside" index={1}>
                     <p><strong>{t(story.lead)}</strong> {t(story.text)}</p>
                     <ul className="home-list">{story.list.map((item) => <li key={item}>{t(item)}</li>)}</ul>
-                  </div>
+                  </Reveal>
                 </div>
               </section>
             ))}
           </div>
 
           <section className="home-updates" id="more" aria-labelledby="more-title">
-            <div className="home-heading"><h2 className="home-display" id="more-title">{t('More ways to be known for your work')}</h2></div>
+            <Reveal className="home-heading"><h2 className="home-display" id="more-title">{t('More ways to be known for your work')}</h2></Reveal>
             <div className="home-cards">
-              <div className="home-grid">
+              <Reveal className="home-grid">
                 <Link href={SIGN_UP} className="home-card">
                   <i className="home-papo" aria-hidden="true"><span className="home-window"><span /><span /></span></i>
                   <span className="home-card-text"><strong>{t('Papos')}</strong><span>{t('Give one piece of work its own page, or have AI build it as a live app.')}</span></span>
@@ -136,7 +136,7 @@ export default function Home() {
                   <i className="home-rings" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <b key={i} style={{ '--i': i } as CSSProperties} />)}</i>
                   <span className="home-card-text"><strong>{t('Private report link')}</strong><span>{t('Share your evidence with people you choose, then switch the link off.')}</span></span>
                 </Link>
-              </div>
+              </Reveal>
             </div>
           </section>
 
@@ -148,13 +148,13 @@ export default function Home() {
             </section>
           )}
 
-          <section className="home-final">
+          <Reveal as="section" className="home-final">
             <h2 className="home-display">{t('Let your work speak, with proof')}</h2>
             <div className="home-actions">
               <Link href={SIGN_UP} className="home-button">{t('Create your profile')}</Link>
               <Link href="/subscriptions" className="home-button" data-variant="secondary">{t('See pricing')}</Link>
             </div>
-          </section>
+          </Reveal>
         </div>
       </main>
 

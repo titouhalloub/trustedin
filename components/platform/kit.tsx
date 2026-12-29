@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/components/PageHeader';
+import { Enter, Fill, Rows } from '@/components/motion';
+import { showWork } from '@/components/motion/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -43,7 +45,7 @@ function LanguageNote() {
 export function PlatformPage({ title, description, back, actions, nav, children, inner }: { title: string; description?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; nav?: ReactNode; children: ReactNode; /** Already inside a page frame. */ inner?: boolean }) {
   const { lang, dir } = useT(); const Frame = inner ? 'div' : 'main';
   return (
-    <Frame className={cn(!inner && 'page', dir === 'rtl' && 'font-arabic')} lang={lang} dir={dir}>
+    <Frame className={inner ? undefined : 'page'} lang={lang} dir={dir}>
       <PageHeader title={title} description={description} back={back} actions={<>{actions}{/* From this width on, the top bar has one. */}<LanguageSelect className="sm:hidden" /></>} />
       {nav}
       <LanguageNote />
@@ -52,7 +54,8 @@ export function PlatformPage({ title, description, back, actions, nav, children,
   );
 }
 export async function send(method: string, url: string, body?: unknown): Promise<any> {
-  const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'X-Language': readLanguage() }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null);
+  const request = fetch(url, { method, headers: { 'Content-Type': 'application/json', 'X-Language': readLanguage() }, body: body === undefined ? undefined : JSON.stringify(body) }).catch(() => null);
+  const response = await (method === 'GET' ? request : showWork(request));
   const answer = await response?.json().catch(() => null);
   if (!response?.ok) throw new Error(answer?.error || 'Something went wrong. Please try again.');
   return answer;
@@ -94,13 +97,13 @@ export function NoOrg() { const { t } = useT(); return <Panel title={t('No organ
 // ------------------------------------------------------------ building blocks
 export function Panel({ title, text, actions, children, id }: { title: ReactNode; text?: ReactNode; actions?: ReactNode; children?: ReactNode; id?: string }) {
   return (
-    <section id={id} className="scroll-mt-20 rounded-md bg-card p-4 shadow-card sm:p-5">
+    <Enter as="section" id={id} className="scroll-mt-20 rounded-md bg-card p-4 shadow-card sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-2xl"><h2 className="text-base font-semibold">{title}</h2>{text && <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{text}</p>}</div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
       {children && <div className="mt-4">{children}</div>}
-    </section>
+    </Enter>
   );
 }
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
@@ -119,7 +122,7 @@ export function LevelBar({ level, needed }: { level: number | null; needed?: num
   const { t, num } = useT();
   return (
     <span className="inline-flex items-center gap-2" role="img" aria-label={level === null ? t('No proof yet') : `${t('Level {n}', { n: num(level) })}${needed ? `, ${t('needs {n}', { n: num(needed) })}` : ''}`}>
-      <span className="flex gap-0.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="relative h-2 w-5 overflow-hidden rounded-[2px] bg-gray-200"><span className="absolute inset-y-0 start-0 bg-foreground" style={{ width: `${Math.max(0, Math.min(1, (level ?? 0) - i)) * 100}%` }} /></span>)}</span>
+      <span className="flex gap-0.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="relative h-2 w-5 overflow-hidden rounded-[2px] bg-gray-200"><Fill className="absolute inset-y-0 start-0 bg-foreground" index={i} percent={Math.max(0, Math.min(1, (level ?? 0) - i)) * 100} /></span>)}</span>
       <span className="min-w-14 text-[13px] tabular-nums">{level === null ? '–' : num(level)}{needed ? <span className="text-muted-foreground"> / {num(needed)}</span> : null}</span>
     </span>
   );
@@ -130,7 +133,7 @@ export function FitRange({ low, high }: { low: number; high: number }) {
   return (
     <span className="block min-w-36" role="img" aria-label={t('Fit between {low} and {high} percent', { low: a, high: b })}>
       <span className="flex items-baseline justify-between text-sm font-medium tabular-nums"><span dir="ltr">{num(a)}–{num(b)}%</span></span>
-      <span className="relative mt-1 block h-2 rounded-full bg-gray-200"><span className="absolute inset-y-0 rounded-full bg-foreground" style={{ insetInlineStart: `${a}%`, width: `${Math.max(2, b - a)}%` }} /></span>
+      <span className="relative mt-1 block h-2 rounded-full bg-gray-200"><Fill className="absolute inset-y-0 rounded-full bg-foreground" style={{ insetInlineStart: `${a}%` }} percent={Math.max(2, b - a)} /></span>
     </span>
   );
 }
@@ -138,7 +141,7 @@ const TONE: Record<string, 'success' | 'warning' | 'destructive' | 'secondary'> 
 export function SkillLines({ lines, names }: { lines: any[]; names: Names }) {
   const { t, label, skill, num } = useT();
   return (
-    <ul className="divide-y">
+    <Rows className="divide-y">
       {lines.map((line) => (
         <li key={line.skill_id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-2.5 text-sm">
           <span className="min-w-40 flex-1"><span className="font-medium">{skill(names, line.skill_id)}</span>{line.must_have && <span className="ms-2 text-xs text-muted-foreground">{t('Must have')}</span>}
@@ -148,7 +151,7 @@ export function SkillLines({ lines, names }: { lines: any[]; names: Names }) {
           <Badge variant={TONE[line.verdict]}>{label(line.verdict)}</Badge>
         </li>
       ))}
-    </ul>
+    </Rows>
   );
 }
 export function RuleList({ rules }: { rules: { rule: string; value: string; answer: string }[] }) {
@@ -188,7 +191,7 @@ export function NeedsEditor({ value, onChange, names }: { value: NeedRow[]; onCh
   const nameOf = (row: NeedRow) => (row.skill_id && names[row.skill_id] ? skill(names, row.skill_id) : row.name);
   return (
     <div className="space-y-4">
-      <ul className="divide-y">
+      <Rows className="divide-y">
         {value.map((row, i) => (
           <li key={row.skill_id || row.name} className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] sm:items-center">
             <div className="min-w-0"><p className="text-sm font-medium">{nameOf(row)}{!row.skill_id && <Badge variant="secondary" className="ms-2">{t('New')}</Badge>}</p>
@@ -199,7 +202,7 @@ export function NeedsEditor({ value, onChange, names }: { value: NeedRow[]; onCh
             <Button size="sm" variant="ghost" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={t('Remove {skill}', { skill: nameOf(row) })}>{t('Remove')}</Button>
           </li>
         ))}
-      </ul>
+      </Rows>
       <div className="max-w-sm"><SkillPicker label={t('Add a skill')} value={t('Add a skill')} onPick={(picked) => {
         if (value.some((row) => (picked.id ? row.skill_id === picked.id : row.name === picked.name))) return;
         if (picked.id && picked.names) names[picked.id] = picked.names;

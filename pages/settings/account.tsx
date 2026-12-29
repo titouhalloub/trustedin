@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { PlatformPage, useT } from '@/components/platform/kit';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -76,9 +77,9 @@ export default function AccountSettings() {
         <CardHeader><CardTitle>{t('Blocked members')}</CardTitle><CardDescription>{t('They cannot follow, connect with or message you.')}</CardDescription></CardHeader>
         <CardContent>
           {blocked?.length ? (
-            <ul className="divide-y">{blocked.map((person) => (
+            <Rows className="divide-y">{blocked.map((person) => (
               <li key={person.id} className="flex items-center justify-between py-2 text-sm">{person.full_name || t('Member')}<Button size="sm" variant="outline" onClick={() => unblock(person)}>{t('Unblock')}</Button></li>
-            ))}</ul>
+            ))}</Rows>
           ) : <p className="text-sm text-muted-foreground">{blocked ? t('You have not blocked anyone.') : failed ? '' : t('Loading…')}</p>}
         </CardContent>
       </Card>

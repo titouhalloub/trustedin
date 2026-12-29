@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { Check, CheckIn, Page, Panel, Quiet, useAction, useData, useTexts, Waiting } from '@/components/moat/kit';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,9 +17,9 @@ export default function AfterHire() {
             {row.agreed && !!row.follow_ups.length && <div className="grid gap-5 sm:grid-cols-2">{(['employee', 'employer'] as const).map((side) => <div key={side} className="space-y-2"><h3 className="text-[13px] font-semibold">{side === 'employee' ? t('Your answer') : t('The employer’s answer')}</h3>
               {row.follow_ups.filter((question: any) => question.side === side).map((question: any) => <CheckIn key={question.id} row={question} own={side === 'employee'} busy={busy} question={t('Do you still work there?')} rating={t('The job is as it was described')} onSend={(answer) => act({ action: 'answer', ...answer })} />)}</div>)}</div>}
           </Panel>))}
-        {!!data.complaints.length && <Panel title={t('Reports you made')}><ul className="divide-y">{data.complaints.map((row: any) => (
+        {!!data.complaints.length && <Panel title={t('Reports you made')}><Rows className="divide-y">{data.complaints.map((row: any) => (
           <li key={row.id} className="space-y-1 py-2.5 text-sm"><div className="flex flex-wrap items-center justify-between gap-3"><span><span className="font-medium">{label(row.kind)}</span> <span className="text-muted-foreground">{row.organizations?.name} · {date(row.created_at)}</span></span>
-            {row.solved_at ? <Badge variant="success">{t('Solved')}</Badge> : row.status === 'upheld' && <Button size="sm" variant="outline" disabled={busy} onClick={() => act({ action: 'solved', id: row.id })}>{t('This is solved')}</Button>}</div>{row.employer_answer && <p className="text-[13px]"><span className="text-muted-foreground">{t('The employer says:')}</span> {row.employer_answer}</p>}</li>))}</ul></Panel>}
+            {row.solved_at ? <Badge variant="success">{t('Solved')}</Badge> : row.status === 'upheld' && <Button size="sm" variant="outline" disabled={busy} onClick={() => act({ action: 'solved', id: row.id })}>{t('This is solved')}</Button>}</div>{row.employer_answer && <p className="text-[13px]"><span className="text-muted-foreground">{t('The employer says:')}</span> {row.employer_answer}</p>}</li>))}</Rows></Panel>}
         <Panel title={t('Group results')}><Check checked={data.results_agreed} disabled={busy} onChange={(granted) => act({ action: 'results', granted })}><span className="font-medium">{t('Count me in group results')}</span><span className="mt-0.5 block text-muted-foreground">{t('Training centres see rounded totals for groups of ten or more people. Nobody sees you in them.')}</span></Check></Panel>
       </>}
     </Page>

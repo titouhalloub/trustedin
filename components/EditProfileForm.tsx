@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -333,7 +334,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
           </Button>
         </CardHeader>
         <CardContent>
-          <ul className="divide-y">
+          <Rows className="divide-y">
             {[...experiences].sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime()).map((exp) => (
               <li key={exp.id} className="flex items-center justify-between gap-3 py-3">
                 <div>
@@ -349,7 +350,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
                 </div>
               </li>
             ))}
-          </ul>
+          </Rows>
           {experiences.length === 0 && 
             <p className="text-sm text-muted-foreground ">Your work experiences will be listed here.</p>}
         </CardContent>
@@ -367,7 +368,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
           </Button>
         </CardHeader>
         <CardContent>
-          <ul className="divide-y">
+          <Rows className="divide-y">
             {[...education].sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime()).map((edu) => (
               <li key={edu.id} className="flex items-center justify-between gap-3 py-3">
                 <div>
@@ -381,7 +382,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
                 </div>
               </li>
             ))}
-          </ul>
+          </Rows>
           {education.length === 0 && (
             <p className="text-sm text-muted-foreground ">Your education history will be listed here.</p>
           )}

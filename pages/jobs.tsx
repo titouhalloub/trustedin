@@ -3,6 +3,7 @@ import { ArrowLeft, Search } from 'lucide-react';
 import JobDetails from '@/components/JobDetails';
 import JobListItem from '@/components/JobListItem';
 import { EmptyState, PageHeader } from '@/components/PageHeader';
+import { Enter } from '@/components/motion';
 import { Pager } from '@/components/Pager';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -75,12 +76,12 @@ export default function JobsPage() {
         : (
           <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
             <section aria-label="Job list" className={opened ? 'max-lg:hidden' : ''}>
-              <Card className="overflow-hidden">{shown.map((job) => <JobListItem key={job.id} job={job} isSelected={job.id === selected.id} onSelect={select} />)}</Card>
+              <Card className="overflow-hidden">{shown.map((job, index) => <Enter key={job.id} index={index}><JobListItem job={job} isSelected={job.id === selected.id} onSelect={select} /></Enter>)}</Card>
               <Pager page={page} pages={pages} onPage={setPage} />
             </section>
             <section aria-label="Selected job" className={`min-w-0 lg:sticky lg:top-20 ${opened ? '' : 'max-lg:hidden'}`}>
               <Button variant="ghost" size="sm" className="mb-3 -ms-2 lg:hidden" onClick={() => setOpened(false)}><ArrowLeft className="me-1 h-4 w-4 rtl:rotate-180" />All jobs</Button>
-              <JobDetails key={selected.id} job={selected} onAppliedChange={onAppliedChange} />
+              <Enter key={selected.id}><JobDetails job={selected} onAppliedChange={onAppliedChange} /></Enter>
             </section>
           </div>
         )}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { CreatePostCard } from '@/components/CreatePostCard';
+import { Enter } from '@/components/motion';
 import { Header } from '@/components/Header';
 import { ProfileFeed } from '@/components/ProfileFeed';
 import { ProfileSuggestions } from '@/components/ProfileSuggestions';
@@ -36,7 +37,7 @@ export default function FeedPage({ profile, posts: initialPosts, hasMore, sugges
             <section aria-labelledby="papos">
               <div className="mb-2 flex items-center justify-between"><h2 id="papos" className="text-sm font-medium">Latest Papos</h2><Link href="/papo" className="text-sm text-link hover:underline">View all</Link></div>
               <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 pt-1">
-                {latestPapos.map((papo) => <PapoCard key={papo.id} papo={papo} variant="compact" liked={likedPapos.includes(papo.id)} currentUserId={profile.id} />)}
+                {latestPapos.map((papo, index) => <Enter key={papo.id} index={index}><PapoCard papo={papo} variant="compact" liked={likedPapos.includes(papo.id)} currentUserId={profile.id} /></Enter>)}
               </div>
             </section>
           )}

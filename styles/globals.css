@@ -3,6 +3,7 @@
 @import './design-system/type.css';
 @import './design-system/materials.css';
 @import './design-system/home.css';
+@import './design-system/controls.css';
 
 @tailwind base;
 @tailwind components;
@@ -117,13 +118,25 @@
   }
   .page-title {
     font: 600 24px/32px var(--font-sans);
-    letter-spacing: -0.96px;
+    letter-spacing: -0.48px;
   }
   /* Native inputs and lists that look like the Input component. */
   .field {
     @apply h-8 max-w-full rounded-md bg-card px-2.5 text-sm text-foreground shadow-field placeholder:text-muted-foreground hover:shadow-field-hover disabled:cursor-not-allowed disabled:opacity-50;
   }
 }
+
+/* Every link and button answers the press itself; the one that opens a page stays dimmed until it is there. */
+@layer base {
+  a, button, summary, [role='tab'], [role^='menuitem'] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  :where(a, button, summary, [role='tab'], [role^='menuitem']):active { opacity: 0.6; }
+}
+[data-pending] { opacity: 0.6; }
+[data-busy], [data-busy] :where(a, button) { cursor: progress; }
+.progress-bar { position: fixed; inset: 0 0 auto; z-index: 200; height: 3px; background: hsl(var(--link)); transform: scaleX(0); transform-origin: left; opacity: 0; pointer-events: none; transition: opacity 0.25s 0.1s; }
+.progress-bar[data-on] { opacity: 1; transition: none; animation: progress-run 12s cubic-bezier(0.05, 0.8, 0.2, 1) forwards; }
+@keyframes progress-run { from { transform: scaleX(0.12); } to { transform: scaleX(0.94); } }
+@media print { [data-reveal] { opacity: 1 !important; transform: none !important; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

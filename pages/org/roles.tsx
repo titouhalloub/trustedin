@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { useState } from 'react';
 import OrgNav from '@/components/org/OrgNav';
 import { Badge } from '@/components/ui/badge';
@@ -14,8 +15,8 @@ export default function RolesPage() {
     <PlatformPage title={t('Roles')} description={t('What each role in your company needs. Used for matching, training and planning.')} nav={<OrgNav />} actions={data && !edit && <Button size="sm" onClick={() => setEdit({ name: '', rows: [] })}>{t('New role')}</Button>}>
       {none ? <NoOrg /> : !data ? <Loading error={error || orgError} /> : <>
         {edit && <Panel title={edit.id ? t('Change the role') : t('New role')}><Field label={t('Name')} className="mb-4 max-w-sm"><input className="field w-full" dir="auto" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field><NeedsEditor value={edit.rows} names={data.names} onChange={(rows) => setEdit({ ...edit, rows })} /><div className="mt-4 flex gap-2"><Button size="sm" disabled={busy || edit.name.trim().length < 2 || !edit.rows.length} onClick={async () => { if (await run('PUT', '/api/v1/org/roles', { organization_id: org!.id, id: edit.id, name: edit.name, requirements: edit.rows }, t('Saved'))) setEdit(null); }}>{t('Save')}</Button><Button size="sm" variant="ghost" onClick={() => setEdit(null)}>{t('Cancel')}</Button></div></Panel>}
-        <Panel title={t('Your roles')}>{list(true).length === 0 ? <p className="text-sm text-muted-foreground">{t('No own roles yet. Copy a shared one to start quickly.')}</p> : <ul className="divide-y">{list(true).map(show)}</ul>}</Panel>
-        <Panel title={t('Shared roles')}><ul className="divide-y">{list(false).map(show)}</ul></Panel></>}
+        <Panel title={t('Your roles')}>{list(true).length === 0 ? <p className="text-sm text-muted-foreground">{t('No own roles yet. Copy a shared one to start quickly.')}</p> : <Rows className="divide-y">{list(true).map(show)}</Rows>}</Panel>
+        <Panel title={t('Shared roles')}><Rows className="divide-y">{list(false).map(show)}</Rows></Panel></>}
     </PlatformPage>
   );
 }

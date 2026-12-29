@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { PageHeader } from '@/components/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -39,7 +40,7 @@ export default function AdminReports() {
             <CardHeader><CardTitle>Open reports ({data.reports.length})</CardTitle></CardHeader>
             <CardContent>
               {data.reports.length === 0 && <p className="text-sm text-muted-foreground">There are no open reports.</p>}
-              <ul className="divide-y">{data.reports.map((report) => (
+              <Rows className="divide-y">{data.reports.map((report) => (
                 <li key={report.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1 text-sm">
                     <p className="flex flex-wrap items-center gap-2">
@@ -59,16 +60,16 @@ export default function AdminReports() {
                     <Button size="sm" variant="outline" onClick={() => decide(report.id, 'dismissed')}>Dismiss</Button>
                   </div>
                 </li>
-              ))}</ul>
+              ))}</Rows>
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Account deletion requests ({data.deletions.length})</CardTitle></CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">Delete the member in Supabase under Authentication. The request disappears with the account.</p>
-              <ul className="mt-2 divide-y text-sm">{data.deletions.map((row) => (
+              <Rows className="mt-2 divide-y text-sm">{data.deletions.map((row) => (
                 <li key={row.user_id} className="py-3"><span className="font-medium">{row.profile?.full_name || 'Member'}</span>, {new Date(row.requested_at).toLocaleDateString()}<br /><code className="break-all text-xs">{row.user_id}</code></li>
-              ))}</ul>
+              ))}</Rows>
             </CardContent>
           </Card>
         </>

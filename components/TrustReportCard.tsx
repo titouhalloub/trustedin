@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { formatDistanceToNow } from 'date-fns';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { Count } from '@/components/motion';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface ScoreData {
@@ -75,7 +76,7 @@ export function TrustReportCard({ userId, own = false }: TrustReportCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="text-sm font-medium text-muted-foreground">Trust Score</CardTitle>
-        <p className="flex items-baseline gap-1.5"><span className="text-4xl font-semibold tabular-nums tracking-[-0.04em]">{score}</span><span className="text-sm text-muted-foreground">of 1,000 · {badge}</span></p>
+        <p className="flex items-baseline gap-1.5"><span className="text-4xl font-semibold tabular-nums tracking-[-0.03em]"><Count value={score} /></span><span className="text-sm text-muted-foreground">of 1,000 · {badge}</span></p>
         <Progress value={score / 10} aria-label="Trust Score" />
       </CardHeader>
       <CardContent>

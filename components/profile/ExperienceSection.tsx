@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { useEffect, useState } from 'react';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import RequestVerificationButton from '@/components/profile/RequestVerificationButton';
@@ -52,7 +53,7 @@ export default function ExperienceSection({ userId }: ExperienceSectionProps) {
         <CardTitle>Experience</CardTitle>
       </CardHeader>
       <CardContent>
-        <ul className="divide-y">
+        <Rows className="divide-y">
           {experiences.length > 0 ? experiences.map((exp) => (
             <li key={exp.id} className="py-4 first:pt-0 last:pb-0">
               <div>
@@ -63,7 +64,7 @@ export default function ExperienceSection({ userId }: ExperienceSectionProps) {
               </div>
             </li>
           )) : <li className="text-sm text-muted-foreground">Add your work experience under Edit profile.</li>}
-        </ul>
+        </Rows>
       </CardContent>
     </Card>
   );

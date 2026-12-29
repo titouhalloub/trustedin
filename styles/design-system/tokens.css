@@ -72,8 +72,6 @@
   --ds-page-width-with-margin: calc(var(--ds-page-width) + calc(2 * var(--geist-page-margin)));
   --geist-radius: 6px;
   --geist-marketing-radius: 8px;
-  --font-sans-fallback: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-  --font-mono-fallback: Menlo, Monaco, Lucida Console, Liberation Mono, DejaVu Sans Mono, Bitstream Vera Sans Mono, Courier New, monospace;
   --header-height: 64px;
   --header-zindex: 75;
   --ds-z-drawer: 200;
@@ -107,9 +105,8 @@
   --ds-popover-row-height: var(--geist-space-medium);
   --ds-popover-row-radius: 6px;
   --ds-popover-row-padding: 0 8px;
-  --font-geist-sans: "Geist", "Geist Fallback", var(--font-sans-fallback);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
+  --font-sans: "SF Pro AR Display", "SF Pro Gulf", "SF Pro Display", "SF Pro Icons", "Inter", "Alexandria", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
   --ds-black: lab(0% 0 0);
   --ds-white: lab(100% 0 0);
 }

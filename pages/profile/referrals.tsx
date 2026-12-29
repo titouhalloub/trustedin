@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { UserAvatar } from '@/components/UserAvatar';
 import { EmptyState, PageHeader } from '@/components/PageHeader';
 import { getBaseUrl } from '@/lib/baseUrl';
@@ -81,12 +82,12 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
           <Button onClick={handleCopy}>{copied ? 'Copied' : 'Copy link'}</Button>
         </div>
         <dl className="grid gap-px overflow-hidden rounded-md bg-border shadow-card sm:grid-cols-3">
-          {stats.map(([label, value]) => <div key={label} className="bg-card p-5"><dt className="text-[13px] text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums tracking-[-0.96px]">{value}</dd></div>)}
+          {stats.map(([label, value]) => <div key={label} className="bg-card p-5"><dt className="text-[13px] text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums tracking-[-0.48px]">{value}</dd></div>)}
         </dl>
         <section>
           <h2 className="mb-3 text-base font-semibold">People who joined with your link</h2>
           {referredUsers.length === 0 ? <EmptyState title="Nobody has joined yet" /> : (
-            <ul className="divide-y rounded-md bg-card shadow-card">
+            <Rows className="divide-y rounded-md bg-card shadow-card">
               {referredUsers.map((person) => (
                 <li key={person.id} className="flex items-center gap-3 p-4">
                   <UserAvatar name={person.full_name} src={person.avatar_url} />
@@ -94,7 +95,7 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
                   {person.has_converted && <Badge variant="success">Paid plan</Badge>}
                 </li>
               ))}
-            </ul>
+            </Rows>
           )}
         </section>
       </div>

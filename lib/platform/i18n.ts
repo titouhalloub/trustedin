@@ -666,7 +666,7 @@ export const TEXTS: Record<string, [string, string]> = {
   "Messages": ["Messages", "الرسائل"],
   "Learning": ["Apprentissage", "التعلّم"],
   "Decisions": ["Décisions", "القرارات"],
-  "Profile": ["Profil", "الملف الشخصي"],
+  "Profile": ["Profil", "ملفي"],
   "Trust report": ["Rapport de confiance", "تقرير الثقة"],
   "Papos": ["Papos", "بابوس Papos"],
   "Referrals": ["Parrainages", "الإحالات"],

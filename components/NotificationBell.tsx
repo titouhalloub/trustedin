@@ -1,3 +1,4 @@
+import { AnimatePresence, m } from '@/components/motion';
 import { useState, useEffect } from 'react';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Bell, ClipboardCheck, UserPlus, Heart, UserCheck } from 'lucide-react';
@@ -140,10 +141,10 @@ export function NotificationBell() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}>
-          <Bell className="h-5 w-5" />
-          {unreadCount > 0 && (
-            <span aria-hidden className="absolute end-1.5 top-1.5 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-background" />
-          )}
+          <m.span key={unreadCount} className="inline-flex" initial={false} animate={unreadCount > 0 ? { rotate: [0, 14, -12, 8, -4, 0] } : { rotate: 0 }} transition={{ duration: 0.7 }}><Bell className="h-5 w-5" /></m.span>
+          <AnimatePresence>
+            {unreadCount > 0 && <m.span aria-hidden initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} className="absolute end-1.5 top-1.5 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-background" />}
+          </AnimatePresence>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-[70dvh] w-80 overflow-y-auto">

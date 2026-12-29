@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Heart, MessageCircle, Eye, Share2 } from 'lucide-react';
 import type { Papo } from '@/lib/types';
 import { getInitials, cn } from '@/lib/utils';
+import { Pop } from '@/components/motion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 
@@ -141,7 +142,7 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
             )}
             aria-label={liked ? 'Unlike' : 'Like'}
           >
-            <Heart className={cn('h-4 w-4', liked && 'fill-current')} />
+            <Pop on={liked}><Heart className={cn('h-4 w-4', liked && 'fill-current')} /></Pop>
             {likeCount}
           </button>
           <Link href={href} className="flex items-center gap-1 hover:text-foreground">
