@@ -309,24 +309,46 @@ export async function buildSuggestions(admin: SupabaseClient, person: string) {
 /** Works through waiting events. A failed one is tried again later; after six tries an admin sees it. */
 export async function processEvents(admin: SupabaseClient, limit = 50): Promise<{ done: number; failed: number }> {
   const events = await rows<any[]>(admin.rpc('claim_events', { p_limit: limit }));
-  let done = 0; let failed = 0; const refreshed = new Set<string>(); const matched = new Set<number>();
-  for (const event of events) {
+  let done = 0; let failed = 0; const matched = new Set<number>();
+  const finish = async (event: any, work: () => Promise<unknown>) => {
     let problem: string | null = null;
-    try {
-      const { person_id: person, job_id: jobId, skill_id: skill } = event.payload || {};
-      if (/^evidence\./.test(event.type) && person) {
-        if (!refreshed.has(person)) { await computeStates(admin, [person]); refreshed.add(person); }
-        if (skill) await proveLearning(admin, person, skill);
-      } else if (['job.published', 'job.requirements_changed'].includes(event.type) && !matched.has(Number(jobId))) {
-        const job = await rows<Job | null>(admin.from('jobs').select(JOB).eq('id', jobId).maybeSingle());
-        if (job?.status === 'open') await runMatch(admin, job, null);
-        matched.add(Number(jobId));
-      } else if (event.type === 'application.stage_changed' && event.payload.stage === 'hired') await startOnboarding(admin, Number(jobId), person);
-      done += 1;
-    } catch (error: any) { problem = String(error?.message || error).slice(0, 400); failed += 1; console.error(`Event ${event.id} (${event.type}) failed:`, problem); }
+    try { await work(); done += 1; }
+    catch (error: any) { problem = String(error?.message || error).slice(0, 400); failed += 1; console.error(`Event ${event.id} (${event.type}) failed:`, problem); }
     await rows(admin.rpc('finish_event', { p_id: event.id, p_error: problem }));
-  }
+  };
+  const proof = events.filter((event) => /^evidence\./.test(event.type) && event.payload?.person_id);
+  const others = events.filter((event) => !proof.includes(event)); const isHire = (event: any) => event.type === 'application.stage_changed';
+  // A new hire does not wait behind the rest.
+  for (const event of others.filter(isHire)) await finish(event, async () => { if (event.payload?.stage === 'hired') await startOnboarding(admin, Number(event.payload.job_id), event.payload.person_id); });
+  // Each person is calculated once, so no two calculations write the same levels. One person's problem stays with that person.
+  const refreshed = new Map<string, { error: unknown } | null>();
+  await inParallel([...new Set(proof.map((event) => event.payload.person_id as string))], AT_ONCE, async (person) => {
+    refreshed.set(person, await computeStates(admin, [person]).then(() => null, (error) => ({ error })));
+  });
+  await inParallel(proof, AT_ONCE, (event) => finish(event, async () => {
+    const { person_id: person, skill_id: skill } = event.payload; const problem = refreshed.get(person);
+    if (problem) throw problem.error;
+    if (skill) await proveLearning(admin, person, skill);
+  }));
+  // One at a time: matching saves the levels of many people, and two jobs can share people.
+  for (const event of others.filter((event) => !isHire(event))) await finish(event, async () => {
+    const jobId = event.payload?.job_id;
+    if (!['job.published', 'job.requirements_changed'].includes(event.type) || matched.has(Number(jobId))) return;
+    const job = await rows<Job | null>(admin.from('jobs').select(JOB).eq('id', jobId).maybeSingle());
+    if (job?.status === 'open') await runMatch(admin, job, null);
+    matched.add(Number(jobId));
+  });
   return { done, failed };
+}
+/** How many people or events the worker handles at the same time. */
+const AT_ONCE = 8;
+/** Runs the work for every item, a few at a time. After an error nothing new starts, and the error is thrown once running work has ended. */
+export async function inParallel<T>(items: T[], size: number, work: (item: T) => Promise<unknown>): Promise<void> {
+  const waiting = [...items]; const errors: unknown[] = [];
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (waiting.length && !errors.length) { try { await work(waiting.shift()!); } catch (error) { errors.push(error); } }
+  }));
+  if (errors.length) throw errors[0];
 }
 /** Finishing a course proves nothing. A plan is proven only by strong new proof at the target level. */
 async function proveLearning(admin: SupabaseClient, person: string, skill: string) {
