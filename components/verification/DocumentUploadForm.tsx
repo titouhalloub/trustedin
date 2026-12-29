@@ -1,6 +1,7 @@
 // components/verification/DocumentUploadForm.tsx
 import { useState } from 'react';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
+import { useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +12,7 @@ interface DocumentUploadFormProps {
 }
 
 export default function DocumentUploadForm({ onSubmission }: DocumentUploadFormProps) {
+  const { t } = useT();
   const user = useUser();
   const supabase = useSupabaseClient();
   const [file, setFile] = useState<File | null>(null);
@@ -69,7 +71,7 @@ export default function DocumentUploadForm({ onSubmission }: DocumentUploadFormP
 
       if (!res.ok) {
         const { error } = await res.json();
-        throw new Error(error || 'Failed to create submission record.');
+        throw new Error(error || 'Your document could not be submitted. Please try again.');
       }
 
       // Notify parent component of successful submission
@@ -90,24 +92,24 @@ export default function DocumentUploadForm({ onSubmission }: DocumentUploadFormP
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Submit Your Document</CardTitle>
+        <CardTitle>{t('Send your document')}</CardTitle>
         <CardDescription>
-          Please upload a government-issued ID (e.g., Driver's License, Passport) to verify your identity.
+          {t('Upload an official identity document, such as a passport or a driving licence.')}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input type="file" onChange={handleFileChange} required accept="image/png, image/jpeg, application/pdf" />
-          {file && <p className="text-sm text-muted-foreground">Selected: {file.name}</p>}
+          {file && <p className="text-sm text-muted-foreground">{t('Selected: {file}', { file: file.name })}</p>}
           <Button type="submit" disabled={!file || loading} className="w-full">
             {loading ? (
               <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
               <UploadCloud className="h-4 w-4 me-2" />
             )}
-            Submit for Verification
+            {t('Send for checking')}
           </Button>
-          {error && <p className="text-sm text-destructive text-center">{error}</p>}
+          {error && <p className="text-sm text-destructive text-center">{t(error)}</p>}
         </form>
       </CardContent>
     </Card>

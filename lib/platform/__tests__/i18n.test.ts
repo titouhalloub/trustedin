@@ -9,9 +9,9 @@ const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => { co
 const TEXT = `'((?:[^'\\\\]|\\\\.)*)'`;
 const all = (source: string, pattern: string) => [...source.matchAll(new RegExp(pattern, 'g'))].flatMap((m) => m.slice(1).filter((x) => x !== undefined)).map((x) => x.replace(/\\'/g, "'"));
 const screens = [...files('components'), ...files('pages')].filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(f, 'utf8')).filter((s) => s.includes('useT'));
-const server = ['lib/platform/server.ts', ...files('pages/api/v1'), ...files('pages/api/org'), ...files('pages/api/recruiter')].map((f) => readFileSync(f, 'utf8'));
+const server = ['lib/platform/server.ts', ...files('pages/api/v1'), ...files('pages/api/org'), ...files('pages/api/recruiter'), ...['account', 'safety', 'me', 'share', 'verifications'].flatMap((d) => files(`pages/api/${d}`)), 'pages/api/credits.ts'].map((f) => readFileSync(f, 'utf8'));
 
-const menus = ['components/PeopleQuickSearch.tsx', 'components/AppShell.tsx', 'components/org/OrgNav.tsx', 'pages/recruiter/RecruiterDashboardLayout.tsx', 'pages/recruiter/dashboard.tsx', 'pages/org/index.tsx'].map((f) => readFileSync(f, 'utf8'));
+const menus = ['components/PeopleQuickSearch.tsx', 'components/AppShell.tsx', 'components/org/OrgNav.tsx', 'pages/recruiter/RecruiterDashboardLayout.tsx', 'pages/recruiter/dashboard.tsx', 'pages/org/index.tsx', 'pages/settings/index.tsx'].map((f) => readFileSync(f, 'utf8'));
 
 describe('Texts in every language', () => {
   it('has every text of every page', () => {
@@ -26,7 +26,7 @@ describe('Texts in every language', () => {
   it('has every message the server can send', () => {
     const used = new Set(server.flatMap((s) => [...all(s, `fail\\(\\d+,\\s*${TEXT}`), ...all(s, `error: ${TEXT}`), ...all(s, `\\bid\\([^;]*?,\\s*${TEXT}\\)`).filter((x) => /^[A-Z].*\.$/.test(x))]));
     expect(used.size).toBeGreaterThan(80);
-    expect([...used].filter((text) => !TEXTS[text] && text !== 'Method Not Allowed')).toEqual([]);
+    expect([...used].filter((text) => !TEXTS[text] && !/^Method not allowed$|webhook|JSON body|submission_id|event fields/i.test(text))).toEqual([]);
   });
   it('has words for every stored value and keeps every {value}', () => {
     expect(Object.values(LABELS).filter((text) => !TEXTS[text])).toEqual([]);

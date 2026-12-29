@@ -124,4 +124,9 @@ export const LABELS: Record<string, string> = {
   "job_open": "Open now",
   "job_closed": "Closed",
   "job_archived": "Archived",
+  "request_pending": "Waiting",
+  "request_approved": "Confirmed",
+  "request_rejected": "Declined",
+  "credit_verification_reward": "Reward or refund",
+  "credit_premium_feature": "Credits used",
 };

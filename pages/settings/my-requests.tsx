@@ -1,5 +1,5 @@
 import { UserAvatar } from '@/components/UserAvatar';
-import { PageHeader } from '@/components/PageHeader';
+import { PlatformPage, useT } from '@/components/platform/kit';
 import { GetServerSideProps, NextPage } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { User } from '@supabase/supabase-js';
@@ -24,6 +24,7 @@ interface SentVerificationRequest {
 }
 
 const SentRequestsList = () => {
+  const { t, label, date } = useT();
   const supabase = useSupabaseClient();
   const [requests, setRequests] = useState<SentVerificationRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,29 +72,29 @@ const SentRequestsList = () => {
   }
 
   if (error) {
-    return <div className="text-destructive text-center py-10">Error loading requests: {error}</div>;
+    return <div className="text-destructive text-center py-10">{t('Your requests could not be loaded.')} {t(error)}</div>;
   }
 
   return (
     <Card>
       <CardContent className="pt-4 sm:pt-5">
         {requests.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">You have not sent any requests yet.</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">{t('You have not sent any requests yet.')}</p>
         ) : (
           <Table>
-            <TableHeader><TableRow><TableHead>Verifier</TableHead><TableHead>Sent on</TableHead><TableHead className="text-end">Status</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>{t('Verifier')}</TableHead><TableHead>{t('Sent on')}</TableHead><TableHead className="text-end">{t('Status')}</TableHead></TableRow></TableHeader>
             <TableBody>
               {requests.map((req) => (
                 <TableRow key={req.id}>
                   <TableCell className="flex items-center gap-3">
                     <UserAvatar name={req.verifier?.full_name} src={req.verifier?.avatar_url} />
                     <div>
-                      <div className="font-medium">{req.verifier?.full_name || 'Member'}</div>
-                      <div className="text-sm text-muted-foreground">@{req.verifier?.username || 'user'}</div>
+                      <div className="font-medium">{req.verifier?.full_name || t('Member')}</div>
+                      <div className="text-sm text-muted-foreground">{req.verifier?.username && <bdi>@{req.verifier.username}</bdi>}</div>
                     </div>
                   </TableCell>
-                  <TableCell>{new Date(req.created_at).toLocaleDateString()}</TableCell>
-                  <TableCell className="text-end"><Badge variant={getStatusVariant(req.status)}>{req.status}</Badge></TableCell>
+                  <TableCell>{date(req.created_at)}</TableCell>
+                  <TableCell className="text-end"><Badge variant={getStatusVariant(req.status)}>{label(`request_${req.status}`)}</Badge></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -105,11 +106,11 @@ const SentRequestsList = () => {
 };
 
 const MyRequestsPage: NextPage = () => {
+  const { t } = useT();
   return (
-    <main className="page max-w-4xl">
-      <PageHeader title="Requests I sent" description="People you asked to confirm your experience or education." back={{ href: '/settings/verification-inbox', label: 'Requests to confirm' }} />
+    <PlatformPage title={t('Requests I sent')} description={t('People you asked to confirm your experience or education.')} back={{ href: '/settings/verification-inbox', label: t('Requests to confirm') }}>
       <SentRequestsList />
-    </main>
+    </PlatformPage>
   );
 };
 
