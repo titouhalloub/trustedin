@@ -1,12 +1,14 @@
-import { PageHeader } from '@/components/PageHeader';
+import { PlatformPage, useT } from '@/components/platform/kit';
 import RecruiterDashboardLayout from './RecruiterDashboardLayout';
 import { ProjectManagement } from '@/components/recruiter/ProjectManagement';
 
 const ProjectsPage = () => {
+  const { t } = useT();
   return (
     <RecruiterDashboardLayout>
-      <PageHeader title="Projects" />
-      <ProjectManagement />
+      <PlatformPage inner title={t('Projects')}>
+        <ProjectManagement />
+      </PlatformPage>
     </RecruiterDashboardLayout>
   );
 };

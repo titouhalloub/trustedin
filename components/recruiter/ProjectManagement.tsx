@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
+import { useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -18,6 +19,7 @@ interface Project {
 }
 
 export const ProjectManagement = () => {
+  const { t, label, date } = useT();
   const supabase = useSupabaseClient();
   const user = useUser();
   const { toast } = useToast();
@@ -40,7 +42,7 @@ export const ProjectManagement = () => {
       if (error) throw error;
       setProjects(data || []);
     } catch (error: any) {
-      toast({ title: 'Error fetching projects', description: error.message, variant: 'destructive' });
+      toast({ title: t('Error fetching projects'), description: error.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -79,37 +81,37 @@ export const ProjectManagement = () => {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>Your projects</CardTitle>
-          <CardDescription>Organize your hiring efforts into projects.</CardDescription>
+          <CardTitle>{t('Your projects')}</CardTitle>
+          <CardDescription>{t('Organize your hiring efforts into projects.')}</CardDescription>
         </div>
-        <Button onClick={handleCreateProject}><PlusCircle className="me-2 h-4 w-4" /> Create Project</Button>
+        <Button onClick={handleCreateProject}><PlusCircle className="me-2 h-4 w-4" /> {t('Create project')}</Button>
       </CardHeader>
       <CardContent>
         {loading ? (
           <div className="flex justify-center items-center py-10"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
         ) : projects.length === 0 ? (
           <div className="text-center py-10 text-muted-foreground">
-            <p>You haven't created any projects yet.</p>
-            <Button variant="link" className="mt-2" onClick={handleCreateProject}>Create your first project</Button>
+            <p>{t('You haven\'t created any projects yet.')}</p>
+            <Button variant="link" className="mt-2" onClick={handleCreateProject}>{t('Create your first project')}</Button>
           </div>
         ) : (<>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead className="text-end">Actions</TableHead>
+                  <TableHead>{t('Name')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Created')}</TableHead>
+                  <TableHead className="text-end">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {currentProjects.map((project) => (
                   <TableRow key={project.id}>
                     <TableCell className="font-medium">{project.name}</TableCell>
-                    <TableCell><Badge variant={getStatusVariant(project.status)}>{project.status}</Badge></TableCell>
-                    <TableCell>{new Date(project.created_at).toLocaleDateString()}</TableCell>
+                    <TableCell><Badge variant={getStatusVariant(project.status)}>{label(`project_${project.status}`)}</Badge></TableCell>
+                    <TableCell>{date(project.created_at)}</TableCell>
                     <TableCell className="text-end">
-                      <Button variant="outline" size="sm" onClick={() => handleEditProject(project)}><Edit className="me-2 h-4 w-4" /> Edit</Button>
+                      <Button variant="outline" size="sm" onClick={() => handleEditProject(project)}><Edit className="me-2 h-4 w-4" /> {t('Edit')}</Button>
                     </TableCell>
                   </TableRow>
                 ))}

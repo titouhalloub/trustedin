@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
+import { useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button'; 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -51,6 +52,7 @@ const PaginatedJobTable = ({ jobs }: { jobs: Job[] }) => {
 };
 
 export const JobPostings = () => {
+  const { t, label, date } = useT();
   const supabase = useSupabaseClient();
   const user = useUser();
   const { toast } = useToast();
@@ -90,7 +92,7 @@ export const JobPostings = () => {
       setJobs(data || []);
     } catch (error: any) {
       toast({
-        title: 'Error fetching jobs',
+        title: t('Error fetching jobs'),
         description: error.message,
         variant: 'destructive',
       });
@@ -115,7 +117,7 @@ export const JobPostings = () => {
 
   const jobsByProject = jobs.reduce((acc, job) => {
     const projectId = job.project_id || 'unassigned';
-    if (!acc[projectId]) acc[projectId] = { name: job.recruiter_projects?.name || 'Unassigned Jobs', jobs: [] };
+    if (!acc[projectId]) acc[projectId] = { name: job.recruiter_projects?.name || t('Jobs without a project'), jobs: [] };
     acc[projectId].jobs.push(job);
     return acc;
   }, {} as Record<string | number, { name: string; jobs: Job[] }>);
@@ -124,12 +126,12 @@ export const JobPostings = () => {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>Job postings</CardTitle>
-          <CardDescription>Manage your company's job listings.</CardDescription>
+          <CardTitle>{t('Job postings')}</CardTitle>
+          <CardDescription>{t('Manage your company\'s job listings.')}</CardDescription>
         </div>
         <Button onClick={handleCreateJob}>
           <PlusCircle className="me-2 h-4 w-4" />
-          Create Job
+          {t('Create job')}
         </Button>
       </CardHeader>
       <CardContent>
@@ -139,8 +141,8 @@ export const JobPostings = () => {
           </div>
         ) : jobs.length === 0 ? (
           <div className="text-center py-10 text-muted-foreground">
-            <p>You haven't created any job postings yet.</p>
-            <Button variant="link" className="mt-2" onClick={handleCreateJob}>Create your first job</Button>
+            <p>{t('You haven\'t created any job postings yet.')}</p>
+            <Button variant="link" className="mt-2" onClick={handleCreateJob}>{t('Create your first job')}</Button>
           </div>
         ) : (
           <Accordion type="multiple" defaultValue={Object.keys(jobsByProject)} className="w-full">
@@ -169,26 +171,26 @@ export const JobPostings = () => {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Title</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Applicants</TableHead>
-                          <TableHead>Created</TableHead>
-                          <TableHead className="text-end">Actions</TableHead>
+                          <TableHead>{t('Title')}</TableHead>
+                          <TableHead>{t('Status')}</TableHead>
+                          <TableHead>{t('Applicants')}</TableHead>
+                          <TableHead>{t('Created')}</TableHead>
+                          <TableHead className="text-end">{t('Actions')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {currentJobs.map((job) => (
                           <TableRow key={job.id}>
                             <TableCell className="font-medium">{job.title}</TableCell>
-                            <TableCell><Badge variant={getStatusVariant(job.status)}>{job.status}</Badge></TableCell>
+                            <TableCell><Badge variant={getStatusVariant(job.status)}>{label(`job_${job.status}`)}</Badge></TableCell>
                             <TableCell>{job.job_applications?.[0]?.count || 0}</TableCell>
-                            <TableCell>{new Date(job.created_at).toLocaleDateString()}</TableCell>
+                            <TableCell>{date(job.created_at)}</TableCell>
                             <TableCell className="text-end">
                               <div className="flex gap-2 justify-end">
-                                <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/applicants`}><Users className="me-2 h-4 w-4" /> Applicants</Link></Button>
-                                <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/matches`}>Matches</Link></Button>
-                                <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/requirements`}>Skills needed</Link></Button>
-                                <Button variant="outline" size="sm" onClick={() => handleEditJob(job)}><Edit className="me-2 h-4 w-4" /> Edit</Button>
+                                <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/applicants`}><Users className="me-2 h-4 w-4" /> {t('Applicants')}</Link></Button>
+                                <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/matches`}>{t('Matches')}</Link></Button>
+                                <Button asChild variant="outline" size="sm"><Link href={`/recruiter/jobs/${job.id}/requirements`}>{t('Skills needed')}</Link></Button>
+                                <Button variant="outline" size="sm" onClick={() => handleEditJob(job)}><Edit className="me-2 h-4 w-4" /> {t('Edit')}</Button>
                               </div>
                             </TableCell>
                           </TableRow>

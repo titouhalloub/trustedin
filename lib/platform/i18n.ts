@@ -1,10 +1,12 @@
 import { PROOF_TEXTS } from '../moat/i18n';
+import { PAGE_TEXTS } from './i18nPages';
 
 // Texts of the skills, matching, evaluation, training and planning pages in French and Arabic.
 // The English text is the key. Other languages are made from these keys, see language.ts. A test fails when a page or a server message has no translation here.
 /** English: [French, Arabic]. */
 export const TEXTS: Record<string, [string, string]> = {
   ...PROOF_TEXTS,
+  ...PAGE_TEXTS,
   "A draft only fills in the list below. Nothing is saved until you have checked it.": ["Un brouillon remplit seulement la liste ci-dessous. Rien n’est enregistré avant votre vérification.", "المسودة تملأ القائمة أدناه فقط. لا يُحفظ شيء قبل أن تراجعه."],
   "A knowledge or language test uses your checked questions. A work sample is a small real task.": ["Un test de connaissances ou de langue utilise vos questions vérifiées. Un essai professionnel est une petite tâche réelle.", "يستخدم اختبار المعرفة أو اللغة أسئلتك المُراجَعة. عينة العمل هي مهمة حقيقية صغيرة."],
   "A link to your work helps people check it. It counts more once someone has reviewed it.": ["Un lien vers votre travail aide à le vérifier. Il compte davantage une fois évalué par quelqu’un.", "رابط عملك يساعد الآخرين على التحقق منه، ويزداد وزنه بعد أن يراجعه أحد."],

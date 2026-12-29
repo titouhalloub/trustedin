@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { FolderKanban, Search, SlidersHorizontal } from 'lucide-react';
-import { PageHeader } from '@/components/PageHeader';
+import { PlatformPage, useT } from '@/components/platform/kit';
 import RecruiterDashboardLayout from './RecruiterDashboardLayout';
 
 const shortcuts = [
@@ -25,18 +25,20 @@ const shortcuts = [
 ];
 
 const DashboardPage = () => {
+  const { t } = useT();
   return (
     <RecruiterDashboardLayout>
-      <PageHeader title="Recruiting" description="Your roles, the people you consider for them and how each role is scored." />
+      <PlatformPage inner title={t('Recruiting')} description={t('Your roles, the people you consider for them and how each role is scored.')}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {shortcuts.map((s) => (
           <Link key={s.href} href={s.href} className="rounded-md bg-card p-5 shadow-card hover:bg-accent">
             <s.icon aria-hidden className="h-4 w-4 text-muted-foreground" />
-            <span className="mt-3 block text-sm font-medium">{s.title}</span>
-            <span className="mt-1 block text-[13px] text-muted-foreground">{s.text}</span>
+            <span className="mt-3 block text-sm font-medium">{t(s.title)}</span>
+            <span className="mt-1 block text-[13px] text-muted-foreground">{t(s.text)}</span>
           </Link>
         ))}
       </div>
+      </PlatformPage>
     </RecruiterDashboardLayout>
   );
 };

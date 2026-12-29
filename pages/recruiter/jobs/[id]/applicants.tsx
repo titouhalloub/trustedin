@@ -1,4 +1,4 @@
-import { PageHeader } from '@/components/PageHeader';
+import { PlatformPage, useT } from '@/components/platform/kit';
 import { GetServerSidePropsContext } from 'next';
 import Link from 'next/link';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
@@ -10,10 +10,12 @@ import { Button } from '@/components/ui/button';
 import { CandidatePipeline } from '@/components/recruiter/CandidatePipeline';
 
 const ApplicantsPage = ({ job }: { job: any }) => {
+  const { t } = useT();
   return (
     <RecruiterDashboardLayout>
-      <PageHeader title={`Applicants: ${job.title}`} back={{ href: '/recruiter/jobs', label: 'Jobs' }} actions={<Button size="sm" variant="outline" asChild><Link href={`/recruiter/jobs/${job.id}/proofs`}>Proofs from elsewhere</Link></Button>} />
-      <CandidatePipeline applicants={job.applicants} />
+      <PlatformPage inner title={t('Applicants: {job}', { job: job.title })} back={{ href: '/recruiter/jobs', label: t('Jobs') }} actions={<Button size="sm" variant="outline" asChild><Link href={`/recruiter/jobs/${job.id}/proofs`}>{t('Proofs from elsewhere')}</Link></Button>}>
+        <CandidatePipeline applicants={job.applicants} />
+      </PlatformPage>
     </RecruiterDashboardLayout>
   );
 };

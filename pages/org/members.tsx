@@ -1,4 +1,4 @@
-import { PageHeader } from '@/components/PageHeader';
+import { PlatformPage, useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import OrgNav from '@/components/org/OrgNav';
@@ -12,6 +12,7 @@ const call = async (url: string, method = 'GET', body?: unknown) => {
 };
 
 export default function OrgMembers() {
+  const { t, label } = useT();
   const [org, setOrg] = useState<Org | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [ref, setRef] = useState('');
@@ -28,25 +29,23 @@ export default function OrgMembers() {
   const act = async (method: string, body: Record<string, unknown>, okMsg: string) => {
     if (!org) return;
     const r = await call('/api/org/members', method, { organization_id: org.id, ...body });
-    setMsg(r.ok ? okMsg : r.j.error || 'Something went wrong.');
+    setMsg(r.ok ? okMsg : t(r.j.error || 'Something went wrong. Please try again.'));
     if (r.ok) { if (method === 'POST') setRef(''); load(org); }
   };
 
   return (
-    <main className="page">
-      <PageHeader title={org ? `${org.name}: team` : 'Team'} />
-      <OrgNav />
-      {!loaded ? <p>Loading…</p> : !org ? <p>Create an organization first (Overview tab).</p> : (
+    <PlatformPage title={org ? t('{name}: team', { name: org.name }) : t('Team')} nav={<OrgNav />}>
+      {!loaded ? <p>{t('Loading…')}</p> : !org ? <p>{t('Create an organization first (Overview tab).')}</p> : (
         <>
-          <p className="mb-3 text-sm text-muted-foreground">Your role: {org.role}. Owners and recruiters can edit boards, import and issue credentials. Viewers can only look.</p>
+          <p className="mb-3 text-sm text-muted-foreground">{t('Your role: {role}', { role: label(`role_${org.role}`) })}. {t('Owners and recruiters can edit boards, import and issue credentials. Viewers can only look.')}</p>
           {isOwner && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <input className="field w-72" placeholder="Profile link, @username or id" aria-label="Profile link, username or id" value={ref} onChange={(e) => setRef(e.target.value)} />
-              <select className="field" value={role} onChange={(e) => setRole(e.target.value)} aria-label="Role">
-                <option value="recruiter">Recruiter (can edit)</option>
-                <option value="viewer">Viewer (read-only)</option>
+              <input className="field w-72" placeholder={t('Profile link, @username or id')} aria-label={t('Profile link, username or id')} value={ref} onChange={(e) => setRef(e.target.value)} />
+              <select className="field" value={role} onChange={(e) => setRole(e.target.value)} aria-label={t('Role')}>
+                <option value="recruiter">{t('Recruiter (can edit)')}</option>
+                <option value="viewer">{t('Viewer (read-only)')}</option>
               </select>
-              <Button size="sm" variant="outline" disabled={!ref.trim()} onClick={() => act('POST', { ref, role }, 'Teammate added.')}>Add teammate</Button>
+              <Button size="sm" variant="outline" disabled={!ref.trim()} onClick={() => act('POST', { ref, role }, t('Teammate added.'))}>{t('Add teammate')}</Button>
             </div>
           )}
           {msg && <p className="mb-3 text-sm" role="status">{msg}</p>}
@@ -54,26 +53,26 @@ export default function OrgMembers() {
             {members.filter((m) => m.status === 'approved').map((m) => (
               <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
-                  <div className="font-medium">{m.name}{m.you ? ' (you)' : ''}</div>
+                  <div className="font-medium">{m.name}{m.you ? ` (${t('you')})` : ''}</div>
                   <div className="text-sm text-muted-foreground">{m.username ? `@${m.username}` : ''}{m.headline ? ` · ${m.headline}` : ''}</div>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   {isOwner && m.role !== 'owner' ? (
                     <>
-                      <select className="field" value={m.role} aria-label={`Role of ${m.name}`}
-                        onChange={(e) => act('PATCH', { user_id: m.user_id, role: e.target.value }, 'Role updated.')}>
-                        <option value="recruiter">Recruiter</option>
-                        <option value="viewer">Viewer</option>
+                      <select className="field" value={m.role} aria-label={t('Role of {name}', { name: m.name })}
+                        onChange={(e) => act('PATCH', { user_id: m.user_id, role: e.target.value }, t('Role updated.'))}>
+                        <option value="recruiter">{t('Recruiter')}</option>
+                        <option value="viewer">{t('Viewer')}</option>
                       </select>
-                      <Button size="sm" variant="outline" onClick={() => { if (confirm(`Remove ${m.name} from ${org.name}?`)) act('DELETE', { user_id: m.user_id }, 'Teammate removed.'); }}>Remove</Button>
+                      <Button size="sm" variant="outline" onClick={() => { if (confirm(t('Remove {name} from {organization}?', { name: m.name, organization: org.name }))) act('DELETE', { user_id: m.user_id }, t('Teammate removed.')); }}>{t('Remove')}</Button>
                     </>
-                  ) : <span className="capitalize text-muted-foreground">{m.role}</span>}
+                  ) : <span className="text-muted-foreground">{label(`role_${m.role}`)}</span>}
                 </div>
               </li>
             ))}
           </ul>
         </>
       )}
-    </main>
+    </PlatformPage>
   );
 }
