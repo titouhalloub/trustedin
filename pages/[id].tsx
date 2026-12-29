@@ -23,7 +23,6 @@ import { fetchPosts, fetchSuggestions } from '@/lib/feed';
 import { useIsWide } from '@/hooks/useIsWide';
 
 interface PublicProfilePageProps {
-  credits: number;
   viewedProfile: Profile;
   posts: Post[];
   hasMore: boolean;
@@ -37,7 +36,7 @@ export default function PublicProfilePage(props: PublicProfilePageProps) {
   return <MemberProfile key={props.viewedProfile.id} {...props} />;
 }
 
-function MemberProfile({ credits, viewedProfile, posts, hasMore, initialFollow, initialConnection, suggestions }: PublicProfilePageProps) {
+function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialConnection, suggestions }: PublicProfilePageProps) {
   const [follow, setFollow] = useState(initialFollow);
   const [connection, setConnection] = useState(initialConnection);
   const [loading, setLoading] = useState(false);
@@ -156,58 +155,34 @@ function MemberProfile({ credits, viewedProfile, posts, hasMore, initialFollow, 
 
   const handleMessage = async () => {
     setLoading(true);
-    if (!supabase) {
-      toast({ title: "That did not work", description: "Supabase client not available.", variant: "destructive" });
-      setLoading(false);
-      return;
-    }
-
-    // Phase 1: Spend credit
     try {
-      const creditResponse = await fetch('/api/credits', {
+      // The server opens the chat. Only a new one costs a credit.
+      const response = await fetch('/api/credits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'spend_outreach', target_user_id: viewedProfile.id }),
       });
-
-      if (!creditResponse.ok) {
-        const { error } = await creditResponse.json().catch(() => ({ error: null }));
-        const failure: any = new Error(error || 'Failed to spend credit.');
-        failure.status = creditResponse.status;
-        throw failure;
+      const answer = await response.json().catch(() => null);
+      if (response.ok && answer?.conversation_id) {
+        // Open the full messages page on this conversation (not the small floating window).
+        await router.push(`/messages?conversationId=${answer.conversation_id}`);
+        return;
       }
-    } catch (error: any) {
       // Only a real "not enough credits" answer should say so; anything else is a different problem.
-      const outOfCredits = error?.status === 403;
+      const outOfCredits = response.status === 403;
       toast({
         title: outOfCredits ? "You have no credits left" : "Could not start the conversation",
-        description: outOfCredits ? "Please upgrade your plan to send more messages." : (error?.message || "Please try again."),
+        description: outOfCredits ? "Please upgrade your plan to send more messages." : (answer?.error || "Please try again."),
         variant: "destructive",
       });
-      setLoading(false);
-      return;
-    }
-
-    // Phase 2: Create conversation
-    try {
-      const { data, error } = await supabase
-        .rpc('get_or_create_conversation', { other_user_id: viewedProfile.id })
-        .single();
-
-      if (error) throw error;
-      if (!data) throw new Error("Could not get or create conversation.");
-
-      // Open the full messages page on this conversation (not the small floating window).
-      router.push(`/messages?conversationId=${(data as { id: number | string }).id}`);
-    } catch (error: any) {
-      toast({ title: "Error starting conversation", description: error.message, variant: "destructive" });
+    } catch {
+      toast({ title: "Could not start the conversation", description: "Please try again.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
   const connected = connection?.status === 'accepted';
-  const hasCredits = credits > 0;
   const isFollowing = !!follow;
   const connectAction = !connection
     ? { label: 'Connect', icon: UserPlus, run: handleConnect }
@@ -236,7 +211,7 @@ function MemberProfile({ credits, viewedProfile, posts, hasMore, initialFollow, 
           <ProfileHeader
             profile={viewedProfile}
             actions={<>
-              {connected && <Button onClick={handleMessage} disabled={loading || !hasCredits} title={hasCredits ? undefined : 'You have no credits left'}><MessageSquare className="me-2 h-4 w-4" />Message</Button>}
+              {connected && <Button onClick={handleMessage} disabled={loading}><MessageSquare className="me-2 h-4 w-4" />Message</Button>}
               {connectAction && <Button variant={connectAction.icon === Clock ? 'outline' : 'default'} onClick={connectAction.run} disabled={loading}><connectAction.icon className="me-2 h-4 w-4" />{connectAction.label}</Button>}
               <Button variant="outline" aria-pressed={isFollowing} onClick={() => handleFollow(isFollowing)} disabled={loading}>{isFollowing ? <Check className="me-2 h-4 w-4" /> : <Plus className="me-2 h-4 w-4" />}{isFollowing ? 'Following' : 'Follow'}</Button>
               <DropdownMenu>
@@ -293,7 +268,6 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
 
   return {
     props: {
-      credits: me.credits ?? 0,
       viewedProfile: { ...viewedProfile, followers_count: followers.count || 0, following_count: following.count || 0, connections_count: connections.count || 0 },
       posts: page.posts,
       hasMore: page.hasMore,

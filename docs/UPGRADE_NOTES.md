@@ -47,14 +47,13 @@ If the app is deployed first, it still starts, but Live App Papos answer "unavai
 - `@supabase/auth-helpers-*` is deprecated. Moving to `@supabase/ssr` should be its own change.
 - Two low advisories remain in the text editor (`quill`). There is no fixed version yet.
 - Stripe products and prices are not set up. The plans page still uses the Wise payment links.
-- Starting a chat costs 1 credit even if the conversation exists, and the credit is not returned if opening it fails.
 - Jest needs Node 22, as in CI. It fails on Node 25.
 
 ## Files nothing uses any more (not deleted)
 
 `components/`: `AdminAuthForm`, `AdminDashboard`, `DocumentUpload`, `EditProfileDialog`, `EnrichForm`, `LinkedInPostCreator`, `PapoContentRenderer`, `PapoFeed`, `ProfileNavigation`, `ProfileSidebar`, `PublicProfileHeader`, `ShareTrustScoreDialog`, `TrustScore`, `TrustScoreCard`, `admin/index`, `messaging/SignUp`, `recruiter/CandidateSearch`, `recruiter/ViewApplicantsModal`, `ui/PostFeed`, `ui/popover`, `ui/tooltip`
 
-Other: `contexts/AuthContext.tsx`, `lib/linkedin.ts`, `lib/supabaseClient.ts`, `generate_sql.mjs`, `pages/test/github-data.tsx`, `pages/recruiter/test.txt`, `README-APPLY-THIS-PATCH.md`
+Other: `contexts/AuthContext.tsx`, `lib/linkedin.ts`, `lib/supabaseClient.ts`, `generate_sql.mjs`, `README-APPLY-THIS-PATCH.md`
 
 ## What was tested
 
