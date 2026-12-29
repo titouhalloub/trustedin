@@ -36,7 +36,7 @@ export default function OrgBoard() {
     if (ok) setCards(j.cards); else setMsg(j.error);
   };
   useEffect(() => {
-    call('/api/org/mine').then(({ j }) => { if (j[0]) { setOrg(j[0]); loadProjects(j[0]); call(`/api/org/import?org=${j[0].id}`).then((r) => r.ok && setImported(r.j.filter((c: any) => c.status !== 'declined'))); } else setMsg('Create an organization first (Import candidates page).'); });
+    call('/api/org/mine').then(({ j }) => { if (j[0]) { setOrg(j[0]); loadProjects(j[0]); call(`/api/org/import?org=${j[0].id}`).then((r) => r.ok && setImported(r.j.filter((c: any) => c.status !== 'declined'))); } else setMsg('You have no organization yet. Create one on the Overview tab first.'); });
   }, []);
   useEffect(() => { if (org && project) loadCards(org, project); }, [org, project]);
 
@@ -55,7 +55,7 @@ export default function OrgBoard() {
   const requestLink = async (c: Card) => { const { ok, j } = await call('/api/org/links', 'POST', { organization_id: org!.id, candidate_id: c.candidate_id }); setMsg(ok ? 'Request sent. They accept under Settings → Organization requests.' : j.error); refresh(); };
   const editNote = (c: Card) => { const n = window.prompt('Note', c.note || ''); if (n !== null) patch(c.id, { note: n }); };
 
-  if (!org) return <main className="page">{msg || 'Loading…'}</main>;
+  if (!org) return <main className="page"><PageHeader title="Hiring board" /><OrgNav /><p className="text-sm">{msg || 'Loading…'}</p></main>;
   return (
     <main className="page space-y-4">
       <PageHeader title={`${org.name}: hiring board`} description={`Your role: ${role}`} />

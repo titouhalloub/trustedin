@@ -21,7 +21,7 @@ const BASE_CARDS = [
 
 export default function OrgHome() {
   const [orgs, setOrgs] = useState<Org[] | null>(null);
-  const [name, setName] = useState('TalentBridge');
+  const [name, setName] = useState('');
   const [msg, setMsg] = useState('');
 
   const load = async () => {
@@ -52,7 +52,7 @@ export default function OrgHome() {
         <div className="space-y-4">
           <p className="text-sm">You are not part of an organization yet. Create one to manage a team and hiring workspace.</p>
           <input className="field me-2" placeholder="Organization name" aria-label="Organization name" value={name} onChange={(e) => setName(e.target.value)} />
-          <Button size="sm" onClick={create}>Create organization</Button>
+          <Button size="sm" onClick={create} disabled={name.trim().length < 2}>Create organization</Button>
           {msg && <p className="text-sm text-destructive">{msg}</p>}
         </div>
       ) : (
