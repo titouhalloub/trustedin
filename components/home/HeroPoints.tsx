@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useVisitorT } from '@/components/platform/visitor';
 
 /** Short notes beside the headline. Each opens on hover, tap or keyboard; one stays open at a time. */
 export function HeroPoints({ points }: { points: { title: string; text: string }[] }) {
+  const { t } = useVisitorT();
   const [open, setOpen] = useState<number | null>(null);
   const [folded, setFolded] = useState<number | null>(null);
   return (
@@ -16,7 +18,7 @@ export function HeroPoints({ points }: { points: { title: string; text: string }
           onClick={() => { setFolded(open === index ? index : null); setOpen(open === index ? null : index); }}
           onPointerLeave={() => setFolded(null)}
         >
-          <strong>{point.title}</strong><span>{point.text}</span>
+          <strong>{t(point.title)}</strong> <span>{t(point.text)}</span>
         </button>
       ))}
     </div>

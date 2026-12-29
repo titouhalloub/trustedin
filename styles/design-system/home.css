@@ -74,7 +74,7 @@
 .home-nav details[open]>summary::after { transform:translateY(2px) rotate(225deg) }
 .home-tools { margin-inline-start:auto; gap:12px }
 .home-popover { position:absolute; top:calc(100% - 5px); z-index:1; min-width:240px; max-height:calc(100dvh - 84px); overflow:auto; padding:var(--ds-popover-padding); color:var(--ink) }
-.home-popover :is(a,button) { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:8px 12px; min-height:var(--ds-popover-row-height); border-radius:var(--ds-popover-row-radius); font-size:14px; line-height:20px }
+.home-popover :is(a,button) { display:flex; align-items:center; gap:12px; width:100%; text-align:start; padding:8px 12px; min-height:var(--ds-popover-row-height); border-radius:var(--ds-popover-row-radius); font-size:14px; line-height:20px }
 .home-popover :is(a,button):hover { background:var(--ds-gray-alpha-100) }
 .home-popover :focus-visible { outline-offset:-2px }
 .home-toggle { display:none }
@@ -110,7 +110,7 @@
 .home-actions { display:flex; width:100%; flex-direction:column; gap:12px; align-items:center; justify-content:center; margin-top:12px }
 .home-actions>.home-button { width:100% }
 .home-points { display:none; flex-direction:column; gap:8px; max-width:364px; width:100%; padding:32px 8px; position:relative }
-.home-point { display:block; text-align:left; font-size:16px; line-height:24px; overflow:hidden; max-height:24px; transition:max-height .2s ease-out; text-wrap:pretty }
+.home-point { display:block; text-align:start; font-size:16px; line-height:24px; overflow:hidden; max-height:24px; transition:max-height .2s ease-out; text-wrap:pretty }
 .home-point strong { font-weight:450; letter-spacing:-.32px }
 .home-point span { opacity:0; transition:opacity .3s ease-out; color:var(--muted) }
 .home-point:is([aria-expanded=true],:hover:not([data-folded])) { max-height:120px }
@@ -141,7 +141,7 @@
   .home-stage { padding-block:2.5em; flex-direction:row; justify-content:space-between }
   .home-visual { position:absolute; inset:0; width:auto; height:auto }
   .home-canvas { height:100%; max-height:min(var(--hero-canvas-max),var(--hero-zoom-freeze-h)) }
-  .home-head { gap:32px; text-align:left; align-items:flex-start }
+  .home-head { gap:32px; text-align:start; align-items:flex-start }
   .home-title { font-size:64px; line-height:64px; letter-spacing:-3.84px }
   .home-names[aria-hidden] { display:none }
   .home-caption { max-width:340px; font-size:14px; line-height:22px }
@@ -190,11 +190,11 @@
 
 .home-cards { padding:1px; margin-top:80px; container:cards / inline-size }
 .home-grid { display:grid; gap:20px; grid-template-columns:minmax(0,1fr) }
-.home-card { display:flex; position:relative; overflow:hidden; padding:20px; border-radius:6px; background:var(--paper); min-height:0; aspect-ratio:16/9; width:100%; text-align:left; isolation:isolate }
+.home-card { display:flex; position:relative; overflow:hidden; padding:20px; border-radius:6px; background:var(--paper); min-height:0; aspect-ratio:16/9; width:100%; text-align:start; isolation:isolate }
 .home-card:first-child { aspect-ratio:4/5 }
 .home-card::after { content:""; position:absolute; inset:0; border-radius:inherit; border:1px solid var(--edge); pointer-events:none; transition:border-color .15s }
 .home-card:hover::after { border-color:var(--ds-gray-alpha-500) }
-.home-card-text { position:absolute; bottom:20px; left:20px; width:100%; display:flex; flex-direction:column; gap:6px; z-index:1 }
+.home-card-text { position:absolute; bottom:20px; inset-inline-start:20px; width:100%; display:flex; flex-direction:column; gap:6px; z-index:1 }
 .home-card-text strong { font-weight:450; letter-spacing:-1.2px; font-size:24px; line-height:1.1 }
 .home-card-text span { font:400 14px/20px var(--font-sans); max-width:min(288px,65%); color:var(--muted); text-wrap:balance }
 @container cards (min-width:769px) {
@@ -211,7 +211,7 @@
 .home-footer { padding-block:40px; font-size:14px; line-height:20px }
 .home-footer nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px }
 .home-footer h2 { margin-block:12px; font:500 14px/20px var(--font-sans) }
-.home-footer :is(a,button) { display:block; width:fit-content; padding-block:4px; color:var(--muted); text-align:left; overflow-wrap:anywhere }
+.home-footer :is(a,button) { display:block; width:fit-content; padding-block:4px; color:var(--muted); text-align:start; overflow-wrap:anywhere }
 @media(min-width:601px) { .home-footer nav { grid-template-columns:repeat(3,minmax(0,1fr)) } }
 @media(min-width:961px) { .home-footer nav { grid-template-columns:repeat(4,minmax(0,1fr)) } }
 @media(min-width:1200px) { .home-footer nav { grid-template-columns:repeat(6,minmax(0,1fr)) } }
@@ -224,7 +224,7 @@
 @media(forced-colors:active) { .home-button,.home-card { border:1px solid ButtonText } }
 
 /* Trustedin artwork. Everything below replaces the sample graphics of the kit. */
-.home-skip { position:fixed; top:-90px; left:16px; z-index:500; padding:8px 12px; border-radius:6px; background:var(--panel); box-shadow:var(--ds-shadow-menu) }
+.home-skip { position:fixed; top:-90px; inset-inline-start:16px; z-index:500; padding:8px 12px; border-radius:6px; background:var(--panel); box-shadow:var(--ds-shadow-menu) }
 .home-skip:focus { top:12px }
 .home-theme { width:32px; padding:0 !important }
 .home-theme svg:first-child,:root.dark .home-theme svg:last-child { display:none }
@@ -272,7 +272,7 @@
 .home-window span { margin:16px 0 16px 16px; border-radius:6px; background:repeating-linear-gradient(var(--ds-gray-200) 0 10px,transparent 10px 24px) }
 .home-window span+span { margin-right:16px; background:linear-gradient(to top,var(--ds-blue-700) 38%,transparent 38%) 0 0/20% 100% no-repeat,linear-gradient(to top,var(--ds-blue-700) 56%,transparent 56%) 33% 0/20% 100% no-repeat,linear-gradient(to top,var(--ds-blue-700) 47%,transparent 47%) 67% 0/20% 100% no-repeat,linear-gradient(to top,var(--ds-blue-700) 82%,transparent 82%) 100% 0/20% 100% no-repeat }
 .home-papo::after { content:""; position:absolute; inset:58% -1px -1px; background:linear-gradient(to top,var(--paper) 58%,transparent) }
-.home-chat { inset:20px 20px auto auto; width:min(82%,320px); display:flex; flex-direction:column; gap:10px }
+.home-chat { top:20px; bottom:auto; inset-inline:auto 20px; width:min(82%,320px); display:flex; flex-direction:column; gap:10px }
 .home-chat span { align-self:flex-end; max-width:90%; padding:12px 14px; border-radius:18px 18px 4px 18px; font:400 13px/18px var(--font-sans); background:var(--panel); box-shadow:var(--ds-shadow-border-small) }
 .home-chat span+span { align-self:flex-start; border-radius:18px 18px 18px 4px }
 .home-rings { inset:-50% -25% -80% 33%; transform:rotate(-25deg) }
@@ -305,5 +305,21 @@
 @container cards (max-width:480px) { .home-chat span+span { display:none } }
 @container home (min-width:961px) and (max-width:1199px) { .home-points { max-width:270px; padding-inline-end:0 } }
 .home-claims .home-tag { display:block; padding:.7em 1.35em; border-bottom:1px solid var(--edge) }
-.home-art>.home-tag { position:absolute; top:4%; left:4% }
+.home-art>.home-tag { position:absolute; top:4%; inset-inline-start:4% }
 @container media (max-width:480px) { .home-claims>div { padding-block:.6em } .home-claims .home-tag { padding-block:.45em } }
+
+/* Right to left: Arabic letters are joined, so they are never spaced apart, and moving parts go the other way. */
+.home[dir=rtl] { font-family:var(--font-sans),"Segoe UI","SF Arabic","Noto Sans Arabic",Tahoma,sans-serif }
+.home[dir=rtl] :is(h1,h2,p,a,b,strong,span,small,li,button) { letter-spacing:0; font-family:inherit }
+.home[dir=rtl] .home-names { animation-name:home-marquee-rtl }
+.home[dir=rtl] .home-title { line-height:1.25 }
+.home[dir=rtl] .home-display { line-height:1.3 }
+.home[dir=rtl] .home-chat span { border-radius:18px 18px 18px 4px }
+.home[dir=rtl] .home-chat span+span { border-radius:18px 18px 4px 18px }
+@keyframes home-marquee-rtl { to { transform:translateX(calc(100% + var(--marquee-gap))) } }
+
+/* Between tablet and desktop, longer languages wrap before they reach the dial. */
+@container home (min-width:961px) and (max-width:1199px) {
+  .home-head { max-width:34cqw }
+  .home-actions { width:100%; flex-wrap:wrap }
+}

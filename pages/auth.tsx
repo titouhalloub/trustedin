@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ReloadIcon } from '@radix-ui/react-icons';
+import { VisitorLanguage, rich, useVisitorT } from '@/components/platform/visitor';
+import { cn } from '@/lib/utils';
 import { getBaseUrl } from '@/lib/baseUrl';
 import { DEFAULT_SIGNED_IN_PATH, rememberNextPath, safeRedirectPath } from '@/lib/routes';
 import { Eye, EyeOff, Linkedin } from "lucide-react";
@@ -38,6 +40,7 @@ export default function AuthPage() {
   const [resendNote, setResendNote] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { t, lang, dir } = useVisitorT();
   const supabase = useSupabaseClient();
 
   const nextPath = safeRedirectPath(router.query.redirect);
@@ -192,11 +195,11 @@ export default function AuthPage() {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12">
-      <Head><title>{`${tab === 'login' ? 'Sign in' : 'Create your profile'} · Trustedin`}</title></Head>
+    <main lang={lang} dir={dir} className={cn('flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12', dir === 'rtl' && 'font-arabic')}>
+      <Head><title>{`${tab === 'login' ? t('Sign in') : t('Create your profile')} · Trustedin`}</title></Head>
       <Logo />
       <div className="mt-8 w-full max-w-sm">
-        <h1 className="mb-6 text-center text-2xl font-semibold tracking-[-0.96px]">{tab === 'login' ? 'Sign in' : 'Create your profile'}</h1>
+        <h1 className="mb-6 text-center text-2xl font-semibold tracking-[-0.96px] rtl:tracking-normal">{tab === 'login' ? t('Sign in') : t('Create your profile')}</h1>
         <Card>
           <CardContent className="pt-4 sm:pt-5">
             <Tabs value={tab} onValueChange={(value) => {
@@ -205,29 +208,29 @@ export default function AuthPage() {
               setMessage(null);
             }} className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Sign in</TabsTrigger>
-                <TabsTrigger value="signup">Create account</TabsTrigger>
+                <TabsTrigger value="login">{t('Sign in')}</TabsTrigger>
+                <TabsTrigger value="signup">{t('Create account')}</TabsTrigger>
               </TabsList>
             </Tabs>
 
             {sentTo ? (
               <div className="mt-6 space-y-3 text-center" role="status" aria-live="polite">
-                <h2 className="text-base font-semibold">Check your inbox</h2>
+                <h2 className="text-base font-semibold">{t('Check your inbox')}</h2>
                 <p className="text-sm">
-                  We sent a confirmation link to <strong>{sentTo}</strong>. Open it to activate your account.
+                  {rich(t('We sent a confirmation link to {email}. Open it to activate your account.'), { email: <strong><bdi>{sentTo}</bdi></strong> })}
                 </p>
-                <p className="text-[13px] text-muted-foreground">It can take a minute. If you don&apos;t see it, check your spam folder.</p>
-                {resendNote && <p className="text-[13px]">{resendNote}</p>}
+                <p className="text-[13px] text-muted-foreground">{t('It can take a minute. If it is not there, check your spam folder.')}</p>
+                {resendNote && <p className="text-[13px]">{t(resendNote)}</p>}
                 <div className="flex flex-col gap-2 pt-1">
-                  <Button type="button" variant="outline" onClick={handleResend} disabled={loading}>Resend the email</Button>
-                  <Button type="button" variant="ghost" onClick={() => { setSentTo(null); setResendNote(null); setMessage(null); }}>Use a different email</Button>
+                  <Button type="button" variant="outline" onClick={handleResend} disabled={loading}>{t('Resend the email')}</Button>
+                  <Button type="button" variant="ghost" onClick={() => { setSentTo(null); setResendNote(null); setMessage(null); }}>{t('Use a different email')}</Button>
                 </div>
               </div>
             ) : (
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {/* Email */}
               <div className="grid gap-2">
-                <Label htmlFor="email">Email address</Label>
+                <Label htmlFor="email">{t('Email address')}</Label>
                 <Input
                   id="email"
                   autoComplete="email"
@@ -240,7 +243,7 @@ export default function AuthPage() {
 
               {/* Password */}
               <div className="grid gap-2 relative">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t('Password')}</Label>
                 <div className="relative">
                   <Input
                     className="pe-10"
@@ -253,7 +256,7 @@ export default function AuthPage() {
                   />
                   <button
                     type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('Hide password') : t('Show password')}
                     onClick={() => setShowPassword(prev => !prev)}
                     className="absolute inset-y-0 end-0 grid w-10 place-items-center text-muted-foreground"
                   >
@@ -267,7 +270,7 @@ export default function AuthPage() {
                     disabled={loading}
                     className="justify-self-end text-sm text-link hover:underline"
                   >
-                    Forgot password?
+                    {t('Forgot password?')}
                   </button>
                 )}
               </div>
@@ -275,7 +278,7 @@ export default function AuthPage() {
               {/* Repeat password (Signup only) */}
               {tab === 'signup' && (
                 <div className="grid gap-2 relative">
-                  <Label htmlFor="confirmPassword">Repeat password</Label>
+                  <Label htmlFor="confirmPassword">{t('Repeat password')}</Label>
                   <div className="relative">
                     <Input
                       className="pe-10"
@@ -288,7 +291,7 @@ export default function AuthPage() {
                     />
                     <button
                       type="button"
-                      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                      aria-label={showConfirmPassword ? t('Hide password') : t('Show password')}
                       onClick={() => setShowConfirmPassword(prev => !prev)}
                       className="absolute inset-y-0 end-0 grid w-10 place-items-center text-muted-foreground"
                     >
@@ -300,7 +303,7 @@ export default function AuthPage() {
 
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? <ReloadIcon className="me-2 h-4 w-4 animate-spin" /> :
-                  (tab === 'login' ? 'Sign in' : 'Create account')}
+                  (tab === 'login' ? t('Sign in') : t('Create account'))}
               </Button>
 
               {/* Divider */}
@@ -310,33 +313,35 @@ export default function AuthPage() {
                 </div>
                 <div className="relative flex justify-center text-xs">
                   <span className="bg-card px-2 text-muted-foreground">
-                    or
+                    {t('or')}
                   </span>
                 </div>
               </div>
 
               {/* Google Login / Signup (one flow: Google creates the account on first use) */}
               <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} type="button" disabled={loading}>
-                <GoogleLogo /> Continue with Google
+                <GoogleLogo /> {t('Continue with {name}', { name: 'Google' })}
               </Button>
 
               {/* LinkedIn Login */}
               <Button variant="outline" className="w-full" onClick={handleLinkedInSignIn} type="button">
-                <Linkedin className="me-2 h-4 w-4" /> Continue with LinkedIn
+                <Linkedin className="me-2 h-4 w-4" /> {t('Continue with {name}', { name: 'LinkedIn' })}
               </Button>
 
               {tab === 'signup' && (
                 <p className="text-center text-xs text-muted-foreground">
-                  By creating an account you agree to the <Link href="/terms" className="underline">Terms</Link> and{' '}
-                  <Link href="/privacy" className="underline">Privacy Policy</Link>.
+                  {rich(t('By creating an account you agree to the {terms} and the {privacy}.'), {
+                    terms: <Link href="/terms" className="underline">{t('Terms of use')}</Link>, privacy: <Link href="/privacy" className="underline">{t('Privacy policy')}</Link>,
+                  })}
                 </p>
               )}
-              {error && <p role="alert" className="text-center text-sm text-destructive">{error}</p>}
-              {message && <p role="status" className="text-center text-sm text-success">{message}</p>}
+              {error && <p role="alert" className="text-center text-sm text-destructive">{t(error)}</p>}
+              {message && <p role="status" className="text-center text-sm text-success">{t(message)}</p>}
             </form>
             )}
           </CardContent>
         </Card>
+        <VisitorLanguage className="mx-auto mt-6 block" />
       </div>
     </main>
   );
