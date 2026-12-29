@@ -33,7 +33,7 @@ export default function OrgCredentials() {
   };
   const revoke = async (id: string) => { const { ok, j } = await call(`/api/org/credentials?org=${org!.id}&id=${id}`, { method: 'DELETE' }); setMsg(ok ? 'Revoked.' : j.error); if (ok) load(org!.id); };
 
-  if (!org || !data) return <main className="page">{msg || 'Loading…'}</main>;
+  if (!org || !data) return <main className="page"><PageHeader title="Partner credentials" /><OrgNav /><p className="text-sm">{msg || 'Loading…'}</p></main>;
   return (
     <main className="mx-auto max-w-3xl p-6 space-y-5">
       <PageHeader title={`${org.name}: partner credentials`} />
