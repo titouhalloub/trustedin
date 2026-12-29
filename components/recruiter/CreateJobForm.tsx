@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import 'react-quill-new/dist/quill.snow.css'; // Import editor styles
@@ -10,6 +11,7 @@ import 'react-quill-new/dist/quill.snow.css'; // Import editor styles
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
 export const CreateJobForm = () => {
+  const { t } = useT();
   const router = useRouter();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -59,12 +61,12 @@ export const CreateJobForm = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Job Details</CardTitle>
+        <CardTitle>{t('Job Details')}</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            placeholder="Job Title"
+            placeholder={t('Job Title')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
@@ -75,15 +77,15 @@ export const CreateJobForm = () => {
             onChange={setDescription}
             modules={modules}
             formats={formats}
-            placeholder="Job Description (add styles, links, and images...)"
+            placeholder={t('Job Description (add styles, links, and images...)')}
           />
           <Input
-            placeholder="Location"
+            placeholder={t('Location')}
             value={location}
             onChange={(e) => setLocation(e.target.value)}
           />
           <Button type="submit" disabled={isLoading}>
-            {isLoading ? 'Creating...' : 'Create Job'}
+            {t(isLoading ? 'Creating…' : 'Create job')}
           </Button>
         </form>
       </CardContent>

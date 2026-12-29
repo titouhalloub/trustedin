@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { useT } from '@/components/platform/kit';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { APPLICATION_STATUSES } from '@/lib/jobs';
@@ -11,6 +12,7 @@ import { UserAvatar } from '@/components/UserAvatar';
 const pipelineStatuses = APPLICATION_STATUSES;
 
 export const CandidatePipeline = ({ applicants: initialApplicants }: { applicants: any[] }) => {
+  const { t, label } = useT();
   const [applicants, setApplicants] = useState(initialApplicants);
   const { toast } = useToast();
 
@@ -45,7 +47,7 @@ export const CandidatePipeline = ({ applicants: initialApplicants }: { applicant
     if (!response?.ok) {
       setStatus(previous);
       const answer = await response?.json().catch(() => null);
-      toast({ variant: 'destructive', title: 'Status not saved', description: answer?.error || 'Please try again.' });
+      toast({ variant: 'destructive', title: t('Status not saved'), description: t(answer?.error || 'Please try again.') });
     }
   };
 
@@ -60,7 +62,7 @@ export const CandidatePipeline = ({ applicants: initialApplicants }: { applicant
                 {...provided.droppableProps}
                 className="min-w-0 rounded-md bg-muted/50 p-3"
               >
-                <h2 className="mb-3 flex justify-between text-sm font-medium"><span className="capitalize">{status}</span><span className="tabular-nums text-muted-foreground">{applicants.filter((app) => app.status === status).length}</span></h2>
+                <h2 className="mb-3 flex justify-between text-sm font-medium"><span>{label(`stage_${status}`)}</span><span className="tabular-nums text-muted-foreground">{applicants.filter((app) => app.status === status).length}</span></h2>
                 {applicants
                   .filter((app) => app.status === status)
                   .map((applicant, index) => (
@@ -82,14 +84,14 @@ export const CandidatePipeline = ({ applicants: initialApplicants }: { applicant
                                 </div>
                               </div>
                               <div>
-                                <label className="sr-only" htmlFor={`status-${applicant.id}`}>Status of {applicant.candidate.full_name}</label>
+                                <label className="sr-only" htmlFor={`status-${applicant.id}`}>{t('Status of {name}', { name: applicant.candidate.full_name })}</label>
                                 <select
                                   id={`status-${applicant.id}`}
                                   value={applicant.status}
                                   onChange={(event) => moveTo(applicant.id.toString(), event.target.value)}
-                                  className="h-8 w-full rounded-md border bg-background px-2 text-sm capitalize"
+                                  className="h-8 w-full rounded-md border bg-background px-2 text-sm"
                                 >
-                                  {pipelineStatuses.map((option) => <option key={option} value={option}>{option}</option>)}
+                                  {pipelineStatuses.map((option) => <option key={option} value={option}>{label(`stage_${option}`)}</option>)}
                                 </select>
                               </div>
                             </CardContent>

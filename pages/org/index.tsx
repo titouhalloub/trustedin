@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge';
-import { PageHeader } from '@/components/PageHeader';
+import { PlatformPage, useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -20,6 +20,7 @@ const BASE_CARDS = [
 ];
 
 export default function OrgHome() {
+  const { t, label } = useT();
   const [orgs, setOrgs] = useState<Org[] | null>(null);
   const [name, setName] = useState('');
   const [msg, setMsg] = useState('');
@@ -38,21 +39,19 @@ export default function OrgHome() {
       body: JSON.stringify({ name }),
     });
     const j = await r.json();
-    if (!r.ok) return setMsg(j.error);
+    if (!r.ok) return setMsg(t(j.error));
     setName('');
     setMsg('');
     load();
   };
 
   return (
-    <main className="page">
-      <PageHeader title={'Your organizations'} />
-      <OrgNav />
-      {orgs === null ? <p>Loading…</p> : orgs.length === 0 ? (
+    <PlatformPage title={t('Your organizations')} nav={<OrgNav />}>
+      {orgs === null ? <p>{t('Loading…')}</p> : orgs.length === 0 ? (
         <div className="space-y-4">
-          <p className="text-sm">You are not part of an organization yet. Create one to manage a team and hiring workspace.</p>
-          <input className="field me-2" placeholder="Organization name" aria-label="Organization name" value={name} onChange={(e) => setName(e.target.value)} />
-          <Button size="sm" onClick={create} disabled={name.trim().length < 2}>Create organization</Button>
+          <p className="text-sm">{t('You are not part of an organization yet. Create one to manage a team and hiring workspace.')}</p>
+          <input className="field me-2" placeholder={t('Organization name')} aria-label={t('Organization name')} value={name} onChange={(e) => setName(e.target.value)} />
+          <Button size="sm" onClick={create} disabled={name.trim().length < 2}>{t('Create organization')}</Button>
           {msg && <p className="text-sm text-destructive">{msg}</p>}
         </div>
       ) : (
@@ -72,18 +71,18 @@ export default function OrgHome() {
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-semibold">{org.name}</h2>
-                    <p className="text-sm text-muted-foreground">Your role: {org.role}</p>
+                    <p className="text-sm text-muted-foreground">{t('Your role: {role}', { role: label(`role_${org.role}`) })}</p>
                   </div>
                   <div className="flex flex-wrap gap-2 text-xs">
-                    {org.customer_status === 'active' && <Badge variant="info">Enterprise customer</Badge>}
-                    {org.partner_status === 'approved' && <Badge variant="success">Approved partner</Badge>}
+                    {org.customer_status === 'active' && <Badge variant="info">{t('Enterprise customer')}</Badge>}
+                    {org.partner_status === 'approved' && <Badge variant="success">{t('Approved partner')}</Badge>}
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {cards.map((card) => (
                     <Link key={card.href} href={card.href} className="rounded-md border p-4 hover:bg-accent">
-                      <h3 className="mb-1 text-sm font-medium">{card.title}</h3>
-                      <p className="text-sm text-muted-foreground">{card.text}</p>
+                      <h3 className="mb-1 text-sm font-medium">{t(card.title)}</h3>
+                      <p className="text-sm text-muted-foreground">{t(card.text)}</p>
                     </Link>
                   ))}
                 </div>
@@ -92,6 +91,6 @@ export default function OrgHome() {
           })}
         </div>
       )}
-    </main>
+    </PlatformPage>
   );
 }

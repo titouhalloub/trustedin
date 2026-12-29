@@ -8,19 +8,19 @@ import { LANGUAGES, dirOf, isLanguage } from '../languages';
 const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => { const path = join(dir, name); return statSync(path).isDirectory() ? files(path) : [path]; });
 const TEXT = `'((?:[^'\\\\]|\\\\.)*)'`;
 const all = (source: string, pattern: string) => [...source.matchAll(new RegExp(pattern, 'g'))].flatMap((m) => m.slice(1).filter((x) => x !== undefined)).map((x) => x.replace(/\\'/g, "'"));
-const screens = [...files('components/platform'), ...files('pages')].filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(f, 'utf8')).filter((s) => s.includes('useT'));
-const server = ['lib/platform/server.ts', ...files('pages/api/v1')].map((f) => readFileSync(f, 'utf8'));
+const screens = [...files('components'), ...files('pages')].filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(f, 'utf8')).filter((s) => s.includes('useT'));
+const server = ['lib/platform/server.ts', ...files('pages/api/v1'), ...files('pages/api/org'), ...files('pages/api/recruiter')].map((f) => readFileSync(f, 'utf8'));
 
-const menus = ['components/PeopleQuickSearch.tsx', 'components/AppShell.tsx', 'components/org/OrgNav.tsx', 'pages/recruiter/RecruiterDashboardLayout.tsx'].map((f) => readFileSync(f, 'utf8'));
+const menus = ['components/PeopleQuickSearch.tsx', 'components/AppShell.tsx', 'components/org/OrgNav.tsx', 'pages/recruiter/RecruiterDashboardLayout.tsx', 'pages/recruiter/dashboard.tsx', 'pages/org/index.tsx'].map((f) => readFileSync(f, 'utf8'));
 
 describe('Texts in every language', () => {
   it('has every text of every page', () => {
-    const used = new Set([...screens, ...menus].flatMap((s) => [...all(s, `\\bt\\(\\s*${TEXT}`), ...all(s, `\\bt\\([^'()]*\\? ${TEXT} : ${TEXT}`)]));
+    const used = new Set([...screens, ...menus].flatMap((s) => [...all(s, `\\bt\\(\\s*${TEXT}`), ...all(s, `\\bt\\([^()\\n]*?\\? ${TEXT} : ${TEXT}`), ...all(s, `setMsg\\((?:ok \\? )?${TEXT}`)]));
     expect(used.size).toBeGreaterThan(400);
-    expect([...used].filter((text) => !TEXTS[text])).toEqual([]);
+    expect([...used].filter((text) => text && !TEXTS[text])).toEqual([]);
   });
   it('has every menu name', () => {
-    const used = menus.flatMap((s) => all(s, `(?:label|title|name): ${TEXT}`));
+    const used = menus.flatMap((s) => all(s, `(?:label|title|name|text): ${TEXT}`));
     expect(used.length).toBeGreaterThan(40); expect([...new Set(used)].filter((text) => !TEXTS[text])).toEqual([]);
   });
   it('has every message the server can send', () => {

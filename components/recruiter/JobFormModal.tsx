@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
+import { useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -53,6 +54,7 @@ interface JobFormModalProps {
 }
 
 export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps) => {
+  const { t, lang, dir } = useT();
   const supabase = useSupabaseClient();
   const user = useUser();
   const { toast } = useToast();
@@ -149,11 +151,11 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
     e.preventDefault();
     if (!user) return;
     if (applicationMethod !== 'platform' && applyAction({ title, application_method: applicationMethod, application_contact: applicationContact }).kind === 'none') {
-      toast({ variant: 'destructive', title: 'Check how candidates apply', description: applicationMethod === 'email' ? 'Enter a valid email address.' : 'Enter a full web address that starts with https://' });
+      toast({ variant: 'destructive', title: t('Check how candidates apply'), description: t(applicationMethod === 'email' ? 'Enter a valid email address.' : 'Enter a full web address that starts with https://') });
       return;
     }
     if (salaryMin && salaryMax && salaryMin > salaryMax) {
-      toast({ variant: 'destructive', title: 'Check the salary', description: 'The minimum is higher than the maximum.' });
+      toast({ variant: 'destructive', title: t('Check the salary'), description: t('The minimum is higher than the maximum.') });
       return;
     }
     setIsLoading(true);
@@ -174,9 +176,9 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
     setIsLoading(false);
 
     if (error) {
-      toast({ title: 'Error saving job', description: error.message, variant: 'destructive' });
+      toast({ title: t('Error saving job'), description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: `Job ${job ? 'updated' : 'created'} successfully!` });
+      toast({ title: t('Saved.') });
       onSave(); // Trigger refresh
       onClose();
     }
@@ -184,59 +186,59 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent lang={lang} dir={dir} className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>{job ? 'Edit Job' : 'Create New Job'}</DialogTitle>
-            <DialogDescription>Fill in the details for your job posting.</DialogDescription>
+            <DialogTitle>{t(job ? 'Edit job' : 'Create a new job')}</DialogTitle>
+            <DialogDescription>{t('Fill in the details for your job posting.')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-6 py-4">
             <Card>
-              <CardHeader><CardTitle>Core Details</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t('Core Details')}</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {organizations.length > 0 && <div className="space-y-2 md:col-span-2"><Label htmlFor="organizationId">Publishing organization</Label>
+                {organizations.length > 0 && <div className="space-y-2 md:col-span-2"><Label htmlFor="organizationId">{t('Publishing organization')}</Label>
                   <Select value={organizationId.toString()} onValueChange={(v) => setOrganizationId(v === 'personal' ? '' : Number(v))}>
-                    <SelectTrigger id="organizationId"><SelectValue placeholder="Choose an organization" /></SelectTrigger>
+                    <SelectTrigger id="organizationId"><SelectValue placeholder={t('Choose an organization')} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="personal">Personal listing</SelectItem>
+                      <SelectItem value="personal">{t('Personal listing')}</SelectItem>
                       {organizations.filter(o => o.role === 'owner' || o.role === 'recruiter').map(o => <SelectItem key={o.id} value={o.id.toString()}>{o.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>}
-                <div className="space-y-2 md:col-span-2"><Label htmlFor="projectId">Project (Optional)</Label>
+                <div className="space-y-2 md:col-span-2"><Label htmlFor="projectId">{t('Project (Optional)')}</Label>
                   <Select value={projectId?.toString()} onValueChange={(v) => setProjectId(v === 'none' ? '' : (v ? Number(v) : ''))}>
-                    <SelectTrigger id="projectId"><SelectValue placeholder="Assign to a project" /></SelectTrigger>
+                    <SelectTrigger id="projectId"><SelectValue placeholder={t('Assign to a project')} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">No Project</SelectItem>
+                      <SelectItem value="none">{t('No Project')}</SelectItem>
                       {projects.map(p => (
                         <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2"><Label htmlFor="title">Job Title</Label><Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} required /></div>
-                <div className="space-y-2"><Label htmlFor="location">Location</Label><Input id="location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g., San Francisco, CA or Remote" /></div>
-                <div className="space-y-2"><Label htmlFor="employmentType">Employment Type</Label>
+                <div className="space-y-2"><Label htmlFor="title">{t('Job Title')}</Label><Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} required /></div>
+                <div className="space-y-2"><Label htmlFor="location">{t('Location')}</Label><Input id="location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t('e.g., San Francisco, CA or Remote')} /></div>
+                <div className="space-y-2"><Label htmlFor="employmentType">{t('Employment Type')}</Label>
                   <Select value={employmentType} onValueChange={(v) => setEmploymentType(v as Job['employment_type'])}>
-                    <SelectTrigger id="employmentType"><SelectValue placeholder="Select type" /></SelectTrigger>
+                    <SelectTrigger id="employmentType"><SelectValue placeholder={t('Select type')} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="full-time">Full-time</SelectItem>
-                      <SelectItem value="part-time">Part-time</SelectItem>
-                      <SelectItem value="contract">Contract</SelectItem>
-                      <SelectItem value="internship">Internship</SelectItem>
-                      <SelectItem value="freelance">Freelance</SelectItem>
+                      <SelectItem value="full-time">{t('Full-time')}</SelectItem>
+                      <SelectItem value="part-time">{t('Part-time')}</SelectItem>
+                      <SelectItem value="contract">{t('Contract work')}</SelectItem>
+                      <SelectItem value="internship">{t('Internship')}</SelectItem>
+                      <SelectItem value="freelance">{t('Freelance')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2"><Label htmlFor="seniorityLevel">Seniority Level</Label>
+                <div className="space-y-2"><Label htmlFor="seniorityLevel">{t('Seniority Level')}</Label>
                   <Select value={seniorityLevel} onValueChange={(v) => setSeniorityLevel(v as Job['seniority_level'])}>
-                    <SelectTrigger id="seniorityLevel"><SelectValue placeholder="Select level" /></SelectTrigger>
+                    <SelectTrigger id="seniorityLevel"><SelectValue placeholder={t('Select level')} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="junior">Junior</SelectItem>
-                      <SelectItem value="mid-level">Mid-level</SelectItem>
-                      <SelectItem value="senior">Senior</SelectItem>
-                      <SelectItem value="lead">Lead</SelectItem>
-                      <SelectItem value="director">Director / Executive</SelectItem>
+                      <SelectItem value="junior">{t('Junior')}</SelectItem>
+                      <SelectItem value="mid-level">{t('Mid-level')}</SelectItem>
+                      <SelectItem value="senior">{t('Senior')}</SelectItem>
+                      <SelectItem value="lead">{t('Lead')}</SelectItem>
+                      <SelectItem value="director">{t('Director / Executive')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -244,18 +246,18 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
             </Card>
 
             <Card>
-              <CardHeader><CardTitle>Compensation</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t('Compensation')}</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="space-y-2"><Label htmlFor="salaryMin">Min Salary</Label><Input id="salaryMin" type="number" value={salaryMin} onChange={(e) => setSalaryMin(e.target.value === '' ? '' : Number(e.target.value))} placeholder="e.g., 80000" /></div>
-                <div className="space-y-2"><Label htmlFor="salaryMax">Max Salary</Label><Input id="salaryMax" type="number" value={salaryMax} onChange={(e) => setSalaryMax(e.target.value === '' ? '' : Number(e.target.value))} placeholder="e.g., 120000" /></div>
-                <div className="space-y-2"><Label htmlFor="salaryCurrency">Currency</Label><Input id="salaryCurrency" value={salaryCurrency} onChange={(e) => setSalaryCurrency(e.target.value)} placeholder="e.g., USD" /></div>
-                <div className="space-y-2"><Label htmlFor="salaryType">Salary Type</Label>
+                <div className="space-y-2"><Label htmlFor="salaryMin">{t('Min Salary')}</Label><Input id="salaryMin" type="number" value={salaryMin} onChange={(e) => setSalaryMin(e.target.value === '' ? '' : Number(e.target.value))} placeholder={t('e.g., 80000')} /></div>
+                <div className="space-y-2"><Label htmlFor="salaryMax">{t('Max Salary')}</Label><Input id="salaryMax" type="number" value={salaryMax} onChange={(e) => setSalaryMax(e.target.value === '' ? '' : Number(e.target.value))} placeholder={t('e.g., 120000')} /></div>
+                <div className="space-y-2"><Label htmlFor="salaryCurrency">{t('Currency')}</Label><Input id="salaryCurrency" value={salaryCurrency} onChange={(e) => setSalaryCurrency(e.target.value)} placeholder={t('e.g., USD')} /></div>
+                <div className="space-y-2"><Label htmlFor="salaryType">{t('Salary Type')}</Label>
                   <Select value={salaryType} onValueChange={(v) => setSalaryType(v as Job['salary_type'])}>
-                    <SelectTrigger id="salaryType"><SelectValue placeholder="Select type" /></SelectTrigger>
+                    <SelectTrigger id="salaryType"><SelectValue placeholder={t('Select type')} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="annual">Annual</SelectItem>
-                      <SelectItem value="monthly">Monthly</SelectItem>
-                      <SelectItem value="hourly">Hourly</SelectItem>
+                      <SelectItem value="annual">{t('Annual')}</SelectItem>
+                      <SelectItem value="monthly">{t('Monthly')}</SelectItem>
+                      <SelectItem value="hourly">{t('Hourly')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -263,38 +265,38 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
             </Card>
 
             <Card>
-              <CardHeader><CardTitle>Job Content</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t('Job Content')}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2"><Label htmlFor="description">Job Description</Label><Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} required rows={6} placeholder="Provide a general overview of the role." /></div>
-                <div className="space-y-2"><Label htmlFor="responsibilities">Responsibilities</Label><Textarea id="responsibilities" value={responsibilities} onChange={(e) => setResponsibilities(e.target.value)} rows={4} placeholder="List key responsibilities..." /></div>
-                <div className="space-y-2"><Label htmlFor="requirements">Requirements / Qualifications</Label><Textarea id="requirements" value={requirements} onChange={(e) => setRequirements(e.target.value)} rows={4} placeholder="List necessary qualifications..." /></div>
-                <div className="space-y-2"><Label htmlFor="benefits">Benefits / Perks</Label><Textarea id="benefits" value={benefits} onChange={(e) => setBenefits(e.target.value)} rows={3} placeholder="What do you offer?" /></div>
+                <div className="space-y-2"><Label htmlFor="description">{t('Job Description')}</Label><Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} required rows={6} placeholder={t('Provide a general overview of the role.')} /></div>
+                <div className="space-y-2"><Label htmlFor="responsibilities">{t('Responsibilities')}</Label><Textarea id="responsibilities" value={responsibilities} onChange={(e) => setResponsibilities(e.target.value)} rows={4} placeholder={t('List key responsibilities...')} /></div>
+                <div className="space-y-2"><Label htmlFor="requirements">{t('Requirements / Qualifications')}</Label><Textarea id="requirements" value={requirements} onChange={(e) => setRequirements(e.target.value)} rows={4} placeholder={t('List necessary qualifications...')} /></div>
+                <div className="space-y-2"><Label htmlFor="benefits">{t('Benefits / Perks')}</Label><Textarea id="benefits" value={benefits} onChange={(e) => setBenefits(e.target.value)} rows={3} placeholder={t('What do you offer?')} /></div>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader><CardTitle>Application & Settings</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{t('Application & Settings')}</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2"><Label htmlFor="applicationMethod">Application Method</Label>
+                <div className="space-y-2"><Label htmlFor="applicationMethod">{t('Application Method')}</Label>
                   <Select value={applicationMethod} onValueChange={(v) => setApplicationMethod(v as Job['application_method'])}>
-                    <SelectTrigger id="applicationMethod"><SelectValue placeholder="Select method" /></SelectTrigger>
+                    <SelectTrigger id="applicationMethod"><SelectValue placeholder={t('Select method')} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="platform">Apply on Trustedin</SelectItem>
-                      <SelectItem value="url">External URL</SelectItem>
-                      <SelectItem value="email">Email</SelectItem>
+                      <SelectItem value="platform">{t('Apply on Trustedin')}</SelectItem>
+                      <SelectItem value="url">{t('External URL')}</SelectItem>
+                      <SelectItem value="email">{t('Email')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                {applicationMethod !== 'platform' && <div className="space-y-2"><Label htmlFor="applicationContact">Application URL or Email</Label><Input id="applicationContact" value={applicationContact} onChange={(e) => setApplicationContact(e.target.value)} placeholder="https://... or jobs@..." /></div>}
+                {applicationMethod !== 'platform' && <div className="space-y-2"><Label htmlFor="applicationContact">{t('Application URL or Email')}</Label><Input id="applicationContact" value={applicationContact} onChange={(e) => setApplicationContact(e.target.value)} placeholder={t('https://... or jobs@...')} /></div>}
               </CardContent>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
-                <div className="space-y-2"><Label htmlFor="status">Job Status</Label>
+                <div className="space-y-2"><Label htmlFor="status">{t('Job Status')}</Label>
                   <Select value={status} onValueChange={(value) => setStatus(value as 'draft' | 'open' | 'closed' | 'archived')}>
-                    <SelectTrigger id="status"><SelectValue placeholder="Select status" /></SelectTrigger>
+                    <SelectTrigger id="status"><SelectValue placeholder={t('Select status')} /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="draft">Draft</SelectItem>
-                      <SelectItem value="open">Open (Visible to candidates)</SelectItem>
-                      <SelectItem value="closed">Closed</SelectItem>
+                      <SelectItem value="draft">{t('Draft')}</SelectItem>
+                      <SelectItem value="open">{t('Open (Visible to candidates)')}</SelectItem>
+                      <SelectItem value="closed">{t('Closed')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -302,10 +304,10 @@ export const JobFormModal = ({ isOpen, onClose, onSave, job }: JobFormModalProps
             </Card>
           </div>
           <DialogFooter>
-            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+            <DialogClose asChild><Button type="button" variant="outline">{t('Cancel')}</Button></DialogClose>
             <Button type="submit" disabled={isLoading}>
               {isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              {job ? 'Save Changes' : 'Create Job'}
+              {t(job ? 'Save changes' : 'Create job')}
             </Button>
           </DialogFooter>
         </form>

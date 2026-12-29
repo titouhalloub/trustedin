@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
+import { useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -24,6 +25,7 @@ interface ProjectFormModalProps {
 }
 
 export const ProjectFormModal = ({ isOpen, onClose, onSave, project }: ProjectFormModalProps) => {
+  const { t, lang, dir } = useT();
   const supabase = useSupabaseClient();
   const user = useUser();
   const { toast } = useToast();
@@ -65,9 +67,9 @@ export const ProjectFormModal = ({ isOpen, onClose, onSave, project }: ProjectFo
     setIsLoading(false);
 
     if (error) {
-      toast({ title: 'Error saving project', description: error.message, variant: 'destructive' });
+      toast({ title: t('Error saving project'), description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: `Project ${project ? 'updated' : 'created'} successfully!` });
+      toast({ title: t('Saved.') });
       onSave();
       onClose();
     }
@@ -75,20 +77,20 @@ export const ProjectFormModal = ({ isOpen, onClose, onSave, project }: ProjectFo
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent lang={lang} dir={dir} className="sm:max-w-[500px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>{project ? 'Edit Project' : 'Create New Project'}</DialogTitle>
-            <DialogDescription>Organize your jobs and candidates into projects.</DialogDescription>
+            <DialogTitle>{t(project ? 'Edit project' : 'Create a new project')}</DialogTitle>
+            <DialogDescription>{t('Organize your jobs and candidates into projects.')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="space-y-2"><Label htmlFor="name">Project Name</Label><Input id="name" value={name} onChange={(e) => setName(e.target.value)} required /></div>
-            <div className="space-y-2"><Label htmlFor="description">Description (Optional)</Label><Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} /></div>
-            <div className="space-y-2"><Label htmlFor="status">Status</Label><Select value={status} onValueChange={(value: 'active' | 'archived' | 'completed') => setStatus(value)}><SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="completed">Completed</SelectItem><SelectItem value="archived">Archived</SelectItem></SelectContent></Select></div>
+            <div className="space-y-2"><Label htmlFor="name">{t('Project Name')}</Label><Input id="name" value={name} onChange={(e) => setName(e.target.value)} required /></div>
+            <div className="space-y-2"><Label htmlFor="description">{t('Description (Optional)')}</Label><Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} /></div>
+            <div className="space-y-2"><Label htmlFor="status">{t('Status')}</Label><Select value={status} onValueChange={(value: 'active' | 'archived' | 'completed') => setStatus(value)}><SelectTrigger><SelectValue placeholder={t('Select status')} /></SelectTrigger><SelectContent><SelectItem value="active">{t('Active')}</SelectItem><SelectItem value="completed">{t('Completed')}</SelectItem><SelectItem value="archived">{t('Archived')}</SelectItem></SelectContent></Select></div>
           </div>
           <DialogFooter>
-            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-            <Button type="submit" disabled={isLoading}>{isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{project ? 'Save Changes' : 'Create Project'}</Button>
+            <DialogClose asChild><Button type="button" variant="outline">{t('Cancel')}</Button></DialogClose>
+            <Button type="submit" disabled={isLoading}>{isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{t(project ? 'Save changes' : 'Create project')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
