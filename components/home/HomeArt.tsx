@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { BadgeCheck, Circle, Clock, FileCheck2, UserRound, UsersRound } from 'lucide-react';
+import { useVisitorT } from '@/components/platform/visitor';
 import markLight from '@/assets/logo-mark.svg';
 import markDark from '@/assets/logo-mark-dark.svg';
 
@@ -7,6 +8,7 @@ import markDark from '@/assets/logo-mark-dark.svg';
 const EXAMPLE_SCORE = 742;
 
 export function HeroMark() {
+  const { t } = useVisitorT();
   return (
     <div className="home-visual" aria-hidden="true">
       <div className="home-canvas">
@@ -16,7 +18,7 @@ export function HeroMark() {
         </svg>
         <Image src={markLight} alt="" width={256} height={256} priority className="home-mark dark:hidden" />
         <Image src={markDark} alt="" width={256} height={256} className="home-mark hidden dark:block" />
-        <span className="home-example">Example score<br />{EXAMPLE_SCORE} of 1,000</span>
+        <span className="home-example">{t('Example score')}<br />{t('{n} of 1,000', { n: EXAMPLE_SCORE })}</span>
       </div>
     </div>
   );
@@ -25,15 +27,16 @@ export function HeroMark() {
 const Confirmed = ({ children }: { children: string }) => <span className="home-status" data-ok=""><BadgeCheck aria-hidden />{children}</span>;
 
 export function ClaimsArt() {
+  const { t } = useVisitorT();
   return (
-    <figure className="home-media" role="img" aria-label="Example profile: identity and one job are confirmed, one job is waiting for an answer and one skill is self-reported.">
+    <figure className="home-media" role="img" aria-label={t('Example profile: identity and one job are confirmed, one job is waiting for an answer and one skill is self-reported.')}>
       <div className="home-art" aria-hidden="true">
         <div className="home-panel home-claims">
-          <small className="home-tag">Example profile</small>
-          <div><span><b>Identity</b><small>Document check</small></span><Confirmed>Confirmed</Confirmed></div>
-          <div><span><b>Product designer</b><small>2021 to 2024</small></span><Confirmed>Confirmed by email</Confirmed></div>
-          <div><span><b>Junior designer</b><small>2019 to 2021</small></span><span className="home-status"><Clock aria-hidden />Waiting for an answer</span></div>
-          <div><span><b>User research</b><small>Skill</small></span><span className="home-status"><Circle aria-hidden />Self-reported</span></div>
+          <small className="home-tag">{t('Example profile')}</small>
+          <div><span><b>{t('Identity')}</b><small>{t('Document check')}</small></span><Confirmed>{t('Confirmed')}</Confirmed></div>
+          <div><span><b>{t('Product designer')}</b><small>{t('2021 to 2024')}</small></span><Confirmed>{t('Confirmed by email')}</Confirmed></div>
+          <div><span><b>{t('Junior designer')}</b><small>{t('2019 to 2021')}</small></span><span className="home-status"><Clock aria-hidden />{t('Waiting for an answer')}</span></div>
+          <div><span><b>{t('User research')}</b><small>{t('Skill')}</small></span><span className="home-status"><Circle aria-hidden />{t('Self-reported')}</span></div>
         </div>
       </div>
     </figure>
@@ -41,12 +44,13 @@ export function ClaimsArt() {
 }
 
 export function StepsArt() {
+  const { t } = useVisitorT();
   return (
-    <figure className="home-media" role="img" aria-label="First you confirm your identity, then people confirm your work, then you share the report.">
+    <figure className="home-media" role="img" aria-label={t('First you confirm your identity, then people confirm your work, then you share the report.')}>
       <div className="home-art home-flow" aria-hidden="true">
-        <div className="home-panel"><UserRound /><b>You</b><small>Identity check</small></div><i />
-        <div className="home-panel"><UsersRound /><b>Your manager</b><small>Confirms a job</small></div><i />
-        <div className="home-panel"><FileCheck2 /><b>Your report</b><small>Private link</small></div>
+        <div className="home-panel"><UserRound /><b>{t('You')}</b><small>{t('Identity check')}</small></div><i />
+        <div className="home-panel"><UsersRound /><b>{t('Your manager')}</b><small>{t('Confirms a job')}</small></div><i />
+        <div className="home-panel"><FileCheck2 /><b>{t('Your report')}</b><small>{t('Private link')}</small></div>
       </div>
     </figure>
   );
@@ -59,14 +63,15 @@ const BOARD = [
 ] as const;
 
 export function BoardArt() {
+  const { t } = useVisitorT();
   return (
-    <figure className="home-media" role="img" aria-label="Example hiring board with the stages Shortlist, Interview and Placed. Each candidate card shows a Trust Score.">
+    <figure className="home-media" role="img" aria-label={t('Example hiring board with the stages Shortlist, Interview and Placed. Each candidate card shows a Trust Score.')}>
       <div className="home-art" aria-hidden="true">
-        <small className="home-tag">Example board</small>
+        <small className="home-tag">{t('Example board')}</small>
         <div className="home-board">
           {BOARD.map((column) => (
-            <div key={column.stage}><b>{column.stage}</b>
-              {column.people.map(([role, score]) => <div className="home-panel" key={score}><span>{role}</span><small>Score {score}</small></div>)}
+            <div key={column.stage}><b>{t(column.stage)}</b>
+              {column.people.map(([role, score]) => <div className="home-panel" key={score}><span>{t(role)}</span><small>{t('Score {n}', { n: score })}</small></div>)}
             </div>
           ))}
         </div>

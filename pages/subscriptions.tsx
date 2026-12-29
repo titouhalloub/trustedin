@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { clearAccessCache } from '@/hooks/useSubscriptionStatus';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
+import { rich, useVisitorT } from '@/components/platform/visitor';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PublicNavbar } from '@/components/PublicNavbar';
 // Temporary flag to switch between Stripe and Wise
@@ -136,6 +137,7 @@ const PlanCard = ({ plan, highlight = false }: { plan: any, highlight?: boolean 
   const user = useUser();
   const router = useRouter();
   const { toast } = useToast();
+  const { t } = useVisitorT();
 
   const handleChoosePlan = () => {
     // For paid plans with a Wise link, open it in a new tab
@@ -165,14 +167,14 @@ const PlanCard = ({ plan, highlight = false }: { plan: any, highlight?: boolean 
     if (res.ok) {
       clearAccessCache();
       toast({
-        title: 'Your trial has started',
-        description: `You are now on a trial for the ${plan.name} plan.`,
+        title: t('Your trial has started'),
+        description: t('You are now on a trial for the {plan} plan.', { plan: plan.name }),
       });
       // Redirect to a relevant page, like the feed or profile.
       router.push('/feed');
     } else {
       const error = await res.json();
-      toast({ title: 'The trial did not start', description: error.error || 'An unknown error occurred.', variant: 'destructive' });
+      toast({ title: t('The trial did not start'), description: t(error.error || 'Something went wrong. Please try again.'), variant: 'destructive' });
     }
     setIsStartingTrial(false);
   };
@@ -180,18 +182,18 @@ const PlanCard = ({ plan, highlight = false }: { plan: any, highlight?: boolean 
   return (
     <Card className={cn('flex flex-col', highlight && 'shadow-menu ring-1 ring-foreground')}>
       <CardHeader>
-        <CardTitle>{plan.name}</CardTitle>
-        <CardDescription>{plan.bestFor}</CardDescription>
+        <CardTitle><bdi>{plan.name}</bdi></CardTitle>
+        <CardDescription>{t(plan.bestFor)}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col">
-        <p className="flex items-baseline gap-1"><span className="text-4xl font-semibold tabular-nums tracking-[-0.04em]">{plan.price}</span><span className="text-sm text-muted-foreground">{plan.priceDetail}</span></p>
+        <p className="flex items-baseline gap-1"><span className="text-4xl font-semibold tabular-nums tracking-[-0.04em] rtl:tracking-normal"><bdi>{t(plan.price)}</bdi></span><span className="text-sm text-muted-foreground">{plan.priceDetail && t(plan.priceDetail)}</span></p>
         <div className="mt-5 grid gap-2">
-          <Button onClick={handleChoosePlan} variant={highlight ? 'default' : 'outline'}>{plan.cta}</Button>
-          {plan.price !== 'Free' && <Button onClick={handleStartTrial} variant="ghost" disabled={isStartingTrial}>{isStartingTrial ? 'Starting…' : 'Start a free trial'}</Button>}
+          <Button onClick={handleChoosePlan} variant={highlight ? 'default' : 'outline'} className="h-auto min-h-9 min-w-0 whitespace-normal">{t(plan.cta)}</Button>
+          {plan.price !== 'Free' && <Button onClick={handleStartTrial} variant="ghost" className="h-auto min-h-9 min-w-0 whitespace-normal" disabled={isStartingTrial}>{isStartingTrial ? t('Starting…') : t('Start a free trial')}</Button>}
         </div>
         <ul className="mt-5 space-y-2.5 border-t pt-5">
           {plan.features.map((feature: string) => (
-            <li key={feature} className="flex items-start gap-2 text-sm"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />{feature}</li>
+            <li key={feature} className="flex items-start gap-2 text-sm"><Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />{t(feature)}</li>
           ))}
         </ul>
       </CardContent>
@@ -200,21 +202,22 @@ const PlanCard = ({ plan, highlight = false }: { plan: any, highlight?: boolean 
 };
 
 export default function PricingPage() {
+  const { t, lang, dir } = useVisitorT();
   const groups = [{ title: 'For your own profile', plans: networkingPlans }, { title: 'For recruiting', plans: recruiterPlans }];
   return (
     <div className="min-h-screen bg-background">
-      <Head><title>Pricing · Trustedin</title></Head>
+      <Head><title>{`${t('Pricing')} · Trustedin`}</title></Head>
       <PublicNavbar />
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Pricing</h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">Start free. Payments open on Wise in a new tab: use the email of your account as the reference, and our team switches the plan on by hand after the payment arrives.</p>
+      <main lang={lang} dir={dir} className={cn('mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16', dir === 'rtl' && 'font-arabic')}>
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl rtl:tracking-normal">{t('Pricing')}</h1>
+        <p className="mt-3 max-w-2xl text-muted-foreground">{t('Start free. Payments open on Wise in a new tab: use the email of your account as the reference, and our team switches the plan on by hand after the payment arrives.')}</p>
         {groups.map((group) => (
           <section key={group.title} className="mt-12">
-            <h2 className="mb-5 text-xl font-semibold tracking-[-0.4px]">{group.title}</h2>
-            <div className="grid gap-6 md:grid-cols-3">{group.plans.map((plan) => <PlanCard key={plan.name} plan={plan} highlight={(plan as any).highlight} />)}</div>
+            <h2 className="mb-5 text-xl font-semibold tracking-[-0.4px] rtl:tracking-normal">{t(group.title)}</h2>
+            <div className="grid gap-6 lg:grid-cols-3">{group.plans.map((plan) => <PlanCard key={plan.name} plan={plan} highlight={(plan as any).highlight} />)}</div>
           </section>
         ))}
-        <p className="mt-12 border-t pt-6 text-sm text-muted-foreground">Need something else? <Link href="/contact?topic=sales" className="text-link hover:underline">Talk to sales</Link>.</p>
+        <p className="mt-12 border-t pt-6 text-sm text-muted-foreground">{t('Need something else?')} <Link href="/contact?topic=sales" className="text-link hover:underline">{t('Talk to sales')}</Link></p>
       </main>
       <SiteFooter />
     </div>

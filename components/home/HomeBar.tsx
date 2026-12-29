@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Menu, Moon, Sun } from 'lucide-react';
 import Logo from '@/components/Logo';
+import { VisitorLanguage, useVisitorT } from '@/components/platform/visitor';
 import { BRAND } from '@/lib/brand';
 import { useTheme } from '@/lib/theme';
 
@@ -18,10 +19,10 @@ const PAGES = [
 ];
 
 function ThemeButton() {
-  const { setTheme } = useTheme();
+  const { setTheme } = useTheme(); const { t } = useVisitorT();
   const toggle = () => setTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
   return (
-    <button type="button" onClick={toggle} className="home-button home-theme" data-variant="secondary" data-size="small" aria-label="Switch between light and dark" title="Switch between light and dark">
+    <button type="button" onClick={toggle} className="home-button home-theme" data-variant="secondary" data-size="small" aria-label={t('Switch between light and dark')} title={t('Switch between light and dark')}>
       <Sun aria-hidden size={16} /><Moon aria-hidden size={16} />
     </button>
   );
@@ -30,6 +31,7 @@ function ThemeButton() {
 /** Header of the home page: menus close on Escape, on a click outside and when focus leaves them. */
 export function HomeBar() {
   const bar = useRef<HTMLElement>(null);
+  const { t } = useVisitorT();
 
   useEffect(() => {
     const node = bar.current;
@@ -39,6 +41,7 @@ export function HomeBar() {
     const onScroll = () => node.toggleAttribute('data-scrolled', window.scrollY > 1);
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
+      if (target.closest('select')) return;
       close(target.closest('summary') ? target.closest('details') : null);
     };
     const onFocus = (event: FocusEvent) => { close((event.target as Element).closest('details')); };
@@ -61,29 +64,30 @@ export function HomeBar() {
     };
   }, []);
 
-  const signIn = <Link href="/auth" className="home-button" data-variant="secondary" data-size="small">Sign in</Link>;
-  const signUp = <Link href="/auth?view=sign_up" className="home-button" data-size="small">Create profile</Link>;
+  const signIn = <Link href="/auth" className="home-button" data-variant="secondary" data-size="small">{t('Sign in')}</Link>;
+  const signUp = <Link href="/auth?view=sign_up" className="home-button" data-size="small">{t('Create profile')}</Link>;
 
   return (
     <header className="home-bar" ref={bar}>
       <div className="home-wrap">
         <Logo />
-        <nav className="home-nav" aria-label="Main">
+        <nav className="home-nav" aria-label={t('Main menu')}>
           <details>
-            <summary>Product</summary>
-            <div className="home-popover material-menu">{PRODUCT.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}</div>
+            <summary>{t('Product')}</summary>
+            <div className="home-popover material-menu">{PRODUCT.map((link) => <a key={link.href} href={link.href}>{t(link.label)}</a>)}</div>
           </details>
-          {PAGES.map((link) => <Link key={link.href} href={link.href}>{link.label}</Link>)}
+          {PAGES.map((link) => <Link key={link.href} href={link.href}>{t(link.label)}</Link>)}
         </nav>
-        <div className="home-tools"><ThemeButton />{signIn}{signUp}</div>
+        <div className="home-tools"><VisitorLanguage /><ThemeButton />{signIn}{signUp}</div>
         <div className="home-mobile">
           <ThemeButton />
           <details className="home-toggle">
-            <summary aria-label="Menu"><Menu aria-hidden size={22} /></summary>
-            <nav className="home-popover material-menu" aria-label="Mobile">
-              {[...PRODUCT, ...PAGES].map((link) => <Link key={link.href} href={link.href}>{link.label}</Link>)}
-              <Link href="/auth">Sign in</Link>
-              <Link href="/auth?view=sign_up">Create profile</Link>
+            <summary aria-label={t('Menu')}><Menu aria-hidden size={22} /></summary>
+            <nav className="home-popover material-menu" aria-label={t('Menu')}>
+              {[...PRODUCT, ...PAGES].map((link) => <Link key={link.href} href={link.href}>{t(link.label)}</Link>)}
+              <Link href="/auth">{t('Sign in')}</Link>
+              <Link href="/auth?view=sign_up">{t('Create profile')}</Link>
+              <VisitorLanguage className="mx-3 my-2 w-auto" />
             </nav>
           </details>
         </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from '@supabase/auth-helpers-react';
 import Logo from '@/components/Logo';
+import { VisitorLanguage, useVisitorT } from '@/components/platform/visitor';
 import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
 
@@ -11,10 +12,11 @@ const LINKS = [
   { href: '/subscriptions', label: 'Pricing' },
 ];
 
-const FOCUSABLE = 'a[href], button:not([disabled])';
+const FOCUSABLE = 'a[href], button:not([disabled]), select';
 
 export const PublicNavbar = () => {
   const session = useSession();
+  const { t, lang, dir } = useVisitorT();
   const links = session ? LINKS.filter((link) => !link.href.startsWith('/#')) : [...LINKS, { href: '/auth', label: 'Sign in' }];
   const main = session ? { href: '/feed', label: 'Open Trustedin' } : { href: '/auth?view=sign_up', label: 'Create profile' };
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -66,20 +68,21 @@ export const PublicNavbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-background">
+    <header lang={lang} dir={dir} className="sticky top-0 z-50 border-b bg-background">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Logo className="hidden sm:inline-flex" />
         <Logo variant="mark" className="sm:hidden" />
 
         {/* Desktop navigation */}
-        <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
+        <nav className="hidden items-center gap-6 lg:flex" aria-label={t('Main menu')}>
           {links.map((l) => (
             <Link key={l.href} href={l.href} className="text-sm text-muted-foreground hover:text-foreground">
-              {l.label}
+              {t(l.label)}
             </Link>
           ))}
+          <VisitorLanguage />
           <Button asChild>
-            <Link href={main.href}>{main.label}</Link>
+            <Link href={main.href}>{t(main.label)}</Link>
           </Button>
         </nav>
 
@@ -89,8 +92,8 @@ export const PublicNavbar = () => {
           onClick={() => setIsMenuOpen(true)}
           variant="ghost"
           size="icon"
-          className="h-11 w-11 md:hidden"
-          aria-label="Open menu"
+          className="h-11 w-11 lg:hidden"
+          aria-label={t('Open menu')}
           aria-expanded={isMenuOpen}
           aria-controls="mobile-menu"
         >
@@ -99,26 +102,26 @@ export const PublicNavbar = () => {
       </div>
 
       {/* Mobile menu: unreachable by keyboard and screen readers while closed */}
-      {isMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={close} aria-hidden="true" />}
+      {isMenuOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={close} aria-hidden="true" />}
       <div
         id="mobile-menu"
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label="Menu"
+        aria-label={t('Menu')}
         aria-hidden={!isMenuOpen}
         inert={!isMenuOpen}
         onKeyDown={trapTab}
-        className={`fixed right-0 top-0 z-50 h-full w-72 max-w-[85vw] border-l bg-background transition-[transform,visibility] duration-300 ease-in-out motion-reduce:transition-none md:hidden ${
-          isMenuOpen ? 'visible translate-x-0 shadow-modal' : 'invisible translate-x-full'
+        className={`fixed end-0 top-0 z-50 h-full w-72 max-w-[85vw] border-s bg-background transition-[transform,visibility] duration-300 ease-in-out motion-reduce:transition-none lg:hidden ${
+          isMenuOpen ? 'visible translate-x-0 shadow-modal' : 'invisible ltr:translate-x-full rtl:-translate-x-full'
         }`}
       >
         <div className="flex justify-end p-3">
-          <Button onClick={close} variant="ghost" size="icon" className="h-11 w-11" aria-label="Close menu">
+          <Button onClick={close} variant="ghost" size="icon" className="h-11 w-11" aria-label={t('Close menu')}>
             <X className="h-6 w-6" />
           </Button>
         </div>
-        <nav className="flex flex-col px-3" aria-label="Mobile">
+        <nav className="flex flex-col px-3" aria-label={t('Menu')}>
           {links.map((l) => (
             <Link
               key={l.href}
@@ -126,12 +129,13 @@ export const PublicNavbar = () => {
               onClick={close}
               className="flex min-h-12 items-center rounded-md px-3 text-base font-medium hover:bg-accent"
             >
-              {l.label}
+              {t(l.label)}
             </Link>
           ))}
+          <VisitorLanguage className="mx-3 mt-2 h-11 w-auto" />
           <Button asChild size="lg" className="mt-4 h-12">
             <Link href={main.href} onClick={close}>
-              {main.label}
+              {t(main.label)}
             </Link>
           </Button>
         </nav>
