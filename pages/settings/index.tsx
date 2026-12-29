@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import { PageHeader } from '@/components/PageHeader';
+import { PlatformPage, useT } from '@/components/platform/kit';
 import { useUser, useSupabaseClient } from '@supabase/auth-helpers-react';
 
 type Card = { href: string; title: string; text: string };
@@ -19,6 +19,7 @@ const CARDS: Card[] = [
 ];
 
 export default function SettingsHome() {
+  const { t } = useT();
   const user = useUser();
   const supabase = useSupabaseClient();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -30,18 +31,17 @@ export default function SettingsHome() {
 
   const cards = isAdmin ? [...CARDS, { href: '/admin/partners', title: 'Partner approvals (admin)', text: 'Approve organizations that may issue credentials.' }, { href: '/admin/reports', title: 'Reports (admin)', text: 'Reports from members and account deletion requests.' }] : CARDS;
   return (
-    <main className="page max-w-4xl">
-      <PageHeader title="Settings" />
+    <PlatformPage title={t('Settings')}>
       <ul className="overflow-hidden rounded-md bg-card shadow-card">
         {cards.map((c) => (
           <li key={c.href} className="border-b last:border-b-0">
             <Link href={c.href} className="flex items-center gap-4 px-4 py-4 hover:bg-accent sm:px-5">
-              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{c.title}</span><span className="mt-0.5 block text-sm text-muted-foreground">{c.text}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{t(c.title)}</span><span className="mt-0.5 block text-sm text-muted-foreground">{t(c.text)}</span></span>
               <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" />
             </Link>
           </li>
         ))}
       </ul>
-    </main>
+    </PlatformPage>
   );
 }

@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Layout from '@/components/Layout';
+import { useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle2, XCircle, Clock, Loader2 } from 'lucide-react';
@@ -11,6 +12,7 @@ type Status = 'Not Started' | 'In Progress' | 'In Review' | 'Approved' | 'Declin
               'Resubmitted' | 'Awaiting User' | 'Abandoned' | 'Expired' | 'Kyc Expired';
 
 export default function VerificationCallbackPage() {
+  const { t, lang, dir } = useT();
   const router = useRouter();
   const [status, setStatus] = useState<Status | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -23,11 +25,11 @@ export default function VerificationCallbackPage() {
     setSessionId(sid);
   }, [router.isReady, router.query]);
 
-  const { icon, title, description, variant } = getStatusDisplay(status);
+  const { icon, title, description, variant } = getStatusDisplay(status, t);
 
   return (
     <Layout>
-      <div className="mx-auto max-w-xl py-8">
+      <div lang={lang} dir={dir} className={`mx-auto max-w-xl py-8 ${dir === 'rtl' ? 'font-arabic' : ''}`}>
         <Card>
           <CardHeader className="text-center">
             <div className="flex justify-center mb-4">{icon}</div>
@@ -37,19 +39,19 @@ export default function VerificationCallbackPage() {
           <CardContent className="space-y-4">
             {sessionId && (
               <p className="text-xs text-muted-foreground text-center break-all">
-                Session: {sessionId}
+                {t('Session: {id}', { id: sessionId })}
               </p>
             )}
             <div className="flex gap-2 justify-center">
               <Link href="/settings/verification">
-                <Button variant={variant}>Back to identity check</Button>
+                <Button variant={variant}>{t('Back to identity check')}</Button>
               </Link>
               <Link href="/feed">
-                <Button variant="outline">Go to feed</Button>
+                <Button variant="outline">{t('Go to feed')}</Button>
               </Link>
             </div>
             <p className="text-xs text-muted-foreground text-center pt-2">
-              Verification status may take a few moments to sync. Refresh the verification page in ~30 seconds.
+              {t('The result can take a moment to appear. Reload the identity page in about 30 seconds.')}
             </p>
           </CardContent>
         </Card>
@@ -58,36 +60,36 @@ export default function VerificationCallbackPage() {
   );
 }
 
-function getStatusDisplay(status: Status | null) {
+function getStatusDisplay(status: Status | null, t: (key: string) => string) {
   if (!status) {
     return {
       icon: <Loader2 className="h-12 w-12 text-muted-foreground animate-spin" />,
-      title: 'Loading…',
-      description: 'Please wait while we fetch your verification status.',
+      title: t('Loading…'),
+      description: t('Please wait while we fetch your verification status.'),
       variant: 'default' as const,
     };
   }
   if (status === 'Approved') {
     return {
       icon: <CheckCircle2 className="h-12 w-12 text-success" />,
-      title: 'Your identity is confirmed',
-      description: 'Your profile now shows the check mark.',
+      title: t('Your identity is confirmed'),
+      description: t('Your profile now shows the check mark.'),
       variant: 'default' as const,
     };
   }
   if (status === 'Declined' || status === 'Expired' || status === 'Kyc Expired' || status === 'Abandoned') {
     return {
       icon: <XCircle className="h-12 w-12 text-destructive" />,
-      title: 'We could not confirm your identity',
-      description: 'You can try again from the identity check page.',
+      title: t('We could not confirm your identity'),
+      description: t('You can try again from the identity check page.'),
       variant: 'default' as const,
     };
   }
   // Pending states
   return {
     icon: <Clock className="h-12 w-12 text-amber-500" />,
-    title: 'The check is in progress',
-    description: `Current status: ${status}. We will notify you once complete.`,
+    title: t('The check is in progress'),
+    description: t('We will tell you when it is finished.'),
     variant: 'outline' as const,
   };
 }
