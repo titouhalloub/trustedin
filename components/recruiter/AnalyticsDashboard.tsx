@@ -101,7 +101,7 @@ export const AnalyticsDashboard = () => {
           <CardTitle>{t('Applicants per month')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ResponsiveContainer width="100%" height={300}>
+          <div dir="ltr"><ResponsiveContainer width="100%" height={300}>
             <BarChart data={data.applicants_per_month}>
               <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="name" reversed={dir === 'rtl'} {...AXIS} />
@@ -109,7 +109,7 @@ export const AnalyticsDashboard = () => {
               <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 6, fontSize: 13 }} />
               <Bar dataKey="applicants" name={t('Applicants')} fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} maxBarSize={40} />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer></div>
         </CardContent>
       </Card>
 
@@ -118,7 +118,7 @@ export const AnalyticsDashboard = () => {
           <CardTitle>{t('Hiring pipeline')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <ResponsiveContainer width="100%" height={300}>
+          <div dir="ltr"><ResponsiveContainer width="100%" height={300}>
             <BarChart data={pipelineData} layout="vertical">
               <CartesianGrid horizontal={false} stroke="hsl(var(--border))" />
               <XAxis type="number" reversed={dir === 'rtl'} allowDecimals={false} {...AXIS} />
@@ -126,7 +126,7 @@ export const AnalyticsDashboard = () => {
               <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 6, fontSize: 13 }} />
               <Bar dataKey="count" name={t('People')} fill="hsl(var(--primary))" radius={dir === 'rtl' ? [3, 0, 0, 3] : [0, 3, 3, 0]} maxBarSize={24} />
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer></div>
         </CardContent>
       </Card>
     </div>

@@ -54,7 +54,7 @@ export default function OrgMembers() {
               <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
                   <div className="font-medium">{m.name}{m.you ? ` (${t('you')})` : ''}</div>
-                  <div className="text-sm text-muted-foreground">{m.username ? `@${m.username}` : ''}{m.headline ? ` · ${m.headline}` : ''}</div>
+                  <div className="text-sm text-muted-foreground">{m.username && <bdi>@{m.username}</bdi>}{m.headline ? ` · ${m.headline}` : ''}</div>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
                   {isOwner && m.role !== 'owner' ? (
