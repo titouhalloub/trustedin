@@ -129,4 +129,6 @@ export const LABELS: Record<string, string> = {
   "request_rejected": "Declined",
   "credit_verification_reward": "Reward or refund",
   "credit_premium_feature": "Credits used",
+  "credit_verification_fee": "Verification fee",
+  "credit_credit_purchase": "Credits bought",
 };

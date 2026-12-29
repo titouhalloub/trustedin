@@ -311,6 +311,8 @@ export const PAGE_TEXTS: Record<string, [string, string]> = {
   "Credits": ["Crédits", "الرصيد"],
   "Credits are being updated. Please try again shortly.": ["Les crédits sont en cours de mise à jour. Réessayez dans un instant.", "يجري تحديث الرصيد. حاول مرة أخرى بعد قليل."],
   "Credits earned: {n}": ["Crédits gagnés : {n}", "الرصيد المكتسب: {n}"],
+  "Credits bought": ["Crédits achetés", "رصيد مشترى"],
+  "Verification fee": ["Frais de vérification", "رسوم التحقق"],
   "Credits used": ["Crédits utilisés", "رصيد مستخدم"],
   "Date": ["Date", "التاريخ"],
   "Delete your account": ["Supprimer votre compte", "حذف حسابك"],
