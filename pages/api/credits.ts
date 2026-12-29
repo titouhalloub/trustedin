@@ -1,6 +1,7 @@
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { isMissingSchema, isUuid } from '@/lib/apiHelpers';
+import { startChat } from '@/lib/startChat';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 
 const CREDIT_REWARD_FOR_VERIFICATION = 5;
@@ -22,19 +23,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     if (action === 'spend_outreach') {
       const target = req.body?.target_user_id;
-      if (isUuid(target)) {
-        const { data: blocked } = await createSupabaseAdminClient().rpc('is_blocked_between', { p_a: user.id, p_b: target });
-        if (blocked) return res.status(409).json({ error: 'You cannot contact this member.' });
-      }
-      // One locked step checks the balance and takes the credit, so parallel requests cannot overspend.
-      // Only the server can run it, and the user id comes from the session, never from the request.
-      const { data, error } = await createSupabaseAdminClient().rpc('spend_credits', { p_user: user.id, p_amount: 1 });
-      if (error?.message?.includes('INSUFFICIENT_CREDITS')) return res.status(403).json({ error: 'Insufficient credits.' });
-      if (error?.message?.includes('PROFILE_NOT_FOUND')) return res.status(404).json({ error: 'Profile not found.' });
-      if (isMissingSchema(error)) return res.status(503).json({ error: 'Credits are being updated. Please try again shortly.' });
-      if (error) throw error;
-
-      return res.status(200).json({ success: true, new_balance: data });
+      if (!isUuid(target)) return res.status(400).json({ error: 'Choose a member first.' });
+      const { status, ...answer } = await startChat(createSupabaseAdminClient(), supabase, user.id, target);
+      return res.status(status).json(answer);
     }
 
     if (action === 'earn_verification') {
@@ -62,6 +53,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   } catch (error: any) {
     console.error('Credit transaction failed:', error);
+    if (isMissingSchema(error)) return res.status(503).json({ error: 'Credits are being updated. Please try again shortly.' });
     return res.status(500).json({ error: 'An internal server error occurred.' });
   }
 }
