@@ -14,11 +14,16 @@ import { cn } from '@/lib/utils';
 // ------------------------------------------------------------ language
 export type Names = Record<string, { en: string; kind?: string; status?: string; [lang: string]: string | undefined }>;
 
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31_536_000], ['month', 2_592_000], ['day', 86_400], ['hour', 3600], ['minute', 60]];
+function timeAgo(value: string, locale: string) {
+  const seconds = Math.max(0, (Date.now() - new Date(value).getTime()) / 1000); const [unit, size] = UNITS.find(([, length]) => seconds >= length) || ['second', 1] as const;
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-Math.floor(unit === 'second' ? 0 : seconds / size), unit);
+}
 /** Texts, dates and numbers in the language the member chose. */
 export function useT(active = true) {
   const { lang, texts, state } = useLanguage(active);
   const locale = dirOf(lang) === 'rtl' ? `${lang}-u-nu-latn` : lang;
-  const t = (key: string, values?: Record<string, string | number>) => fill(texts, key, values);
+  const t = (key: string | null | undefined, values?: Record<string, string | number>) => fill(texts, key, values);
   return {
     lang, dir: dirOf(lang), t, state,
     /** A stored value, such as "work_sample", in words. */
@@ -26,6 +31,10 @@ export function useT(active = true) {
     skill: (names: Names | undefined, id: string) => names?.[id]?.[lang] || names?.[id]?.en || t('Unknown skill'),
     role: (role: { name: string; name_fr?: string | null; name_ar?: string | null } | undefined) => (role ? (lang === 'fr' && role.name_fr) || (lang === 'ar' && role.name_ar) || t(role.name) : ''),
     date: (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : ''),
+    month: (value: string | null | undefined, long?: boolean) => (value ? new Date(value).toLocaleDateString(locale, { month: long ? 'long' : 'short', year: 'numeric', timeZone: 'UTC' }) : ''),
+    dateTime: (value: string | null | undefined) => (value ? new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : ''),
+    /** "3 hours ago", in the member's language. */
+    ago: (value: string | null | undefined) => (value ? timeAgo(value, locale) : ''),
     num: (value: number | string | null | undefined, digits = 1) => (value === null || value === undefined ? '–' : Number(value).toLocaleString(locale, { maximumFractionDigits: digits })),
   };
 }

@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { clearAccessCache } from '@/hooks/useSubscriptionStatus';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
-import { rich, useVisitorT } from '@/components/platform/visitor';
+import { useVisitorT } from '@/components/platform/visitor';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PublicNavbar } from '@/components/PublicNavbar';
 // Temporary flag to switch between Stripe and Wise

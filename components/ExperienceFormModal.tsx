@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface Experience {
   id: string;
@@ -31,6 +32,7 @@ interface ExperienceFormModalProps {
 }
 
 export function ExperienceFormModal({ isOpen, onClose, onSave, experience }: ExperienceFormModalProps) {
+  const { t } = useVisitorT();
   const [title, setTitle] = useState('');
   const [company, setCompany] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -63,8 +65,8 @@ export function ExperienceFormModal({ isOpen, onClose, onSave, experience }: Exp
     e.preventDefault();
     if (!title || !company || !startDate) {
       toast({
-        title: "Missing fields",
-        description: "Please fill out Title, Company, and Start Date.",
+        title: t('Missing fields'),
+        description: t('Please fill out Title, Company, and Start Date.'),
         variant: "destructive",
       });
       return;
@@ -86,24 +88,24 @@ export function ExperienceFormModal({ isOpen, onClose, onSave, experience }: Exp
       <DialogContent className="sm:max-w-[425px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>{experience ? 'Edit' : 'Add'} Experience</DialogTitle>
+            <DialogTitle>{experience ? t('Edit experience') : t('Add experience')}</DialogTitle>
             <DialogDescription>
-              {experience ? 'Update your' : 'Add a new'} work experience to your profile.
+              {experience ? t('Change this entry on your profile.') : t('Add a new work experience to your profile.')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="space-y-2"><Label htmlFor="title">Title *</Label><Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} required /></div>
-            <div className="space-y-2"><Label htmlFor="company">Company *</Label><Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} required /></div>
-            <div className="space-y-2"><Label htmlFor="start_date">Start Date *</Label><Input id="start_date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required /></div>
-            <div className="flex items-center space-x-2"><Checkbox id="is_current" checked={isCurrent} onCheckedChange={(checked) => setIsCurrent(!!checked)} /><Label htmlFor="is_current" className="font-normal">I am currently working in this role</Label></div>
-            {!isCurrent && (<div className="space-y-2"><Label htmlFor="end_date">End Date</Label><Input id="end_date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>)}
-            <div className="space-y-2"><Label htmlFor="description">Description</Label><Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="title">{t('Title *')}</Label><Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} required /></div>
+            <div className="space-y-2"><Label htmlFor="company">{t('Company *')}</Label><Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} required /></div>
+            <div className="space-y-2"><Label htmlFor="start_date">{t('Start Date *')}</Label><Input id="start_date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required /></div>
+            <div className="flex items-center space-x-2"><Checkbox id="is_current" checked={isCurrent} onCheckedChange={(checked) => setIsCurrent(!!checked)} /><Label htmlFor="is_current" className="font-normal">{t('I am currently working in this role')}</Label></div>
+            {!isCurrent && (<div className="space-y-2"><Label htmlFor="end_date">{t('End Date')}</Label><Input id="end_date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>)}
+            <div className="space-y-2"><Label htmlFor="description">{t('Description')}</Label><Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button>
             <Button type="submit" disabled={isLoading}>
               {isLoading && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-              Save
+              {t('Save')}
             </Button>
           </DialogFooter>
         </form>

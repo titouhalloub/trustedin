@@ -1,3 +1,4 @@
+import { useVisitorT } from '@/components/platform/visitor';
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Smile } from 'lucide-react';
@@ -18,6 +19,7 @@ interface EmojiPickerProps {
 }
 
 export function EmojiPicker({ onSelect, placement = 'below', align = 'left' }: EmojiPickerProps) {
+  const { t } = useVisitorT();
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -33,10 +35,10 @@ export function EmojiPicker({ onSelect, placement = 'below', align = 'left' }: E
 
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-label="Add an emoji" title="Add an emoji" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}
+      <button type="button" aria-label={t('Add an emoji')} title={t('Add an emoji')} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}
         className="grid h-9 w-9 place-items-center rounded-md hover:bg-accent"><Smile aria-hidden className="h-4 w-4" /></button>
       {isOpen && (
-        <div className={cn('absolute z-50', placement === 'above' ? 'bottom-full mb-2' : 'top-full mt-2', align === 'right' ? 'right-0' : 'left-0')}>
+        <div className={cn('absolute z-50', placement === 'above' ? 'bottom-full mb-2' : 'top-full mt-2', align === 'right' ? 'end-0' : 'start-0')}>
           <Picker theme={document.documentElement.classList.contains('dark') ? 'dark' : 'light'} previewPosition="none"
             onEmojiSelect={(emoji: any) => { onSelect(emoji.native); setIsOpen(false); }} />
         </div>

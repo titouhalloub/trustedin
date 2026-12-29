@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useSessionContext } from '@supabase/auth-helpers-react';
 import { Loader2 } from 'lucide-react';
 import { isAuthRoute, isPublicRoute, safeRedirectPath } from '@/lib/routes';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -13,6 +14,7 @@ interface AuthGuardProps {
  * shown: the data itself is protected by the API routes and the database policies.
  */
 export const AuthGuard = ({ children }: AuthGuardProps) => {
+  const { t } = useVisitorT();
   const { isLoading, session } = useSessionContext();
   const router = useRouter();
   const signedIn = !!session?.user;
@@ -32,7 +34,7 @@ export const AuthGuard = ({ children }: AuthGuardProps) => {
   // Public pages render straight away, which also lets search engines and link previews read them.
   if (!publicPage && (isLoading || needsSignIn)) {
     return (
-      <div role="status" aria-label="Loading" className="flex items-center justify-center min-h-screen">
+      <div role="status" aria-label={t('Loading')} className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );

@@ -1,7 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { formatDistanceToNow } from 'date-fns';
 import { Conversation } from '@/contexts/ChatContext';
 import { getInitials } from '@/lib/utils';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -10,9 +10,10 @@ interface ConversationListProps {
 }
 
 export function ConversationList({ conversations, onSelectConversation, selectedConversationId }: ConversationListProps) {
+  const { t, ago } = useVisitorT();
   const title = (
     <div className="flex h-14 shrink-0 items-center border-b px-4">
-      <h2 className="text-base font-semibold">Messages</h2>
+      <h2 className="text-base font-semibold">{t('Messages')}</h2>
     </div>
   );
 
@@ -21,7 +22,7 @@ export function ConversationList({ conversations, onSelectConversation, selected
       <div className="flex h-full flex-col">
         {title}
         <div className="flex flex-grow items-center justify-center p-6 text-center text-sm text-muted-foreground">
-          <p>You have no messages yet. Start a conversation from someone&apos;s profile.</p>
+          <p>{t('You have no messages yet. Start a conversation from someone\'s profile.')}</p>
         </div>
       </div>
     );
@@ -54,10 +55,10 @@ export function ConversationList({ conversations, onSelectConversation, selected
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-sm font-medium">{participant.full_name}</p>
                   <time className="shrink-0 text-xs text-muted-foreground">
-                    {convo.last_message_at ? formatDistanceToNow(new Date(convo.last_message_at), { addSuffix: false }) : ''}
+                    {ago(convo.last_message_at)}
                   </time>
                 </div>
-                <p className="truncate text-[13px] text-muted-foreground">{convo.last_message?.content || 'No messages yet'}</p>
+                <p className="truncate text-[13px] text-muted-foreground">{t(convo.last_message?.content || 'No messages yet')}</p>
               </div>
             </button>
           );

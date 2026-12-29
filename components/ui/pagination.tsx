@@ -1,3 +1,4 @@
+import { Say } from '@/components/platform/say'
 import * as React from "react"
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react"
 
@@ -64,13 +65,12 @@ const PaginationPrevious = ({
   ...props
 }: React.ComponentProps<typeof PaginationLink>) => (
   <PaginationLink
-    aria-label="Go to previous page"
     size="default"
     className={cn("gap-1 ps-2.5", className)}
     {...props}
   >
-    <ChevronLeft className="h-4 w-4" />
-    <span className="hidden sm:inline">Previous</span>
+    <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
+    <span className="max-sm:sr-only"><Say>Previous</Say></span>
   </PaginationLink>
 )
 PaginationPrevious.displayName = "PaginationPrevious"
@@ -80,13 +80,12 @@ const PaginationNext = ({
   ...props
 }: React.ComponentProps<typeof PaginationLink>) => (
   <PaginationLink
-    aria-label="Go to next page"
     size="default"
     className={cn("gap-1 pe-2.5", className)}
     {...props}
   >
-    <span className="hidden sm:inline">Next</span>
-    <ChevronRight className="h-4 w-4" />
+    <span className="max-sm:sr-only"><Say>Next</Say></span>
+    <ChevronRight className="h-4 w-4 rtl:rotate-180" />
   </PaginationLink>
 )
 PaginationNext.displayName = "PaginationNext"
@@ -101,7 +100,7 @@ const PaginationEllipsis = ({
     {...props}
   >
     <MoreHorizontal className="h-4 w-4" />
-    <span className="sr-only">More pages</span>
+    <span className="sr-only"><Say>More pages</Say></span>
   </span>
 )
 PaginationEllipsis.displayName = "PaginationEllipsis"

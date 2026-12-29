@@ -6,6 +6,7 @@ import Layout from '@/components/Layout';
 import { PapoCard } from '@/components/papo/PapoCard';
 import { Button } from '@/components/ui/button';
 import type { Papo } from '@/lib/types';
+import { useVisitorT } from '@/components/platform/visitor';
 
 type Props = {
   papos: Papo[];
@@ -14,12 +15,13 @@ type Props = {
 };
 
 export default function PapoFeedPage({ papos, likedIds, currentUserId }: Props) {
+  const { t } = useVisitorT();
   return (
     <Layout>
       <div className="mx-auto max-w-2xl">
-        <PageHeader title="Papos" description="Pages and small apps made by members." actions={<><Button asChild variant="outline"><Link href="/papo/dashboard">My Papos</Link></Button><Button asChild><Link href="/papo/new">New Papo</Link></Button></>} />
+        <PageHeader title={t('Papos')} description={t('Pages and small apps made by members.')} actions={<><Button asChild variant="outline"><Link href="/papo/dashboard">{t('My Papos')}</Link></Button><Button asChild><Link href="/papo/new">{t('New Papo')}</Link></Button></>} />
         {papos.length === 0 ? (
-          <EmptyState title="No Papos yet">Make the first one from a short description.</EmptyState>
+          <EmptyState title={t('No Papos yet')}>{t('Make the first one from a short description.')}</EmptyState>
         ) : (
           <div className="space-y-6">
             {papos.map((p) => (

@@ -8,6 +8,7 @@ import { ChatProvider } from '../contexts/ChatContext';
 import { AuthGuard } from '@/components/AuthGuard';
 import { Toaster } from '@/components/ui/toaster';
 import { AppShell } from '@/components/AppShell';
+import { Direction } from '@/components/platform/direction';
 import { MotionProvider } from '@/components/motion';
 import { ProgressBar } from '@/components/motion/progress';
 
@@ -24,6 +25,7 @@ function MyApp({ Component, pageProps }: AppProps<{ initialSession: Session }>) 
 
   return (
     <SessionContextProvider supabaseClient={supabaseClient} initialSession={pageProps.initialSession}>
+      <Direction>
       <ChatProvider>
         <MotionProvider>
           <ProgressBar />
@@ -36,6 +38,7 @@ function MyApp({ Component, pageProps }: AppProps<{ initialSession: Session }>) 
           <Toaster />
         </MotionProvider>
       </ChatProvider>
+      </Direction>
     </SessionContextProvider>
   );
 }

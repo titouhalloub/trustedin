@@ -188,8 +188,8 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
           </div>
         </header>
 
-        {/* Pages set their own direction. The ones that are only in English stay left to right. */}
-        <Enter key={router.pathname} dir="ltr" distance={6} id="content" tabIndex={-1} className="min-w-0 flex-1 pb-20 outline-none lg:pb-0">{children}</Enter>
+        {/* Pages that are only in English, such as the privacy notice, set their own direction. */}
+        <Enter key={router.pathname} lang={lang} dir={dir} distance={6} id="content" tabIndex={-1} className="min-w-0 flex-1 pb-20 outline-none lg:pb-0">{children}</Enter>
       </div>
 
       <nav aria-label={t('Quick links')} lang={lang} dir={dir} className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">

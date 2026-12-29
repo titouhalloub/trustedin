@@ -4,11 +4,13 @@ import { getInitials } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import type { Papo } from '@/lib/types';
+import { useVisitorT } from '@/components/platform/visitor';
 
 type Props = { papo: Papo };
 
 export function PapoDetailHeader({ papo }: Props) {
-  const headline = papo.metadata?.headline || papo.title || 'Untitled Papo';
+  const { t, date } = useVisitorT();
+  const headline = papo.metadata?.headline || papo.title || t('Untitled Papo');
   const description = papo.metadata?.description || '';
   const tags = papo.metadata?.tags || [];
   const authorUsername = papo.author?.username || 'unknown';
@@ -24,14 +26,14 @@ export function PapoDetailHeader({ papo }: Props) {
         </Link>
         <div className="flex-1 min-w-0">
           <Link href={`/${papo.author?.id || papo.user_id}`} className="font-medium text-sm hover:underline">
-            {papo.author?.full_name || 'User'}
+            {papo.author?.full_name || t('User')}
           </Link>
           <p className="text-xs text-muted-foreground">
-            @{authorUsername} · {new Date(papo.created_at).toLocaleDateString()}
+            <bdi>@{authorUsername}</bdi> · {date(papo.created_at)}
           </p>
         </div>
         <Badge variant="secondary">
-          {papo.engine === 'v0' ? 'AI App' : papo.engine === 'heyputer' ? 'App' : 'Papo'}
+          {papo.engine === 'v0' ? t('AI App') : papo.engine === 'heyputer' ? t('App') : t('Papo')}
         </Badge>
       </div>
       <h1 className="page-title mb-2">{headline}</h1>

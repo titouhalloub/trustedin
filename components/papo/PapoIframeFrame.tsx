@@ -1,10 +1,12 @@
 // components/papo/PapoIframeFrame.tsx
 import { useState } from 'react';
 import { AlertCircle, ExternalLink } from 'lucide-react';
+import { useVisitorT } from '@/components/platform/visitor';
 
 type Props = { src: string; title?: string };
 
 export function PapoIframeFrame({ src, title = 'Papo' }: Props) {
+  const { t } = useVisitorT();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
@@ -16,7 +18,7 @@ export function PapoIframeFrame({ src, title = 'Papo' }: Props) {
     return (
       <div className="rounded-xl border bg-muted/30 p-8 text-center">
         <AlertCircle className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-        <p className="text-sm text-muted-foreground">This Papo has an invalid external URL.</p>
+        <p className="text-sm text-muted-foreground">{t('This Papo has an invalid external URL.')}</p>
       </div>
     );
   }
@@ -25,9 +27,9 @@ export function PapoIframeFrame({ src, title = 'Papo' }: Props) {
     return (
       <div className="rounded-xl border bg-muted/30 p-8 text-center">
         <AlertCircle className="h-8 w-8 mx-auto text-amber-500 mb-2" />
-        <p className="text-sm font-medium mb-1">This Papo could not be embedded</p>
+        <p className="text-sm font-medium mb-1">{t('This Papo could not be embedded')}</p>
         <p className="text-xs text-muted-foreground mb-3">
-          The site may block embedding, or the URL may be unreachable.
+          {t('The site may block embedding, or the URL may be unreachable.')}
         </p>
         <a
           href={src}
@@ -35,7 +37,7 @@ export function PapoIframeFrame({ src, title = 'Papo' }: Props) {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
         >
-          Open in new tab <ExternalLink className="h-3 w-3" />
+          {t('Open in new tab')} <ExternalLink className="h-3 w-3" />
         </a>
       </div>
     );
@@ -47,7 +49,7 @@ export function PapoIframeFrame({ src, title = 'Papo' }: Props) {
         <div className="absolute inset-0 flex items-center justify-center bg-muted/20 z-10 pointer-events-none">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-            {retryCount > 0 ? 'Deploying your app… (this can take up to 5 minutes)' : 'Loading Papo…'}
+            {retryCount > 0 ? t('Deploying your app… (this can take up to 5 minutes)') : t('Loading Papo…')}
           </div>
         </div>
       )}

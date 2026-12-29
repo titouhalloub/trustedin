@@ -32,10 +32,12 @@ export function jobPublisher(job: JobFacts): string {
   return job.organizations?.name || job.profiles?.full_name || 'A recruiter';
 }
 
+type Say = (text: string, values?: Record<string, string | number>) => string;
+const english: Say = (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
 /** "50,000 to 70,000 USD yearly", or null when the job shows no pay. */
-export function salaryText(job: JobFacts): string | null {
+export function salaryText(job: JobFacts, t: Say = english): string | null {
   const amounts = [job.salary_min, job.salary_max].filter((n): n is number => !!n).map((n) => n.toLocaleString('en'));
   if (!amounts.length) return null;
-  const text = amounts.length === 2 ? (amounts[0] === amounts[1] ? amounts[0] : amounts.join(' to ')) : job.salary_min ? `From ${amounts[0]}` : `Up to ${amounts[0]}`;
-  return [text, job.salary_currency?.toUpperCase(), job.salary_type].filter(Boolean).join(' ');
+  const text = amounts.length === 2 ? (amounts[0] === amounts[1] ? amounts[0] : t('{from} to {to}', { from: amounts[0], to: amounts[1] })) : job.salary_min ? t('From {n}', { n: amounts[0] }) : t('Up to {n}', { n: amounts[0] });
+  return [text, job.salary_currency?.toUpperCase(), job.salary_type && t(job.salary_type)].filter(Boolean).join(' ');
 }

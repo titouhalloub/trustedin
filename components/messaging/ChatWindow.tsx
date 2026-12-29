@@ -17,6 +17,7 @@ import { isEncryptedMessagingEnabled } from '@/lib/messaging/featureFlag';
 import { EncryptedChatPanel } from './EncryptedChatPanel';
 import { ForwardDialog } from './ForwardDialog';
 import { EmojiPicker } from '@/components/ui/emoji-picker';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface ChatWindowProps {
   conversation: Conversation;
@@ -26,6 +27,7 @@ interface ChatWindowProps {
 }
 
 export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProps) {
+  const { t } = useVisitorT();
   const { toast } = useToast();
   const supabase = useSupabaseClient();
   const { messages, loading, failed, hasOlder, loadingOlder, loadOlder, addOwn } = useMessages(conversation.id, currentUser.id, 'messages');
@@ -67,7 +69,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
         .upload(filePath, mediaFile);
 
       if (uploadError) {
-        toast({ title: "The file was not sent", description: uploadError.message, variant: "destructive" });
+        toast({ title: t('The file was not sent'), description: t(uploadError.message), variant: "destructive" });
         return;
       }
 
@@ -101,8 +103,8 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
     if (error || !data || data.length === 0) {
       console.error('Error sending message:', error);
       toast({
-        title: "Your message was not sent",
-        description: `${error ? error.message : 'You may not have permission or the connection was lost.'}`,
+        title: t('Your message was not sent'),
+        description: error ? t(error.message) : t('You may not have permission, or the connection was lost.'),
         variant: "destructive",
       });
     } else {
@@ -144,14 +146,14 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
   };
 
   if (!supabase) {
-    return <div className="flex items-center justify-center h-full">Loading…</div>;
+    return <div className="flex items-center justify-center h-full">{t('Loading…')}</div>;
   }
 
   // Add a check for the participant to prevent errors if the conversation object is malformed.
   if (!participant) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground">
-        <p>Unable to load participant details.</p>
+        <p>{t('Unable to load participant details.')}</p>
       </div>
     );
   }
@@ -162,8 +164,8 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
       <div className="flex flex-col h-full bg-card">
         <div className="p-4 border-b flex items-center gap-3">
           {onBack && (
-          <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ms-2 rounded-full p-2 hover:bg-muted md:hidden">
-            <ArrowLeft className="h-5 w-5" />
+          <button type="button" onClick={onBack} aria-label={t('Back to conversations')} className="-ms-2 rounded-full p-2 hover:bg-muted md:hidden">
+            <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
           </button>
         )}
           <Avatar>
@@ -183,8 +185,8 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
     <div className="flex flex-col h-full bg-card">
       <div className="flex items-center h-14 shrink-0 gap-3 border-b px-4">
         {onBack && (
-          <button type="button" onClick={onBack} aria-label="Back to conversations" className="-ms-2 rounded-full p-2 hover:bg-muted md:hidden">
-            <ArrowLeft className="h-5 w-5" />
+          <button type="button" onClick={onBack} aria-label={t('Back to conversations')} className="-ms-2 rounded-full p-2 hover:bg-muted md:hidden">
+            <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
           </button>
         )}
         <Avatar className="h-8 w-8">
@@ -209,16 +211,16 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
                 <span className="max-w-48 truncate">{mediaFile?.name}</span>
               </div>
             ) : (
-              <img src={mediaPreview} alt="Preview" className="max-h-24 rounded" />
+              <img src={mediaPreview} alt={t('Preview')} className="max-h-24 rounded" />
             )}
-            <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" aria-label="Remove the file" onClick={removeMedia}>
+            <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" aria-label={t('Remove the file')} onClick={removeMedia}>
               <X size={12} />
             </Button>
           </div>
         )}
         {draftUrl && !linkPreview && (
           <Button type="button" variant="outline" size="sm" className="w-fit" disabled={isFetchingPreview} onClick={addLinkPreview}>
-            {isFetchingPreview ? 'Loading the preview…' : 'Add link preview'}
+            {isFetchingPreview ? t('Loading the preview…') : t('Add link preview')}
           </Button>
         )}
         {linkPreview && !mediaFile && (
@@ -230,7 +232,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
                 <p className="text-sm text-muted-foreground line-clamp-2">{linkPreview.description}</p>
               </div>
             </div>
-             <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" aria-label="Remove the link preview" onClick={clearLinkPreview}>
+             <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" aria-label={t('Remove the link preview')} onClick={clearLinkPreview}>
               <X size={12} />
             </Button>
           </div>
@@ -242,18 +244,18 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
             onChange={handleFileSelect}
             className="hidden"
           />
-          <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Attach a file" onClick={() => fileInputRef.current?.click()}>
+          <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={t('Attach a file')} onClick={() => fileInputRef.current?.click()}>
             <Paperclip className="h-4 w-4" />
           </Button>
           <Input
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="Write a message" aria-label="Write a message" dir="auto"
+            placeholder={t('Write a message')} aria-label={t('Write a message')} dir="auto"
             autoComplete="off"
             className="h-9"
           />
           <EmojiPicker placement="above" align="right" onSelect={(emoji) => setNewMessage((prev) => prev + emoji)} />
-          <Button type="submit" size="icon" className="shrink-0" aria-label="Send message">
+          <Button type="submit" size="icon" className="shrink-0" aria-label={t('Send message')}>
             <Send className="h-4 w-4" />
           </Button>
         </form>

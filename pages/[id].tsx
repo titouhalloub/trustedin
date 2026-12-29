@@ -21,6 +21,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Profile, Post, Follow, Connection } from '@/lib/types';
 import { fetchPosts, fetchSuggestions } from '@/lib/feed';
 import { useIsWide } from '@/hooks/useIsWide';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface PublicProfilePageProps {
   viewedProfile: Profile;
@@ -37,6 +38,7 @@ export default function PublicProfilePage(props: PublicProfilePageProps) {
 }
 
 function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialConnection, suggestions }: PublicProfilePageProps) {
+  const { t } = useVisitorT();
   const [follow, setFollow] = useState(initialFollow);
   const [connection, setConnection] = useState(initialConnection);
   const [loading, setLoading] = useState(false);
@@ -52,7 +54,7 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
   // Take over newer state after a refresh of the same profile.
   useEffect(() => { setFollow(initialFollow); setConnection(initialConnection); }, [initialFollow, initialConnection]);
 
-  if (!user) return <p role="status" className="page text-sm text-muted-foreground">Loading…</p>;
+  if (!user) return <p role="status" className="page text-sm text-muted-foreground">{t('Loading…')}</p>;
 
   const handleFollow = async (isFollowing: boolean) => {
     if (!supabase) return;
@@ -69,13 +71,13 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
     }
     
     if (result.error) {
-      toast({ title: "That did not work", description: result.error.message, variant: "destructive" });
+      toast({ title: t('That did not work'), description: t(result.error.message), variant: "destructive" });
     } else if (result.data && result.data.length > 0) {
       setFollow(result.data[0]);
-      toast({ title: `You now follow ${viewedProfile.full_name}` });
+      toast({ title: t('You now follow {name}', { name: viewedProfile.full_name }) });
     } else {
       setFollow(null);
-      toast({ title: `You no longer follow ${viewedProfile.full_name}` });
+      toast({ title: t('You no longer follow {name}', { name: viewedProfile.full_name }) });
     }
     setLoading(false);
     router.replace(router.asPath); // Refresh counts
@@ -94,12 +96,12 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
       .limit(1);
 
     if (error) {
-      toast({ title: "That did not work", description: error.message, variant: "destructive" });
+      toast({ title: t('That did not work'), description: t(error.message), variant: "destructive" });
     } else if (data && data.length > 0) {
       setConnection(data[0]);
-      toast({ title: "Request sent" });
+      toast({ title: t('Request sent') });
     } else {
-      toast({ title: "You already sent a request" });
+      toast({ title: t('You already sent a request') });
     }
     setLoading(false);
   };
@@ -115,10 +117,10 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
       .limit(1);
 
     if (error) {
-      toast({ title: "That did not work", description: error.message, variant: "destructive" });
+      toast({ title: t('That did not work'), description: t(error.message), variant: "destructive" });
     } else if (data && data.length > 0) {
       setConnection(data[0]);
-      toast({ title: "Connected", description: `You are now connected with ${viewedProfile.full_name}.` });
+      toast({ title: t('Connected'), description: t('You are now connected with {name}.', { name: viewedProfile.full_name }) });
     }
     setLoading(false);
     router.replace(router.asPath); // Refresh counts
@@ -129,17 +131,17 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
     setLoading(true);
     const { error } = await supabase.from('connections').delete().eq('id', connection.id);
     if (error) {
-      toast({ title: "That did not work", description: error.message, variant: "destructive" });
+      toast({ title: t('That did not work'), description: t(error.message), variant: "destructive" });
     } else {
       setConnection(null);
-      toast({ title: connection.status === "accepted" ? "Connection removed" : "Request withdrawn" });
+      toast({ title: connection.status === "accepted" ? t('Connection removed') : t('Request withdrawn') });
     }
     setLoading(false);
     router.replace(router.asPath); // Refresh counts
   };
 
   const handleBlock = async () => {
-    if (!window.confirm(`Block ${viewedProfile.full_name}? You will no longer be connected, and neither of you can contact the other. They are not told.`)) return;
+    if (!window.confirm(t('Block {name}? You will no longer be connected, and neither of you can contact the other. They are not told.', { name: viewedProfile.full_name }))) return;
     setLoading(true);
     const response = await fetch('/api/safety/block', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: viewedProfile.id }),
@@ -147,9 +149,9 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
     setLoading(false);
     if (!response?.ok) {
       const answer = await response?.json().catch(() => null);
-      return void toast({ title: 'Not blocked', description: answer?.error || 'Please try again.', variant: 'destructive' });
+      return void toast({ title: t('Not blocked'), description: t(answer?.error || 'Please try again.'), variant: 'destructive' });
     }
-    toast({ title: `${viewedProfile.full_name} is blocked`, description: 'You can undo this in Settings, under Account and data.' });
+    toast({ title: t('{name} is blocked', { name: viewedProfile.full_name }), description: t('You can undo this in Settings, under Account and data.') });
     router.push('/network');
   };
 
@@ -171,12 +173,12 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
       // Only a real "not enough credits" answer should say so; anything else is a different problem.
       const outOfCredits = response.status === 403;
       toast({
-        title: outOfCredits ? "You have no credits left" : "Could not start the conversation",
-        description: outOfCredits ? "Please upgrade your plan to send more messages." : (answer?.error || "Please try again."),
+        title: outOfCredits ? t('You have no credits left') : t('Could not start the conversation'),
+        description: outOfCredits ? t('Please upgrade your plan to send more messages.') : (t(answer?.error || "Please try again.")),
         variant: "destructive",
       });
     } catch {
-      toast({ title: "Could not start the conversation", description: "Please try again.", variant: "destructive" });
+      toast({ title: t('Could not start the conversation'), description: t('Please try again.'), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -185,11 +187,11 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
   const connected = connection?.status === 'accepted';
   const isFollowing = !!follow;
   const connectAction = !connection
-    ? { label: 'Connect', icon: UserPlus, run: handleConnect }
+    ? { label: t('Connect'), icon: UserPlus, run: handleConnect }
     : connection.status === 'pending' && connection.requester_id !== user.id
-      ? { label: 'Accept request', icon: UserCheck, run: handleAccept }
+      ? { label: t('Accept request'), icon: UserCheck, run: handleAccept }
       : connection.status === 'pending'
-        ? { label: 'Withdraw request', icon: Clock, run: handleRemoveOrWithdraw }
+        ? { label: t('Withdraw request'), icon: Clock, run: handleRemoveOrWithdraw }
         : null;
   const cards = (
     <>
@@ -202,7 +204,7 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
 
   return (
     <>
-      <Head><title>{`${viewedProfile.full_name || 'Member'} · Trustedin`}</title></Head>
+      <Head><title>{t('{name} · Trustedin', { name: viewedProfile.full_name || t('Member') })}</title></Head>
       <ConnectNoteDialog open={noteOpen} onOpenChange={setNoteOpen} name={viewedProfile.full_name} loading={loading} onSend={sendConnect} />
       <ReportDialog target={reporting ? { type: 'profile', id: viewedProfile.id, label: viewedProfile.full_name } : null} onClose={() => setReporting(false)} />
 
@@ -211,26 +213,26 @@ function MemberProfile({ viewedProfile, posts, hasMore, initialFollow, initialCo
           <ProfileHeader
             profile={viewedProfile}
             actions={<>
-              {connected && <Button onClick={handleMessage} disabled={loading}><MessageSquare className="me-2 h-4 w-4" />Message</Button>}
+              {connected && <Button onClick={handleMessage} disabled={loading}><MessageSquare className="me-2 h-4 w-4" />{t('Message')}</Button>}
               {connectAction && <Button variant={connectAction.icon === Clock ? 'outline' : 'default'} onClick={connectAction.run} disabled={loading}><connectAction.icon className="me-2 h-4 w-4" />{connectAction.label}</Button>}
-              <Button variant="outline" aria-pressed={isFollowing} onClick={() => handleFollow(isFollowing)} disabled={loading}>{isFollowing ? <Check className="me-2 h-4 w-4" /> : <Plus className="me-2 h-4 w-4" />}{isFollowing ? 'Following' : 'Follow'}</Button>
+              <Button variant="outline" aria-pressed={isFollowing} onClick={() => handleFollow(isFollowing)} disabled={loading}>{isFollowing ? <Check className="me-2 h-4 w-4" /> : <Plus className="me-2 h-4 w-4" />}{isFollowing ? t('Following') : t('Follow')}</Button>
               <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button size="icon" variant="outline" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button size="icon" variant="outline" aria-label={t('More actions')}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  {connected && <DropdownMenuItem disabled={loading} onSelect={handleRemoveOrWithdraw}><UserX className="me-2 h-4 w-4" />Remove connection</DropdownMenuItem>}
-                  <DropdownMenuItem onSelect={() => setReporting(true)}><Flag className="me-2 h-4 w-4" />Report</DropdownMenuItem>
-                  <DropdownMenuItem disabled={loading} onSelect={handleBlock}><Ban className="me-2 h-4 w-4" />Block</DropdownMenuItem>
+                  {connected && <DropdownMenuItem disabled={loading} onSelect={handleRemoveOrWithdraw}><UserX className="me-2 h-4 w-4" />{t('Remove connection')}</DropdownMenuItem>}
+                  <DropdownMenuItem onSelect={() => setReporting(true)}><Flag className="me-2 h-4 w-4" />{t('Report a problem')}</DropdownMenuItem>
+                  <DropdownMenuItem disabled={loading} onSelect={handleBlock}><Ban className="me-2 h-4 w-4" />{t('Block')}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </>}
           />
           {isWide === false && cards}
           <section aria-labelledby="posts" className="space-y-4">
-            <h2 id="posts" className="text-xl font-semibold tracking-[-0.4px]">Posts</h2>
+            <h2 id="posts" className="text-xl font-semibold tracking-[-0.4px]">{t('Posts')}</h2>
             <ProfileFeed key={viewedProfile.id} posts={posts} hasMore={hasMore} authorId={viewedProfile.id} />
           </section>
         </div>
-        <aside aria-label="Trust and suggestions" className="hidden space-y-6 lg:block">
+        <aside aria-label={t('Trust and suggestions')} className="hidden space-y-6 lg:block">
           {isWide && cards}
           <ProfileSuggestions suggestions={suggestions} />
         </aside>

@@ -14,6 +14,7 @@ import { MessageHistoryStatus } from './MessageHistoryStatus';
 import { ForwardDialog } from './ForwardDialog';
 import { EmojiPicker } from '@/components/ui/emoji-picker';
 import type { MessageType } from './Message';
+import { useVisitorT } from '@/components/platform/visitor';
 
 const getInitials = (name?: string | null) => (name || '').split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
@@ -23,6 +24,7 @@ interface FloatingChatWindowProps {
 }
 
 export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWindowProps) {
+  const { t } = useVisitorT();
   const { closeChat } = useChat();
   const { toast } = useToast();
   const supabase = useSupabaseClient();
@@ -67,7 +69,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
         .upload(filePath, mediaFile);
 
       if (uploadError) {
-        toast({ title: "Error", description: `Failed to upload file: ${uploadError.message}`, variant: "destructive" });
+        toast({ title: t('That did not work'), description: t('Failed to upload file: {message}', { message: uploadError.message }), variant: "destructive" });
         return;
       }
 
@@ -98,8 +100,8 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
     if (error || !data || data.length === 0) {
       console.error('Error sending message:', error);
       toast({
-        title: "Error",
-        description: `Failed to send message. ${error ? error.message : 'You may not have permission or the connection was lost.'}`,
+        title: t('That did not work'),
+        description: t(error?.message || 'The message was not sent. You may not have permission, or the connection was lost.'),
         variant: "destructive",
       });
     } else {
@@ -153,7 +155,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
           </Avatar>
           <p className="font-semibold text-sm">{participant.full_name}</p>
         </div>
-        <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Close chat" onClick={() => closeChat(conversation.id)}>
+        <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('Close chat')} onClick={() => closeChat(conversation.id)}>
           <X size={16} />
         </Button>
       </header>
@@ -169,7 +171,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
       <form onSubmit={handleSendMessage} className="p-2 border-t flex flex-col gap-2 bg-background">
         {draftUrl && !linkPreview && (
           <Button type="button" variant="outline" size="sm" className="w-fit" disabled={isFetchingPreview} onClick={addLinkPreview}>
-            {isFetchingPreview ? 'Fetching link preview...' : 'Add link preview'}
+            {isFetchingPreview ? t('Fetching link preview...') : t('Add link preview')}
           </Button>
         )}
         {linkPreview && !mediaFile && (
@@ -194,7 +196,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
                 <span className="max-w-48 truncate">{mediaFile?.name}</span>
               </div>
             ) : (
-              <img src={mediaPreview} alt="Preview" className="max-h-24 rounded" />
+              <img src={mediaPreview} alt={t('Preview')} className="max-h-24 rounded" />
             )}
             <Button type="button" variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={removeMedia}>
               <X size={12} />
@@ -208,17 +210,17 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
             onChange={handleFileSelect}
             className="hidden"
           />
-          <Button type="button" variant="ghost" size="icon" aria-label="Attach a file" onClick={() => fileInputRef.current?.click()}>
+          <Button type="button" variant="ghost" size="icon" aria-label={t('Attach a file')} onClick={() => fileInputRef.current?.click()}>
             <Paperclip className="h-4 w-4" />
           </Button>
           <Input
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="Type a message..."
+            placeholder={t('Type a message...')}
             autoComplete="off"
           />
           <EmojiPicker placement="above" align="right" onSelect={(emoji) => setNewMessage((prev) => prev + emoji)} />
-          <Button type="submit" size="icon" aria-label="Send message">
+          <Button type="submit" size="icon" aria-label={t('Send message')}>
             <Send className="h-4 w-4" />
           </Button>
         </div>

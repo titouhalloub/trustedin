@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Send, Lock } from 'lucide-react';
 import { EmojiPicker } from '@/components/ui/emoji-picker';
 import { openE2eeSession, type DecryptedChatMessage, type E2eeSession } from '@/lib/messaging/e2eeClient';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface Props {
   conversationId: string;
@@ -32,6 +33,7 @@ function saveHistory(conversationId: string, items: DecryptedChatMessage[]) {
 
 /** Text-only encrypted chat. Decrypted history is kept on this device only; it cannot be rebuilt from the server. */
 export function EncryptedChatPanel({ conversationId, currentUserId, peerUserId }: Props) {
+  const { t } = useVisitorT();
   const supabase = useSupabaseClient();
   const [items, setItems] = useState<DecryptedChatMessage[]>(() => loadHistory(conversationId));
   const [text, setText] = useState('');
@@ -60,7 +62,7 @@ export function EncryptedChatPanel({ conversationId, currentUserId, peerUserId }
         setStatus('ready');
       })
       .catch((e) => {
-        setError(e?.message || 'Could not start encrypted chat');
+        setError(t(e?.message || 'Could not start encrypted chat'));
         setStatus('error');
       });
     return () => {
@@ -80,7 +82,7 @@ export function EncryptedChatPanel({ conversationId, currentUserId, peerUserId }
       await session.current.send(peerUserId, body);
       add({ id: `local-${Date.now()}`, senderId: currentUserId, text: body, at: Date.now() });
     } catch (e: any) {
-      setError(e?.message || 'Send failed');
+      setError(t(e?.message || 'Send failed'));
       setText(body);
     }
   };
@@ -88,11 +90,11 @@ export function EncryptedChatPanel({ conversationId, currentUserId, peerUserId }
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-xs text-muted-foreground">
-        <Lock className="h-3 w-3" /> End-to-end encrypted (text only)
+        <Lock className="h-3 w-3" /> {t('End-to-end encrypted (text only)')}
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto bg-muted/40 p-4">
-        {status === 'starting' && <p className="text-sm text-muted-foreground">Starting secure session…</p>}
-        {status === 'error' && <p className="text-sm text-destructive">{error}</p>}
+        {status === 'starting' && <p className="text-sm text-muted-foreground">{t('Starting secure session…')}</p>}
+        {status === 'error' && <p className="text-sm text-destructive">{t(error)}</p>}
         {items.map((m) => (
           <div key={m.id} className={m.senderId === currentUserId ? 'text-end' : 'text-start'}>
             <span className={`inline-block max-w-[80%] rounded-xl px-3.5 py-2 text-start text-sm ${m.senderId === currentUserId ? 'rounded-br-md bg-primary text-primary-foreground' : 'rounded-bl-md bg-card shadow-card'}`}>{m.text}</span>
@@ -105,7 +107,7 @@ export function EncryptedChatPanel({ conversationId, currentUserId, peerUserId }
           disabled={status !== 'ready'}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && send()}
-          placeholder="Encrypted message"
+          placeholder={t('Encrypted message')}
           className="h-10 rounded-full border-transparent bg-muted px-4 focus-visible:ring-1"
         />
         <EmojiPicker placement="above" align="right" onSelect={(emoji) => setText((prev) => prev + emoji)} />

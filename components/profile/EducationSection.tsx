@@ -2,6 +2,7 @@ import { Rows } from '@/components/motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Education } from '@/lib/types';
 import RequestVerificationButton from '@/components/profile/RequestVerificationButton';
+import { useVisitorT } from '@/components/platform/visitor';
 
 
 interface EducationSectionProps {
@@ -9,6 +10,7 @@ interface EducationSectionProps {
 }
 
 export const EducationSection = ({ education }: EducationSectionProps) => {
+  const { t, month } = useVisitorT();
   if (!education || education.length === 0) {
     return null;
   }
@@ -16,7 +18,7 @@ export const EducationSection = ({ education }: EducationSectionProps) => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Education</CardTitle>
+        <CardTitle>{t('Education')}</CardTitle>
       </CardHeader>
       <CardContent>
         <Rows className="divide-y">
@@ -26,7 +28,7 @@ export const EducationSection = ({ education }: EducationSectionProps) => {
                 <p className="text-sm font-medium">{edu.school}</p>
                 <p className="text-sm">{edu.degree}{edu.field_of_study ? `, ${edu.field_of_study}` : ''}</p>
                 <p className="text-[13px] text-muted-foreground">
-                  {new Date(edu.start_date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })} – {edu.end_date ? new Date(edu.end_date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'Present'}
+                  {month(edu.start_date)} – {edu.end_date ? month(edu.end_date) : t('Present')}
                 </p>
                 <div className="mt-2">
                   <RequestVerificationButton relatedEntityId={edu.id} />

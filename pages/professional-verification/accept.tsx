@@ -8,7 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, ShieldCheck, ShieldQuestion } from 'lucide-react';
 import { useLang } from '@/lib/useLang';
+import { SHARE_LANGS } from '@/lib/shareI18n';
 import { acceptT } from '@/lib/pageI18n';
+import { useVisitorT } from '@/components/platform/visitor';
 
 type Invitation = {
   email: string;
@@ -20,6 +22,7 @@ type Invitation = {
 type Outcome = { decision: 'approve' | 'decline'; credit: number; creditPaid: boolean; hasAccount: boolean };
 
 export default function AcceptProfessionalVerificationPage() {
+  const { t } = useVisitorT();
   const router = useRouter();
   const supabase = useSupabaseClient();
   const [lang, setLang] = useLang();
@@ -42,7 +45,6 @@ export default function AcceptProfessionalVerificationPage() {
   useEffect(() => {
     if (!router.isReady) return;
     if (!token) {
-      setPageError(L.missingToken);
       setLoadingInvitation(false);
       return;
     }
@@ -57,7 +59,7 @@ export default function AcceptProfessionalVerificationPage() {
         return data as Invitation;
       })
       .then((data) => { if (!cancelled && data) setInvitation(data); })
-      .catch((error: Error) => { if (!cancelled) setPageError(error.message); })
+      .catch((error: Error) => { if (!cancelled) setPageError(t(error.message)); })
       .finally(() => { if (!cancelled) setLoadingInvitation(false); });
     return () => { cancelled = true; };
   }, [router.isReady, token]);
@@ -87,7 +89,7 @@ export default function AcceptProfessionalVerificationPage() {
       if (!response.ok) throw new Error(data.error || L.submitFail);
       setOutcome({ decision, credit: data.credit || 0, creditPaid: !!data.creditPaid, hasAccount: !!data.hasAccount });
     } catch (error: any) {
-      setPageError(error.message || L.submitFail);
+      setPageError(t(error.message) || L.submitFail);
     } finally {
       setDecisionLoading(false);
     }
@@ -113,7 +115,7 @@ export default function AcceptProfessionalVerificationPage() {
         if (!data.session) setNotice(L.confirmEmail);
       }
     } catch (error: any) {
-      setPageError(error.message || L.authFail);
+      setPageError(t(error.message) || L.authFail);
     } finally {
       setAuthLoading(false);
     }
@@ -126,11 +128,10 @@ export default function AcceptProfessionalVerificationPage() {
   const credit = outcome?.credit || 2;
 
   return (
-    <main className="min-h-screen bg-background px-4 py-12">
+    <main lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-background px-4 py-12">
       <div className="mx-auto max-w-xl">
         <div className="mb-2 flex justify-end gap-2 text-sm">
-          <button type="button" className={lang === 'en' ? 'font-semibold underline' : 'text-muted-foreground'} onClick={() => setLang('en')}>EN</button>
-          <button type="button" className={lang === 'fr' ? 'font-semibold underline' : 'text-muted-foreground'} onClick={() => setLang('fr')}>FR</button>
+          {SHARE_LANGS.map(([code, name]) => <button key={code} type="button" lang={code} aria-pressed={lang === code} className={lang === code ? 'font-semibold underline' : 'text-muted-foreground'} onClick={() => setLang(code)}>{name}</button>)}
         </div>
         <div className="mb-6 flex justify-center"><Logo /></div>
         <Card>
@@ -143,8 +144,8 @@ export default function AcceptProfessionalVerificationPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            {pageError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">{pageError}</p>}
-            {notice && <p role="status" className="rounded-md bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
+            {(pageError || (router.isReady && !token)) && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">{token ? t(pageError) : L.missingToken}</p>}
+            {notice && <p role="status" className="rounded-md bg-blue-50 p-3 text-sm text-blue-900">{t(notice)}</p>}
             {alreadyUsed && !invitation && (
               <div className="space-y-4 text-center py-2">
                 <ShieldCheck aria-hidden className="mx-auto h-6 w-6 text-success" />

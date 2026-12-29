@@ -27,6 +27,7 @@ import { transformRawPost } from '@/lib/utils';
 import { useIsWide } from '@/hooks/useIsWide';
 import { fetchPosts, fetchSuggestions } from '@/lib/feed';
 import ImageCropModal from '@/components/ImageCropModal';
+import { useVisitorT } from '@/components/platform/visitor';
 
 
 interface ProfilePageProps {
@@ -37,6 +38,7 @@ interface ProfilePageProps {
 }
 
 export default function ProfilePage({ profile: initialProfile, posts: initialPosts, hasMore, suggestions }: ProfilePageProps) {
+  const { t } = useVisitorT();
   const router = useRouter();
   const [profile, setProfile] = useState(initialProfile);
   const [posts, setPosts] = useState(initialPosts);
@@ -50,7 +52,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
 
   useEffect(() => {
     if (router.query.gh_connected === '1') {
-      toast({ title: "GitHub account connected!", description: "Your GitHub account has been successfully linked." });
+      toast({ title: t('GitHub account connected!'), description: t('Your GitHub account has been successfully linked.') });
       const { pathname, query } = router;
       delete query.gh_connected;
       router.replace({ pathname, query }, undefined, { shallow: true });
@@ -59,7 +61,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
 
   const isWide = useIsWide();
 
-  if (!supabase || !user) return <p role="status" className="page text-sm text-muted-foreground">Loading…</p>;
+  if (!supabase || !user) return <p role="status" className="page text-sm text-muted-foreground">{t('Loading…')}</p>;
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'avatar' | 'banner') => {
     if (e.target.files?.length) {
@@ -88,7 +90,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
       setProfile(prev => ({ ...prev!, [dbColumn]: newUrl }));
     } catch (error) {
       console.error(`Error updating ${fileType}:`, error);
-      toast({ variant: 'destructive', title: 'Your picture was not saved', description: 'Please try again.' });
+      toast({ variant: 'destructive', title: t('Your picture was not saved'), description: t('Please try again.') });
     } finally {
       setEditingImage(null);
     }
@@ -109,7 +111,7 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
 
   return (
     <>
-      <Head><title>Your profile · Trustedin</title></Head>
+      <Head><title>{t('Your profile · Trustedin')}</title></Head>
       <input type="file" ref={bannerInputRef} onChange={(e) => handleFileSelect(e, 'banner')} className="hidden" accept="image/png, image/jpeg, image/webp" />
       <input type="file" ref={avatarInputRef} onChange={(e) => handleFileSelect(e, 'avatar')} className="hidden" accept="image/png, image/jpeg, image/webp" />
 
@@ -121,8 +123,8 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
             onEditAvatar={() => avatarInputRef.current?.click()}
             onEditBanner={() => bannerInputRef.current?.click()}
             actions={<>
-              {canVerify && <Button asChild variant="outline"><Link href="/settings/verification">Confirm identity</Link></Button>}
-              <Button asChild><Link href="/profile/edit">Edit profile</Link></Button>
+              {canVerify && <Button asChild variant="outline"><Link href="/settings/verification">{t('Confirm identity')}</Link></Button>}
+              <Button asChild><Link href="/profile/edit">{t('Edit profile')}</Link></Button>
             </>}
           />
           <PlansCard credits={profile.credits} isSubscribed={isRecruiter} />
@@ -131,12 +133,12 @@ export default function ProfilePage({ profile: initialProfile, posts: initialPos
           <EducationSection education={profile.education} />
           <SkillsSection skills={profile.skills} />
           <section aria-labelledby="posts" className="space-y-4">
-            <h2 id="posts" className="text-xl font-semibold tracking-[-0.4px]">Posts</h2>
+            <h2 id="posts" className="text-xl font-semibold tracking-[-0.4px]">{t('Posts')}</h2>
             <CreatePostCard profile={profile} onPost={addPost} />
-            <ProfileFeed posts={posts} hasMore={hasMore} authorId={profile.id} emptyText="You have not posted anything yet." />
+            <ProfileFeed posts={posts} hasMore={hasMore} authorId={profile.id} emptyText={t('You have not posted anything yet.')} />
           </section>
         </div>
-        <aside aria-label="Trust and suggestions" className="hidden space-y-6 lg:block">
+        <aside aria-label={t('Trust and suggestions')} className="hidden space-y-6 lg:block">
           {isWide && cards}
           <ProfileSuggestions suggestions={suggestions} />
         </aside>

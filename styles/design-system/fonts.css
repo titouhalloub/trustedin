@@ -25,3 +25,15 @@
   line-gap-override: 0%;
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
 }
+
+/* Browsers cut text in a one-line field at the height of its first font. This one only draws the space, and is tall enough for Arabic letters. */
+@font-face {
+  font-family: "Arabic Field";
+  src: url("./fonts/Inter-Latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  ascent-override: 125%;
+  descent-override: 50%;
+  line-gap-override: 0%;
+  unicode-range: U+20;
+}

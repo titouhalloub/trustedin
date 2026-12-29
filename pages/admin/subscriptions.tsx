@@ -14,8 +14,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Loader2 } from 'lucide-react';
+import { useVisitorT } from '@/components/platform/visitor';
 
 const UserSubscriptionRow = ({ profile, onUpdate }: { profile: Profile, onUpdate: () => void }) => {
+  const { t, date, label } = useVisitorT();
   const supabase = useSupabaseClient();
   const { toast } = useToast();
   const [selectedPlan, setSelectedPlan] = useState(profile.subscription?.plan_name || planOptions[0]);
@@ -30,9 +32,9 @@ const UserSubscriptionRow = ({ profile, onUpdate }: { profile: Profile, onUpdate
     });
 
     if (error) {
-      toast({ title: 'Error updating subscription', description: error.message, variant: 'destructive' });
+      toast({ title: t('Error updating subscription'), description: t(error.message), variant: 'destructive' });
     } else {
-      toast({ title: 'Subscription updated successfully!' });
+      toast({ title: t('Subscription updated successfully!') });
       onUpdate(); // Refresh the list
     }
     setIsLoading(false);
@@ -60,14 +62,14 @@ const UserSubscriptionRow = ({ profile, onUpdate }: { profile: Profile, onUpdate
         {profile.subscription ? (
           <div className="flex flex-col">
             <Badge variant={getStatusVariant(profile.subscription.status)} className="w-fit">
-              {profile.subscription.plan_name} ({profile.subscription.status})
+              {profile.subscription.plan_name} ({label(profile.subscription.status)})
             </Badge>
             <span className="text-xs text-muted-foreground mt-1">
-              Ends: {(profile.subscription.current_period_ends_at ? new Date(profile.subscription.current_period_ends_at).toLocaleDateString() : 'no end date')}
+              {profile.subscription.current_period_ends_at ? t('Ends on {date}', { date: date(profile.subscription.current_period_ends_at) }) : t('No end date')}
             </span>
           </div>
         ) : (
-          <Badge variant="outline">No Subscription</Badge>
+          <Badge variant="outline">{t('No Subscription')}</Badge>
         )}
       </TableCell>
       <TableCell className="text-end">
@@ -76,14 +78,14 @@ const UserSubscriptionRow = ({ profile, onUpdate }: { profile: Profile, onUpdate
             <>
               <Select value={selectedPlan} onValueChange={setSelectedPlan}>
                 <SelectTrigger className="w-[200px]">
-                  <SelectValue placeholder="Select a plan" />
+                  <SelectValue placeholder={t('Select a plan')} />
                 </SelectTrigger>
                 <SelectContent>
                   {planOptions.map(plan => <SelectItem key={plan} value={plan}>{plan}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Button size="sm" variant="secondary" onClick={() => handleAction('start_trial')}>Grant 7-Day Trial</Button>
-              <Button size="sm" onClick={() => handleAction('start_subscription')}>Activate Paid Sub</Button>
+              <Button size="sm" variant="secondary" onClick={() => handleAction('start_trial')}>{t('Grant 7-Day Trial')}</Button>
+              <Button size="sm" onClick={() => handleAction('start_subscription')}>{t('Activate Paid Sub')}</Button>
             </>
           )}
         </div>
@@ -93,6 +95,7 @@ const UserSubscriptionRow = ({ profile, onUpdate }: { profile: Profile, onUpdate
 };
 
 export default function AdminSubscriptionsPage({ profiles, ssrError }: { profiles: Profile[], ssrError?: string }) {
+  const { t } = useVisitorT();
   const [searchTerm, setSearchTerm] = useState('');
   const supabase = useSupabaseClient();
   const { toast } = useToast();
@@ -111,27 +114,27 @@ export default function AdminSubscriptionsPage({ profiles, ssrError }: { profile
 
   return (
     <main className="page">
-      <PageHeader title="Subscriptions" description="Switch a plan on after a Wise payment, or give a free trial." back={{ href: '/admin', label: 'Admin' }} />
+      <PageHeader title={t('Subscriptions')} description={t('Switch a plan on after a Wise payment, or give a free trial.')} back={{ href: '/admin', label: t('Admin') }} />
       <Card>
         <CardContent className="pt-4 sm:pt-5">
           <Input
-            placeholder="Name or email" aria-label="Search by name or email"
+            placeholder={t('Name or email')} aria-label={t('Search by name or email')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="mb-4 max-w-sm"
           />
           {ssrError ? (
             <div className="text-center py-10 text-destructive">
-              <p>Error loading users: {ssrError}</p>
-              <Button onClick={refreshProfiles} className="mt-4">Try again</Button>
+              <p>{t('Error loading users: {ssrError}', { ssrError })}</p>
+              <Button onClick={refreshProfiles} className="mt-4">{t('Try again')}</Button>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Current Subscription</TableHead>
-                  <TableHead className="text-end">Actions</TableHead>
+                  <TableHead>{t('User')}</TableHead>
+                  <TableHead>{t('Current Subscription')}</TableHead>
+                  <TableHead className="text-end">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

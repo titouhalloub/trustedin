@@ -3,8 +3,8 @@ import { WRITTEN, isLanguage } from './languages';
 
 type Texts = Record<string, string>;
 /** The translation of one text, with its {values} filled in. A text without a translation stays in English. */
-export function fill(texts: Texts | undefined, key: string, values: Record<string, string | number> = {}): string {
-  return (texts?.[key] || key).replace(/\{(\w+)\}/g, (whole, name) => (name in values ? String(values[name]) : whole));
+export function fill(texts: Texts | undefined, key: string | null | undefined, values: Record<string, string | number> = {}): string {
+  return (texts?.[key || ''] || key || '').replace(/\{(\w+)\}/g, (whole, name) => (name in values ? String(values[name]) : whole));
 }
 
 // One copy for the whole app: the chosen language, the texts read so far, and how each language is doing.

@@ -3,12 +3,14 @@ import { UserAvatar } from '@/components/UserAvatar';
 import { VerifiedMark } from '@/components/VerifiedMark';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Profile } from '@/lib/types';
+import { useVisitorT } from '@/components/platform/visitor';
 
 /** Short summary of the signed-in member, shown beside the feed. */
 export function Header({ profile }: { profile: Profile }) {
+  const { t } = useVisitorT();
   const facts = [
-    { label: 'Trust Score', value: profile.trust_score, href: '/trust-report' },
-    { label: 'Credits', value: profile.credits, href: '/subscriptions' },
+    { label: t('Trust Score'), value: profile.trust_score, href: '/trust-report' },
+    { label: t('Credits'), value: profile.credits, href: '/subscriptions' },
   ];
   return (
     <Card>
@@ -16,8 +18,8 @@ export function Header({ profile }: { profile: Profile }) {
         <Link href="/profile" className="flex items-center gap-3 rounded-md">
           <UserAvatar name={profile.full_name} src={profile.avatar_url} className="h-11 w-11" />
           <span className="min-w-0">
-            <span className="flex items-center gap-1.5"><span className="truncate text-sm font-semibold">{profile.full_name || 'Your profile'}</span><VerifiedMark level={profile.verification_level} /></span>
-            <span className="block truncate text-[13px] text-muted-foreground">{profile.headline || 'Add a headline to your profile'}</span>
+            <span className="flex items-center gap-1.5"><span className="truncate text-sm font-semibold">{profile.full_name || t('Your profile')}</span><VerifiedMark level={profile.verification_level} /></span>
+            <span className="block truncate text-[13px] text-muted-foreground">{profile.headline || t('Add a headline to your profile')}</span>
           </span>
         </Link>
         <dl className="mt-4 grid grid-cols-2 divide-x rounded-md border rtl:divide-x-reverse">

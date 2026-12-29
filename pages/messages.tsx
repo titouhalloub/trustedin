@@ -13,6 +13,7 @@ import { useSupabaseClient } from '@supabase/auth-helpers-react';
 
 // Import the simplified Conversation type
 import { Conversation, ParticipantProfile } from '@/contexts/ChatContext';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface MessagesPageProps {
   user: User;
@@ -20,6 +21,7 @@ interface MessagesPageProps {
 }
 
 export default function MessagesPage({ user, initialConversations }: MessagesPageProps) {
+  const { t } = useVisitorT();
   const router = useRouter();
   const { conversationId } = router.query;
   const supabase = useSupabaseClient();
@@ -76,13 +78,13 @@ export default function MessagesPage({ user, initialConversations }: MessagesPag
   }, [conversationId, conversations]);
 
   if (!supabase) {
-    return <p role="status" className="page text-sm text-muted-foreground">Loading…</p>;
+    return <p role="status" className="page text-sm text-muted-foreground">{t('Loading…')}</p>;
   }
 
   return (
     <main className="-mb-20 h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] lg:mb-0 lg:h-[calc(100dvh-3.5rem)]">
-      <Head><title>Messages · Trustedin</title></Head>
-      <h1 className="sr-only">Messages</h1>
+      <Head><title>{t('Messages · Trustedin')}</title></Head>
+      <h1 className="sr-only">{t('Messages')}</h1>
       <div className="flex h-full overflow-hidden bg-card">
         <div className={`${mobileChatOpen ? 'hidden' : 'flex'} w-full flex-col md:flex md:w-80 md:shrink-0 md:border-e xl:w-96`}>
           <ConversationList 
@@ -102,7 +104,7 @@ export default function MessagesPage({ user, initialConversations }: MessagesPag
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
               <MessageSquare aria-hidden className="h-6 w-6" />
-              <p className="text-sm">Choose a conversation.</p>
+              <p className="text-sm">{t('Choose a conversation.')}</p>
             </div>
           )}
         </div>

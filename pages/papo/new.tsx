@@ -11,8 +11,10 @@ import { useToast } from '@/components/ui/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Alert } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { useVisitorT } from '@/components/platform/visitor';
 
 const NewPapoPage = () => {
+  const { t } = useVisitorT();
   const supabase = useSupabaseClient();
   const user = useUser();
   const router = useRouter();
@@ -47,8 +49,8 @@ const NewPapoPage = () => {
     e.preventDefault();
     if (!user) {
       toast({
-        title: 'Sign in first',
-        description: 'You need an account to create a Papo.',
+        title: t('Sign in first'),
+        description: t('You need an account to create a Papo.'),
         variant: 'destructive',
       });
       return;
@@ -96,8 +98,8 @@ const NewPapoPage = () => {
         if (error) throw error;
 
         toast({
-          title: 'Your Papo is ready',
-          description: 'Your new Papo has been generated.',
+          title: t('Your Papo is ready'),
+          description: t('Your new Papo has been generated.'),
         });
 
         // Fetch username from profiles (not user_metadata — that's never populated for
@@ -111,8 +113,8 @@ const NewPapoPage = () => {
         if (profileErr || !profileRow?.username) {
           console.warn('Papo created but profile.username missing; redirecting to dashboard.', profileErr);
           toast({
-            title: 'Your Papo is ready',
-            description: 'Set a username in your profile to view it at a friendly URL.',
+            title: t('Your Papo is ready'),
+            description: t('Set a username in your profile to view it at a friendly URL.'),
           });
           router.push('/papo');
           return;
@@ -138,8 +140,8 @@ const NewPapoPage = () => {
 
     } catch (error: any) {
       toast({
-        title: 'Error creating Papo',
-        description: error.message,
+        title: t('Error creating Papo'),
+        description: t(error.message),
         variant: 'destructive',
       });
     } finally {
@@ -150,31 +152,31 @@ const NewPapoPage = () => {
   return (
     <main className="page">
       <div className="max-w-2xl">
-        <PageHeader title="New Papo" description="Describe a page or a small app, and it is made for you." back={{ href: '/papo', label: 'Papos' }} />
+        <PageHeader title={t('New Papo')} description={t('Describe a page or a small app, and it is made for you.')} back={{ href: '/papo', label: t('Papos') }} />
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="title">Title (optional)</Label>
+            <Label htmlFor="title">{t('Title (optional)')}</Label>
             <Input
               id="title"
               maxLength={120}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Leave empty to get a suggested title"
+              placeholder={t('Leave empty to get a suggested title')}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="prompt">What should it be?</Label>
+            <Label htmlFor="prompt">{t('What should it be?')}</Label>
             <Textarea
               id="prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="For example: a page that introduces my design studio, with three services and a contact link"
+              placeholder={t('For example: a page that introduces my design studio, with three services and a contact link')}
               required
               rows={5}
             />
           </div>
           <div className="space-y-3">
-            <Label>Papo type</Label>
+            <Label>{t('Papo type')}</Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Basic */}
               <button type="button"
@@ -187,11 +189,11 @@ const NewPapoPage = () => {
               >
                 <div className="flex items-center gap-2 mb-1">
                   <Layers className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-medium">Basic Papo</span>
-                  <Badge variant="secondary" className="ms-auto text-xs">Free</Badge>
+                  <span className="font-medium">{t('Basic Papo')}</span>
+                  <Badge variant="secondary" className="ms-auto text-xs">{t('Free')}</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  A page with text, images and sections. Ready in a few seconds.
+                  {t('A page with text, images and sections. Ready in a few seconds.')}
                 </p>
               </button>
 
@@ -207,18 +209,18 @@ const NewPapoPage = () => {
               >
                 <div className="flex items-center gap-2 mb-1">
                   <Sparkles className="h-4 w-4 text-primary" />
-                  <span className="font-medium">Live App Papo</span>
-                  <Badge className="ms-auto text-xs">5 credits</Badge>
+                  <span className="font-medium">{t('Live App Papo')}</span>
+                  <Badge className="ms-auto text-xs">{t('5 credits')}</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  A real web app built by AI. Takes about a minute.
+                  {t('A real web app built by AI. Takes about a minute.')}
                 </p>
                 {!loadingCredits && credits !== null && (
                   <p className={cn(
                     'text-xs mt-1',
                     credits < 5 ? 'text-destructive' : 'text-muted-foreground'
                   )}>
-                    Your balance: {credits} credits
+                    {t('Your balance: {credits} credits', { credits })}
                   </p>
                 )}
               </button>
@@ -228,8 +230,8 @@ const NewPapoPage = () => {
           {mode === 'pro' && credits !== null && credits < 5 && (
             <Alert
               variant="error"
-              title="Insufficient credits"
-              description="You need at least 5 credits to create a Live App Papo. Earn credits by verifying your profile."
+              title={t('Insufficient credits')}
+              description={t('You need at least 5 credits to create a Live App Papo. Earn credits by verifying your profile.')}
             />
           )}
 
@@ -240,12 +242,12 @@ const NewPapoPage = () => {
             {isSubmitting ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {mode === 'pro' ? 'Starting…' : 'Generating…'}
+                {mode === 'pro' ? t('Starting…') : t('Generating…')}
               </span>
             ) : (
               <span className="flex items-center gap-2">
                 {mode === 'pro' && <Sparkles className="h-4 w-4" />}
-                {mode === 'pro' ? 'Generate Live App (5 credits)' : 'Generate Papo'}
+                {mode === 'pro' ? t('Generate Live App (5 credits)') : t('Generate Papo')}
               </span>
             )}
           </Button>

@@ -31,6 +31,21 @@ const accept = {
     confirm: 'Je confirme cette information', cannot: 'Je ne peux pas vérifier cette information',
     used: "Cette invitation a déjà été utilisée. Si vous l'avez confirmée, votre confirmation est enregistrée sur le profil du candidat.", usedSignedIn: 'Vous êtes connecté. Les confirmations données par e-mail sont maintenant rattachées à votre compte.',
   },
+  ar: {
+    missingToken: 'رابط الدعوة هذا ناقص.', loadFail: 'تعذر تحميل هذه الدعوة.', submitFail: 'تعذر إرسال ردك.',
+    confirmEmail: 'افتح بريدك الإلكتروني لتأكيد حسابك. سيُربط تأكيدك به تلقائيًا.', authFail: 'تعذر تسجيل الدخول.',
+    linked: (n: number, credits: number) => `رُبطت تأكيداتك (${n}) بحسابك${credits ? `، وأُضيف إلى رصيدك ${credits}` : ''}.`,
+    entry: 'بند في الملف المهني', title: 'طلب تأكيد مهني',
+    intro: 'لا تحتاج إلى حساب. راجع المعلومة ولا تؤكدها إلا إذا كنت تشهد بصحتها فعلًا. فتح هذا الرابط لا يؤكد شيئًا بحد ذاته.',
+    asks: (name: string) => `يطلب منك ${name} تأكيد ما يلي:`, sentTo: (email: string) => `أُرسلت الدعوة إلى ${email}`,
+    confirmed: 'تم التأكيد', declined: 'رُفض الطلب', thanks: 'شكرًا لمساهمتك في جعل المعلومات المهنية أكثر موثوقية.',
+    earned: (n: number) => `الرصيد الذي كسبته: ${n}.`, fullStatus: 'هل تريد صفة المؤكِّد الكاملة؟ (اختياري)',
+    createAccountText: (email: string, credit: number) => `أنشئ حسابًا مجانيًا في Trustedin بالبريد ${email}. سيُربط تأكيدك به، ويُضاف ${credit} إلى رصيدك، ويصبح لتأكيداتك وزن أكبر.`,
+    password: 'كلمة المرور', createFree: 'إنشاء حساب مجاني', signIn: 'تسجيل الدخول', already: 'لديك حساب؟', newTo: 'جديد في Trustedin؟', createAccount: 'إنشاء حساب', continue: 'المتابعة إلى Trustedin',
+    yourName: 'اسمك الكامل', yourRole: (name: string) => `وظيفتك وكيف تعرف ${name} (اختياري)`, rolePlaceholder: 'مثال: مدير الموارد البشرية في الشركة؛ المدير المباشر',
+    confirm: 'أؤكد هذه المعلومة', cannot: 'لا يمكنني تأكيد هذه المعلومة',
+    used: 'استُخدمت هذه الدعوة من قبل. إذا كنت قد أكدتها فتأكيدك مسجل في ملف المرشح.', usedSignedIn: 'أنت مسجل الدخول. رُبطت بحسابك كل التأكيدات التي قدمتها بالبريد.',
+  },
 };
 export const acceptT = (l: Lang) => accept[l];
 
@@ -66,6 +81,22 @@ const trust = {
     experience: 'Expérience professionnelle', present: "Aujourd'hui", noExperience: "Aucune expérience enregistrée.", selfNote: "Les éléments sans vérification approuvée associée restent déclaratifs.",
     education: 'Formation', noEducation: 'Aucune formation enregistrée.', skills: 'Compétences', noSkills: 'Aucune compétence indiquée.', scoreHistory: 'Historique du score', scoreUpdate: 'Mise à jour du score', newScore: 'Nouveau score :', noHistory: 'Aucun historique de score.',
     standardLabel: 'Norme de preuve :', standard: "les chiffres des comptes connectés sont fournis par le service ; l'expérience, la formation et les compétences sont déclaratives sauf s'il existe une vérification professionnelle approuvée correspondante ; l'identité n'est confirmée que s'il existe une soumission de vérification approuvée. Aucun score LinkedIn, total d'avis inventé ou score d'activité fabriqué n'est inclus.",
+  },
+  ar: {
+    confirmed: 'مؤكد', pending: 'قيد المراجعة', notApproved: 'غير مقبول', notVerified: 'غير مؤكد', selfReported: 'صرّح به العضو', dateNA: 'التاريخ غير متوفر',
+    loading: 'جارٍ تحميل ملف الثقة…', signInTitle: 'سجّل الدخول لعرض ملف الثقة', unavailable: 'ملف الثقة غير متاح', noData: 'لم تصل أي بيانات لهذا الملف.', loadFail: 'تعذر تحميل ملف الثقة.',
+    kicker: 'ملف الأدلة', yourDossier: 'ملف الثقة الخاص بك', transparent: 'عرض واضح للأدلة المتوفرة. لا تُعد المعلومة مؤكدة من جهة مستقلة إلا إذا وُجد سجل تحقق يثبت ذلك.',
+    storedScore: 'درجة الثقة', scale: 'المقياس من 0 إلى 1000، وليس نسبة مئوية', noBadge: 'لا توجد شارة',
+    capped: 'أكّد هويتك لتتجاوز 399 نقطة.', calculatedOn: 'حُسبت في',
+    identity: 'التحقق من الهوية', diditOk: 'قُبل طلب تحقق عبر Didit.', someOk: 'قُبل طلب تحقق واحد على الأقل.', noIdentity: 'لا يوجد دليل مقبول على الهوية في السجلات المتوفرة.',
+    latest: 'آخر طلب:', legacy: 'يحمل الملف علامة «موثّق» قديمة، لكن لا يوجد طلب مقبول يقابلها، لذلك لا تُعد هنا دليلًا مستقلًا.',
+    connected: 'الحسابات المرتبطة', followers: 'المتابعون', repos: 'المستودعات العامة', synced: 'آخر مزامنة:', providerNote: 'هذه الأرقام من الخدمة نفسها، ولا تثبت وحدها المهارة أو جودة البرمجة.',
+    noGithub: 'لا يوجد حساب GitHub مرتبط.', linkedin: 'LinkedIn: لا يتوفر دليل على حساب مرتبط، لذلك لا تظهر درجة خاصة به.',
+    history: 'سجل التحقق', submissionDefault: 'طلب تحقق', submitted: 'أُرسل في', reviewed: 'رُوجع في', noSubmissions: 'لا توجد طلبات تحقق.',
+    profRequests: 'طلبات التأكيد المهني', received: 'وارد', sent: 'مُرسل',
+    experience: 'الخبرة المهنية', present: 'الآن', noExperience: 'لا توجد خبرات مسجلة.', selfNote: 'البنود التي لا يقابلها تأكيد مقبول تبقى تصريحًا من العضو.',
+    education: 'التعليم', noEducation: 'لا يوجد تعليم مسجل.', skills: 'المهارات', noSkills: 'لا توجد مهارات.', scoreHistory: 'سجل الدرجة', scoreUpdate: 'تحديث الدرجة', newScore: 'الدرجة الجديدة:', noHistory: 'لا يوجد سجل للدرجة.',
+    standardLabel: 'معيار الأدلة:', standard: 'أرقام الحسابات المرتبطة تأتي من الخدمة نفسها. الخبرة والتعليم والمهارات تصريح من العضو ما لم يوجد تأكيد مهني مقبول يقابلها. ولا تظهر الهوية مؤكدة إلا بعد قبول طلب تحقق. لا نعرض درجة لـ LinkedIn ولا عدد توصيات أو درجة نشاط غير حقيقية.',
   },
 };
 export const trustT = (l: Lang) => trust[l];
