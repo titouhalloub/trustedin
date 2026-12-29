@@ -1,93 +1,93 @@
 /* Original utility names and type metrics. */
 .text-heading-16 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 24px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -.32px;
+  letter-spacing: -0.16px;
 }
 
 .text-heading-20 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 20px;
   line-height: 26px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -.4px;
+  letter-spacing: -0.2px;
 }
 
 .text-heading-24 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 24px;
   line-height: 32px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -.96px;
+  letter-spacing: -0.48px;
 }
 
 .text-heading-32 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 32px;
   line-height: 40px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -1.28px;
+  letter-spacing: -0.64px;
 }
 
 .text-heading-14 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 20px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -.28px;
+  letter-spacing: -0.14px;
 }
 
 .text-heading-40 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 40px;
   line-height: 48px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -2.4px;
+  letter-spacing: -1.2px;
 }
 
 .text-heading-48 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 48px;
   line-height: 56px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -2.88px;
+  letter-spacing: -1.44px;
 }
 
 .text-heading-56 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 56px;
   line-height: 56px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -3.36px;
+  letter-spacing: -1.68px;
 }
 
 .text-heading-64 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 64px;
   line-height: 64px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -3.84px;
+  letter-spacing: -1.92px;
 }
 
 .text-heading-72 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 72px;
   line-height: 72px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -4.32px;
+  letter-spacing: -2.16px;
 }
 
 .text-copy-13 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 13px;
   line-height: 18px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-copy-14 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 20px;
   font-weight: var(--font-weight-normal);
@@ -101,77 +101,77 @@
 }
 
 .text-copy-16 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 24px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-copy-18 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 18px;
   line-height: 28px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-copy-20 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 20px;
   line-height: 36px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-copy-24 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 24px;
   line-height: 36px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-label-12 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 12px;
   line-height: 16px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-label-13 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 13px;
   line-height: 16px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-label-14 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 20px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-label-16 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 20px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-button-12 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 12px;
   line-height: 16px;
   font-weight: var(--font-weight-medium);
 }
 
 .text-button-14 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 20px;
   font-weight: var(--font-weight-medium);
 }
 
 .text-button-16 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 16px;
   line-height: 20px;
   font-weight: var(--font-weight-medium);
@@ -206,14 +206,14 @@
 }
 
 .text-label-18 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 18px;
   line-height: 20px;
   font-weight: var(--font-weight-normal);
 }
 
 .text-label-20 {
-  font-family: var(--font-geist-sans);
+  font-family: var(--font-sans);
   font-size: 20px;
   line-height: 32px;
   font-weight: var(--font-weight-normal);

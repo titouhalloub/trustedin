@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { CreatePostCard } from '@/components/CreatePostCard';
+import { Enter } from '@/components/motion';
 import { Header } from '@/components/Header';
 import { ProfileFeed } from '@/components/ProfileFeed';
 import { ProfileSuggestions } from '@/components/ProfileSuggestions';
@@ -11,6 +12,7 @@ import { PapoCard } from '@/components/papo/PapoCard';
 import { fetchPosts, fetchSuggestions } from '@/lib/feed';
 import { transformRawPost } from '@/lib/utils';
 import type { Papo, Post, Profile } from '@/lib/types';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface FeedPageProps {
   profile: Profile;
@@ -22,27 +24,28 @@ interface FeedPageProps {
 }
 
 export default function FeedPage({ profile, posts: initialPosts, hasMore, suggestions, latestPapos, likedPapos }: FeedPageProps) {
+  const { t } = useVisitorT();
   const [posts, setPosts] = useState(initialPosts);
   const addPost = (post: any) => setPosts((list) => [transformRawPost({ ...post, author: profile }, profile.id) as Post, ...list]);
 
   return (
     <>
-      <Head><title>Home · Trustedin</title></Head>
+      <Head><title>{t('Home · Trustedin')}</title></Head>
       <main className="page grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="mx-auto w-full min-w-0 max-w-2xl space-y-4">
-          <h1 className="sr-only">Home</h1>
+          <h1 className="sr-only">{t('Home')}</h1>
           <CreatePostCard profile={profile} onPost={addPost} />
           {latestPapos.length > 0 && (
             <section aria-labelledby="papos">
-              <div className="mb-2 flex items-center justify-between"><h2 id="papos" className="text-sm font-medium">Latest Papos</h2><Link href="/papo" className="text-sm text-link hover:underline">View all</Link></div>
+              <div className="mb-2 flex items-center justify-between"><h2 id="papos" className="text-sm font-medium">{t('Latest Papos')}</h2><Link href="/papo" className="text-sm text-link hover:underline">{t('View all')}</Link></div>
               <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 pt-1">
-                {latestPapos.map((papo) => <PapoCard key={papo.id} papo={papo} variant="compact" liked={likedPapos.includes(papo.id)} currentUserId={profile.id} />)}
+                {latestPapos.map((papo, index) => <Enter key={papo.id} index={index}><PapoCard papo={papo} variant="compact" liked={likedPapos.includes(papo.id)} currentUserId={profile.id} /></Enter>)}
               </div>
             </section>
           )}
-          <ProfileFeed posts={posts} hasMore={hasMore} emptyText="No posts yet. Share the first one, or follow people to see what they write." />
+          <ProfileFeed posts={posts} hasMore={hasMore} emptyText={t('No posts yet. Share the first one, or follow people to see what they write.')} />
         </div>
-        <aside aria-label="Your summary and suggestions" className="sticky top-20 hidden space-y-6 xl:block">
+        <aside aria-label={t('Your summary and suggestions')} className="sticky top-20 hidden space-y-6 xl:block">
           <Header profile={profile} />
           <ProfileSuggestions suggestions={suggestions} />
         </aside>

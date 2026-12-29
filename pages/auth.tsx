@@ -1,3 +1,4 @@
+import { Enter, Fold } from '@/components/motion';
 import Logo from '@/components/Logo';
 import Head from 'next/head';
 import { useState, useEffect } from 'react';
@@ -11,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ReloadIcon } from '@radix-ui/react-icons';
 import { VisitorLanguage, rich, useVisitorT } from '@/components/platform/visitor';
-import { cn } from '@/lib/utils';
 import { getBaseUrl } from '@/lib/baseUrl';
 import { DEFAULT_SIGNED_IN_PATH, rememberNextPath, safeRedirectPath } from '@/lib/routes';
 import { Eye, EyeOff, Linkedin } from "lucide-react";
@@ -195,11 +195,11 @@ export default function AuthPage() {
   };
 
   return (
-    <main lang={lang} dir={dir} className={cn('flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12', dir === 'rtl' && 'font-arabic')}>
+    <main lang={lang} dir={dir} className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-12">
       <Head><title>{`${tab === 'login' ? t('Sign in') : t('Create your profile')} · Trustedin`}</title></Head>
       <Logo />
       <div className="mt-8 w-full max-w-sm">
-        <h1 className="mb-6 text-center text-2xl font-semibold tracking-[-0.96px] rtl:tracking-normal">{tab === 'login' ? t('Sign in') : t('Create your profile')}</h1>
+        <h1 className="mb-6 text-center text-2xl font-semibold tracking-[-0.48px] rtl:tracking-normal">{tab === 'login' ? t('Sign in') : t('Create your profile')}</h1>
         <Card>
           <CardContent className="pt-4 sm:pt-5">
             <Tabs value={tab} onValueChange={(value) => {
@@ -214,7 +214,7 @@ export default function AuthPage() {
             </Tabs>
 
             {sentTo ? (
-              <div className="mt-6 space-y-3 text-center" role="status" aria-live="polite">
+              <Enter className="mt-6 space-y-3 text-center" role="status" aria-live="polite">
                 <h2 className="text-base font-semibold">{t('Check your inbox')}</h2>
                 <p className="text-sm">
                   {rich(t('We sent a confirmation link to {email}. Open it to activate your account.'), { email: <strong><bdi>{sentTo}</bdi></strong> })}
@@ -225,7 +225,7 @@ export default function AuthPage() {
                   <Button type="button" variant="outline" onClick={handleResend} disabled={loading}>{t('Resend the email')}</Button>
                   <Button type="button" variant="ghost" onClick={() => { setSentTo(null); setResendNote(null); setMessage(null); }}>{t('Use a different email')}</Button>
                 </div>
-              </div>
+              </Enter>
             ) : (
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {/* Email */}
@@ -276,7 +276,7 @@ export default function AuthPage() {
               </div>
 
               {/* Repeat password (Signup only) */}
-              {tab === 'signup' && (
+              <Fold open={tab === 'signup'}>
                 <div className="grid gap-2 relative">
                   <Label htmlFor="confirmPassword">{t('Repeat password')}</Label>
                   <div className="relative">
@@ -299,7 +299,7 @@ export default function AuthPage() {
                     </button>
                   </div>
                 </div>
-              )}
+              </Fold>
 
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? <ReloadIcon className="me-2 h-4 w-4 animate-spin" /> :
@@ -335,7 +335,7 @@ export default function AuthPage() {
                   })}
                 </p>
               )}
-              {error && <p role="alert" className="text-center text-sm text-destructive">{t(error)}</p>}
+              {error && <div role="alert"><Enter key={error} className="text-center text-sm text-destructive">{t(error)}</Enter></div>}
               {message && <p role="status" className="text-center text-sm text-success">{t(message)}</p>}
             </form>
             )}

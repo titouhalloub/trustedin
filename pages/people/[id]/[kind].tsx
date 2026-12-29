@@ -1,9 +1,11 @@
+import { Rows } from '@/components/motion';
 import { GetServerSidePropsContext } from 'next';
 import Link from 'next/link';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
 import { EmptyState, PageHeader } from '@/components/PageHeader';
 import { UserAvatar } from '@/components/UserAvatar';
 import { Card } from '@/components/ui/card';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface Person {
   id: string;
@@ -19,17 +21,18 @@ interface Props {
 }
 
 export default function PeoplePage({ owner, kind, people }: Props) {
-  const title = kind === 'followers' ? 'Followers' : 'Following';
+  const { t } = useVisitorT();
+  const title = kind === 'followers' ? t('Followers') : t('Following');
   return (
     <main className="page max-w-3xl">
-      <PageHeader title={title} back={{ href: `/${owner.id}`, label: owner.full_name || 'Profile' }} />
-      {people.length === 0 ? <EmptyState title={kind === 'followers' ? 'No followers yet' : 'Not following anyone yet'} /> : (
-        <Card><ul className="divide-y">{people.map((p) => (
+      <PageHeader title={title} back={{ href: `/${owner.id}`, label: owner.full_name || t('Profile') }} />
+      {people.length === 0 ? <EmptyState title={kind === 'followers' ? t('No followers yet') : t('Not following anyone yet')} /> : (
+        <Card><Rows className="divide-y">{people.map((p) => (
           <li key={p.id}><Link href={`/${p.id}`} className="flex items-center gap-3 p-4 hover:bg-accent">
             <UserAvatar name={p.full_name} src={p.avatar_url} />
-            <span className="min-w-0"><span className="block truncate text-sm font-medium">{p.full_name || 'Member'}</span>{p.headline && <span className="block truncate text-[13px] text-muted-foreground">{p.headline}</span>}</span>
+            <span className="min-w-0"><span className="block truncate text-sm font-medium">{p.full_name || t('Member')}</span>{p.headline && <span dir="auto" className="block truncate text-[13px] text-muted-foreground rtl:text-right">{p.headline}</span>}</span>
           </Link></li>
-        ))}</ul></Card>
+        ))}</Rows></Card>
       )}
     </main>
   );

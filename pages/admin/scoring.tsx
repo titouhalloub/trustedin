@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
+import { useVisitorT } from '@/components/platform/visitor';
 
 const PERSONAS = ['general'];
 
@@ -20,6 +21,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export default function ScoringAdminPage() {
+  const { t, dateTime } = useVisitorT();
   const supabase = useSupabaseClient();
   const { toast } = useToast();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
@@ -59,10 +61,10 @@ export default function ScoringAdminPage() {
     const { data, error } = await supabase.rpc(fn, args);
     setBusy(false);
     if (error) {
-      toast({ title: 'Failed', description: error.message, variant: 'destructive' });
+      toast({ title: t('Failed'), description: t(error.message), variant: 'destructive' });
       return null;
     }
-    toast({ title: ok });
+    toast({ title: t(ok) });
     await load();
     return data ?? true;
   };
@@ -76,14 +78,14 @@ export default function ScoringAdminPage() {
       const response = await fetch('/api/cron/refresh-scores', { method: 'POST' }).catch(() => null);
       const answer = await response?.json().catch(() => null);
       if (!response?.ok) {
-        toast({ title: 'Some scores are not updated yet', description: answer?.error || 'The daily update will finish them.', variant: 'destructive' });
+        toast({ title: t('Some scores are not updated yet'), description: t(answer?.error || 'The daily update will finish them.'), variant: 'destructive' });
         break;
       }
       total += answer.refreshed;
       if (answer.finished) {
         toast(answer.failed
-          ? { title: `${answer.failed} scores could not be calculated`, description: `${total} more recalculated. The member ids are in the server log.`, variant: 'destructive' }
-          : { title: 'All scores are up to date', description: `${total} more recalculated.` });
+          ? { title: t('{failed} scores could not be calculated', { failed: answer.failed }), description: t('{total} more recalculated. The member ids are in the server log.', { total }), variant: 'destructive' }
+          : { title: t('All scores are up to date'), description: t('{total} more recalculated.', { total }) });
         break;
       }
     }
@@ -91,7 +93,7 @@ export default function ScoringAdminPage() {
   };
 
   const parse = (): any | null => {
-    try { return JSON.parse(json); } catch { toast({ title: 'Invalid JSON', variant: 'destructive' }); return null; }
+    try { return JSON.parse(json); } catch { toast({ title: t('Invalid JSON'), variant: 'destructive' }); return null; }
   };
 
   const runBacktest = async (cfg: any) => {
@@ -104,50 +106,50 @@ export default function ScoringAdminPage() {
     const r = await fetch('/api/admin/scoring-agent', { method: 'POST' });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
-    toast({ title: r.ok ? 'Agent finished' : 'Agent did not run', description: j.message || j.error, variant: r.ok ? undefined : 'destructive' });
+    toast({ title: r.ok ? t('Agent finished') : t('Agent did not run'), description: t(j.message) || t(j.error), variant: r.ok ? undefined : 'destructive' });
     load();
   };
 
-  if (isAdmin === null) return <main className="page text-sm">Loading…</main>;
-  if (!isAdmin) return <main className="page text-sm">This page is for administrators.</main>;
+  if (isAdmin === null) return <main className="page text-sm">{t('Loading…')}</main>;
+  if (!isAdmin) return <main className="page text-sm">{t('This page is for administrators.')}</main>;
 
   const mine = profiles.filter((p) => p.persona === persona && (p as any).kind === 'platform');
   const pending = proposals.filter((p) => p.status === 'pending');
 
   return (
     <main className="page space-y-6 pb-24">
-      <PageHeader title="Trust Score settings" back={{ href: '/admin', label: 'Admin' }}
-        actions={<Button variant="outline" disabled={busy} onClick={runAgent}>Run agent now</Button>} />
+      <PageHeader title={t('Trust Score settings')} back={{ href: '/admin', label: t('Admin') }}
+        actions={<Button variant="outline" disabled={busy} onClick={runAgent}>{t('Run agent now')}</Button>} />
 
       <div className="flex flex-wrap gap-2">
         {PERSONAS.map((p) => (
           <Button key={p} size="sm" variant={p === persona ? 'default' : 'outline'} onClick={() => { setPersona(p); setBacktest(null); }}>
-            {p.replace('_', ' ')}
+            {t(p)}
           </Button>
         ))}
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Versions: {persona.replace('_', ' ')}</CardTitle>
-          <CardDescription>Shadow profiles are scored alongside the active one without affecting anyone. Publishing recomputes every score.</CardDescription>
+          <CardTitle>{t('Versions: {replace}', { replace: t(persona) })}</CardTitle>
+          <CardDescription>{t('Shadow profiles are scored alongside the active one without affecting anyone. Publishing recomputes every score.')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {mine.length === 0 && <p className="text-sm text-muted-foreground">No versions yet.</p>}
+          {mine.length === 0 && <p className="text-sm text-muted-foreground">{t('No versions yet.')}</p>}
           {mine.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
               <span className="font-medium">v{p.version}</span>
-              <Badge className={STATUS_STYLE[p.status]} variant={p.status === 'draft' ? 'secondary' : 'default'}>{p.status}</Badge>
+              <Badge className={STATUS_STYLE[p.status]} variant={p.status === 'draft' ? 'secondary' : 'default'}>{t(p.status)}</Badge>
               <span className="min-w-0 flex-1 truncate text-muted-foreground">{p.notes}</span>
-              <Button size="sm" variant="ghost" onClick={() => { setJson(JSON.stringify(p.config, null, 2)); setBacktest(null); }}>Load</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => runBacktest(p.config)}>Backtest</Button>
-              {p.status === 'draft' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => rpc('admin_set_shadow', { p_id: p.id }, 'Shadow mode on')}>Shadow</Button>}
-              {p.status !== 'active' && <Button size="sm" disabled={busy} onClick={() => { if (confirm('Publish this version and recompute every score?')) recalculate('admin_publish_scoring_profile', { p_id: p.id }, 'Published'); }}>Publish</Button>}
+              <Button size="sm" variant="ghost" onClick={() => { setJson(JSON.stringify(p.config, null, 2)); setBacktest(null); }}>{t('Load')}</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => runBacktest(p.config)}>{t('Backtest')}</Button>
+              {p.status === 'draft' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => rpc('admin_set_shadow', { p_id: p.id }, 'Shadow mode on')}>{t('Shadow')}</Button>}
+              {p.status !== 'active' && <Button size="sm" disabled={busy} onClick={() => { if (confirm(t('Publish this version and recompute every score?'))) recalculate('admin_publish_scoring_profile', { p_id: p.id }, 'Published'); }}>{t('Publish')}</Button>}
             </div>
           ))}
           {mine.some((p) => p.status === 'archived') && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => { if (confirm('Roll back to the previous version?')) recalculate('admin_rollback_scoring', { p_persona: persona }, 'Rolled back'); }}>
-              Roll back to previous
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => { if (confirm(t('Roll back to the previous version?'))) recalculate('admin_rollback_scoring', { p_persona: persona }, 'Rolled back'); }}>
+              {t('Roll back to previous')}
             </Button>
           )}
           {backtest && (
@@ -158,32 +160,32 @@ export default function ScoringAdminPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Editor</CardTitle>
-          <CardDescription>Blocks, signals (from the vetted catalogue), weights, caps and curves. The server rejects unknown signals and unsafe values.</CardDescription>
+          <CardTitle>{t('Editor')}</CardTitle>
+          <CardDescription>{t('Blocks, signals (from the vetted catalogue), weights, caps and curves. The server rejects unknown signals and unsafe values.')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Textarea value={json} onChange={(e) => setJson(e.target.value)} rows={16} className="font-mono text-xs" placeholder="Load a version, edit it, then save it as a new draft." />
-          <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes for this version" />
+          <Textarea value={json} onChange={(e) => setJson(e.target.value)} rows={16} dir={json ? 'ltr' : undefined} className="font-mono text-xs" placeholder={t('Load a version, edit it, then save it as a new draft.')} />
+          <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('Notes for this version')} />
           <div className="flex gap-2">
-            <Button variant="outline" disabled={busy || !json} onClick={() => { const c = parse(); if (c) runBacktest(c); }}>Backtest JSON</Button>
-            <Button disabled={busy || !json} onClick={() => { const c = parse(); if (c) rpc('admin_save_scoring_draft', { p_persona: persona, p_config: c, p_notes: notes }, 'Draft saved'); }}>Save as new draft</Button>
+            <Button variant="outline" disabled={busy || !json} onClick={() => { const c = parse(); if (c) runBacktest(c); }}>{t('Backtest JSON')}</Button>
+            <Button disabled={busy || !json} onClick={() => { const c = parse(); if (c) rpc('admin_save_scoring_draft', { p_persona: persona, p_config: c, p_notes: notes }, 'Draft saved'); }}>{t('Save as new draft')}</Button>
           </div>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Agent proposals ({pending.length} pending)</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('Agent proposals ({n} pending)', { n: pending.length })}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
-          {proposals.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
+          {proposals.length === 0 && <p className="text-sm text-muted-foreground">{t('None yet.')}</p>}
           {proposals.map((p) => (
             <div key={p.id} className="space-y-2 rounded-md border p-3 text-sm">
-              <div className="flex items-center gap-2"><Badge variant="secondary">{p.persona}</Badge><Badge>{p.status}</Badge></div>
+              <div className="flex items-center gap-2"><Badge variant="secondary">{t(p.persona)}</Badge><Badge>{t(p.status)}</Badge></div>
               <p className="whitespace-pre-wrap">{p.rationale}</p>
               <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">{JSON.stringify(p.backtest)}</pre>
               {p.status === 'pending' && (
                 <div className="flex gap-2">
-                  <Button size="sm" disabled={busy} onClick={() => rpc('admin_decide_proposal', { p_id: p.id, p_approve: true }, 'Approved as a draft')}>Approve as draft</Button>
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => rpc('admin_decide_proposal', { p_id: p.id, p_approve: false }, 'Rejected')}>Reject</Button>
+                  <Button size="sm" disabled={busy} onClick={() => rpc('admin_decide_proposal', { p_id: p.id, p_approve: true }, 'Approved as a draft')}>{t('Approve as draft')}</Button>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => rpc('admin_decide_proposal', { p_id: p.id, p_approve: false }, 'Rejected')}>{t('Reject')}</Button>
                 </div>
               )}
             </div>
@@ -192,12 +194,12 @@ export default function ScoringAdminPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Latest agent reports</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('Latest agent reports')}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          {reports.length === 0 && <p className="text-sm text-muted-foreground">No report yet.</p>}
+          {reports.length === 0 && <p className="text-sm text-muted-foreground">{t('No report yet.')}</p>}
           {reports.map((r) => (
             <div key={r.id}>
-              <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()}</p>
+              <p className="text-xs text-muted-foreground">{dateTime(r.created_at)}</p>
               <p className="whitespace-pre-wrap text-sm">{r.body}</p>
             </div>
           ))}
@@ -205,10 +207,10 @@ export default function ScoringAdminPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Audit log</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t('Audit log')}</CardTitle></CardHeader>
         <CardContent className="space-y-1 text-xs text-muted-foreground">
           {audit.map((a) => (
-            <div key={a.id}>{new Date(a.created_at).toLocaleString()} · {a.actor.startsWith('admin') ? 'admin' : a.actor} · {a.action}</div>
+            <div key={a.id}>{dateTime(a.created_at)} · {a.actor.startsWith('admin') ? 'admin' : a.actor} · {a.action}</div>
           ))}
         </CardContent>
       </Card>

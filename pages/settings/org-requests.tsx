@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { EmptyState } from '@/components/PageHeader';
 import { PlatformPage, useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,7 @@ export default function OrgRequests() {
       <p className="mb-4 text-sm text-muted-foreground">{t('An organization that is considering you for a role can ask to link with your profile. If you accept, it may add “assessed by” credentials and confirm a placement on your profile. You can see these on your trust report. Declining tells them nothing else about you.')}</p>
       {msg && <p className="mb-2 text-sm" role="status">{t(msg)}</p>}
       {rows === null ? <p role="status" className="text-sm text-muted-foreground">{t('Loading…')}</p> : rows.length === 0 ? <EmptyState title={t('No requests')}>{t('Requests from organizations appear here.')}</EmptyState> : (
-        <ul className="divide-y rounded-md bg-card shadow-card">
+        <Rows className="divide-y rounded-md bg-card shadow-card">
           {rows.map((r) => (
             <li key={r.organization_id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div><div className="font-medium">{r.org_name}</div><div className="text-sm text-muted-foreground">{t(r.partner ? 'Approved partner' : 'Organization')} · {label(`link_${r.status}`)}</div></div>
@@ -31,7 +32,7 @@ export default function OrgRequests() {
               </div>
             </li>
           ))}
-        </ul>
+        </Rows>
       )}
     </PlatformPage>
   );

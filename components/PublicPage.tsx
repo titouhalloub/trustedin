@@ -2,10 +2,12 @@ import Head from 'next/head';
 import type { ReactNode } from 'react';
 import { PublicNavbar } from '@/components/PublicNavbar';
 import { SiteFooter } from '@/components/SiteFooter';
+import { useVisitorT } from '@/components/platform/visitor';
 import { BRAND } from '@/lib/brand';
 
 /** Frame for pages anyone can read: the public menu, a readable column and the footer. */
-export function PublicPage({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+export function PublicPage({ title, description, english, children }: { title: string; description?: string; /** This page exists in English only. */ english?: boolean; children: ReactNode }) {
+  const { lang, dir } = useVisitorT();
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Head>
@@ -13,8 +15,8 @@ export function PublicPage({ title, description, children }: { title: string; de
         {description && <meta key="description" name="description" content={description} />}
       </Head>
       <PublicNavbar />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
-        <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{title}</h1>
+      <main lang={english ? 'en' : lang} dir={english ? 'ltr' : dir} className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
+        <h1 className="text-3xl font-semibold tracking-[-0.03em] rtl:tracking-normal sm:text-4xl">{title}</h1>
         {description && <p className="mt-3 text-muted-foreground">{description}</p>}
         <div className="mt-8">{children}</div>
       </main>

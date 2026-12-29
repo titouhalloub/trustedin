@@ -6,7 +6,6 @@ import { useRouter } from 'next/router';
 import { useSessionContext, useSupabaseClient } from '@supabase/auth-helpers-react';
 import { Loader2 } from 'lucide-react';
 import { VisitorLanguage, useVisitorT } from '@/components/platform/visitor';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -42,7 +41,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <main lang={lang} dir={dir} className={cn('flex min-h-dvh flex-col items-center justify-center gap-8 bg-background p-4', dir === 'rtl' && 'font-arabic')}>
+    <main lang={lang} dir={dir} className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-background p-4">
       <Logo />
       <Head><title>{`${t('Set a new password')} · Trustedin`}</title></Head>
       <Card className="w-full max-w-sm">

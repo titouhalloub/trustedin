@@ -29,7 +29,7 @@ export default function VerificationCallbackPage() {
 
   return (
     <Layout>
-      <div lang={lang} dir={dir} className={`mx-auto max-w-xl py-8 ${dir === 'rtl' ? 'font-arabic' : ''}`}>
+      <div lang={lang} dir={dir} className="mx-auto max-w-xl py-8">
         <Card>
           <CardHeader className="text-center">
             <div className="flex justify-center mb-4">{icon}</div>

@@ -1,11 +1,13 @@
+import { Count } from '@/components/motion';
 import { useEffect, useMemo, useState } from 'react';
 import { useSessionContext, useUser } from '@supabase/auth-helpers-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrustBreakdownCard } from '@/components/TrustBreakdownCard';
 import { Progress } from '@/components/ui/progress';
 import { useLang } from '@/lib/useLang';
+import { useT } from '@/components/platform/kit';
 import { trustT } from '@/lib/pageI18n';
-import type { Lang } from '@/lib/shareI18n';
+import { SHARE_LANGS, type Lang } from '@/lib/shareI18n';
 import Head from 'next/head';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -59,13 +61,13 @@ function StatusPill({ status }: { status?: string | null }) {
 function dateLabel(value: string | null | undefined, na: string, lang: Lang) {
   if (!value) return na;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? na : date.toLocaleDateString(lang);
+  return Number.isNaN(date.getTime()) ? na : date.toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : lang);
 }
 
 export default function TrustReport() {
   const user = useUser();
   const [lang, setLang] = useLang();
-  const L = trustT(lang);
+  const L = trustT(lang); const { t, label } = useT();
   const dl = (v?: string | null) => dateLabel(v, L.dateNA, lang);
   const { isLoading: sessionLoading } = useSessionContext();
   const [data, setData] = useState<DossierData | null>(null);
@@ -123,7 +125,7 @@ export default function TrustReport() {
 
   if (loading) return <main className="min-h-screen p-8 flex items-center justify-center"><p>{L.loading}</p></main>;
   if (!user) return <main className="min-h-screen p-8 flex items-center justify-center"><Card className="max-w-lg w-full"><CardHeader><CardTitle>{L.signInTitle}</CardTitle></CardHeader></Card></main>;
-  if (error || !data) return <main className="min-h-screen p-8 flex items-center justify-center"><Card className="max-w-lg w-full"><CardHeader><CardTitle>{L.unavailable}</CardTitle></CardHeader><CardContent>{error || L.noData}</CardContent></Card></main>;
+  if (error || !data) return <main className="min-h-screen p-8 flex items-center justify-center"><Card className="max-w-lg w-full"><CardHeader><CardTitle>{L.unavailable}</CardTitle></CardHeader><CardContent>{t(error) || L.noData}</CardContent></Card></main>;
 
   const profile = data.profile;
   const score = Math.max(0, Math.min(1000, Number(data.scoreExplanation.storedScore ?? 0)));
@@ -137,8 +139,8 @@ export default function TrustReport() {
   };
 
   return (
-    <main className="page">
-      <Head><title>{`${L.kicker} · Trustedin`}</title></Head>
+    <main lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} className="page">
+      <Head><title>{t('{title} · Trustedin', { title: L.kicker })}</title></Head>
       <div className="space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -146,8 +148,8 @@ export default function TrustReport() {
             <p className="mt-1 text-sm">{[profile.full_name || profile.username || L.yourDossier, profile.headline].filter(Boolean).join(' · ')}</p>
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{L.transparent}</p>
           </div>
-          <div role="group" aria-label="Language" className="flex gap-1">
-            {(['en', 'fr'] as const).map((code) => <Button key={code} size="sm" variant={lang === code ? 'secondary' : 'ghost'} aria-pressed={lang === code} onClick={() => setLang(code)}>{code.toUpperCase()}</Button>)}
+          <div role="group" aria-label={t('Language')} className="flex gap-1">
+            {SHARE_LANGS.map(([code, name]) => <Button key={code} size="sm" variant={lang === code ? 'secondary' : 'ghost'} aria-pressed={lang === code} onClick={() => setLang(code)}>{name}</Button>)}
           </div>
         </header>
 
@@ -157,9 +159,9 @@ export default function TrustReport() {
               <div><CardTitle>{L.storedScore}</CardTitle><p className="text-sm text-muted-foreground">{L.scale}</p></div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex items-end gap-2"><span className="text-5xl font-semibold tabular-nums tracking-[-0.05em]">{data.scoreExplanation.storedScore ?? '—'}</span><span className="pb-1 text-muted-foreground">/ {data.scoreExplanation.maxScore}</span></div>
+              <div className="flex items-end gap-2"><span className="text-5xl font-semibold tabular-nums tracking-[-0.03em]">{data.scoreExplanation.storedScore == null ? '—' : <Count value={Number(data.scoreExplanation.storedScore)} />}</span><span className="pb-1 text-muted-foreground">/ {data.scoreExplanation.maxScore}</span></div>
               <Progress value={score / 10}  />
-              <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{profile.badge_level || L.noBadge}</span></div>
+              <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{profile.badge_level ? t(profile.badge_level) : L.noBadge}</span></div>
               {data.scoreExplanation.capped && <p className="text-sm text-muted-foreground">{L.capped}</p>}
               {data.scoreExplanation.computedAt && <p className="text-sm text-muted-foreground">{L.calculatedOn} {dl(data.scoreExplanation.computedAt)}</p>}
             </CardContent>
@@ -238,7 +240,7 @@ export default function TrustReport() {
             <CardHeader><CardTitle>{L.scoreHistory}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {data.scoreHistory.length ? data.scoreHistory.map((item, index) => <div key={`${item.created_at}-${index}`} className="flex items-start justify-between gap-3 border-b pb-2 last:border-0">
-                <div><p className="text-sm font-medium">{item.reason || L.scoreUpdate}</p><p className="text-xs text-muted-foreground">{dl(item.created_at)}</p></div>
+                <div><p className="text-sm font-medium">{item.reason ? label(item.reason) : L.scoreUpdate}</p><p className="text-xs text-muted-foreground">{dl(item.created_at)}</p></div>
                 <div className="text-end"><p className={`font-semibold ${item.delta >= 0 ? 'text-success' : 'text-destructive'}`}>{item.delta > 0 ? '+' : ''}{item.delta}</p><p className="text-xs text-muted-foreground">{L.newScore} {item.new_score}</p></div>
               </div>) : <p className="text-sm text-muted-foreground">{L.noHistory}</p>}
             </CardContent>

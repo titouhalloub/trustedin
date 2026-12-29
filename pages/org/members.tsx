@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { PlatformPage, useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
@@ -49,7 +50,7 @@ export default function OrgMembers() {
             </div>
           )}
           {msg && <p className="mb-3 text-sm" role="status">{msg}</p>}
-          <ul className="divide-y rounded-md bg-card shadow-card">
+          <Rows className="divide-y rounded-md bg-card shadow-card">
             {members.filter((m) => m.status === 'approved').map((m) => (
               <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
@@ -70,7 +71,7 @@ export default function OrgMembers() {
                 </div>
               </li>
             ))}
-          </ul>
+          </Rows>
         </>
       )}
     </PlatformPage>

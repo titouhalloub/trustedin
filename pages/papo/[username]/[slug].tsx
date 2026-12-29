@@ -14,6 +14,7 @@ import { PapoBuilding } from '@/components/papo/PapoBuilding';
 import { PapoDetailHeader } from '@/components/papo/PapoDetailHeader';
 import { PapoEngagementBar } from '@/components/papo/PapoEngagementBar';
 import type { Papo } from '@/lib/types';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface PapoPageProps {
   papo: Papo;
@@ -22,6 +23,7 @@ interface PapoPageProps {
 }
 
 const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
+  const { t } = useVisitorT();
   const [reporting, setReporting] = useState(false);
   const isHybrid = Boolean(papo.external_url);
 
@@ -29,7 +31,7 @@ const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
     <>
     {!currentUserId && <PublicNavbar />}
     <Layout>
-      <Head><title>{`${papo.title || 'Papo'} · Trustedin`}</title></Head>
+      <Head><title>{t('{title} · Trustedin', { title: papo.title || t('Papo') })}</title></Head>
       <div className="mx-auto max-w-4xl">
         <article>
           {!isHybrid && papo.engine === 'v0' ? (
@@ -40,7 +42,7 @@ const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
           ) : isHybrid ? (
             <>
               <PapoDetailHeader papo={papo} />
-              <PapoIframeFrame src={papo.external_url!} title={papo.title || 'Papo'} />
+              <PapoIframeFrame src={papo.external_url!} title={papo.title || t('Papo')} />
               <PapoEngagementBar papo={papo} liked={liked} currentUserId={currentUserId} />
               <section className="mt-8">
                 <CommentSection papoId={papo.id} />
@@ -51,9 +53,9 @@ const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
           )}
         </article>
         {currentUserId && currentUserId !== papo.user_id && (
-          <button type="button" className="mt-6 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setReporting(true)}>Report this Papo</button>
+          <button type="button" className="mt-6 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setReporting(true)}>{t('Report this Papo')}</button>
         )}
-        <ReportDialog target={reporting ? { type: 'papo', id: papo.id, label: papo.title || 'this Papo' } : null} onClose={() => setReporting(false)} />
+        <ReportDialog target={reporting ? { type: 'papo', id: papo.id, label: papo.title || t('this Papo') } : null} onClose={() => setReporting(false)} />
       </div>
     </Layout>
     </>
@@ -61,7 +63,8 @@ const PapoPage: NextPage<PapoPageProps> = ({ papo, liked, currentUserId }) => {
 };
 
 function LegacyPapoContent({ papo }: { papo: Papo }) {
-  const rawContent = papo.edited_content || papo.ai_generated_content || 'This Papo has no content.';
+  const { t } = useVisitorT();
+  const rawContent = papo.edited_content || papo.ai_generated_content || t('This Papo has no content.');
 
   let content;
   if (typeof rawContent === 'string') {
@@ -84,7 +87,7 @@ function LegacyPapoContent({ papo }: { papo: Papo }) {
         <div className="relative h-80 w-full my-8 rounded-lg overflow-hidden shadow-card">
           <Image
             src={papo.thumbnail_url}
-            alt={papo.title || 'Papo thumbnail'}
+            alt={papo.title || t('Papo thumbnail')}
             fill
             unoptimized
             style={{ objectFit: 'cover' }}

@@ -1,3 +1,4 @@
+import { Enter } from '@/components/motion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn, getInitials } from '@/lib/utils';
 import Image from 'next/image';
@@ -6,6 +7,7 @@ import { Forward } from 'lucide-react';
 import { isHttpUrl } from '@/lib/url';
 import { useChatMediaUrl } from './useChatMediaUrl';
 import { chatMediaPath } from '@/lib/chatMedia';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface SenderProfile {
   id: string;
@@ -77,6 +79,7 @@ const LinkPreview = ({ preview }: LinkPreviewProps) => {
 };
 
 export function Message({ message, isCurrentUser, onForward }: MessageProps) {
+  const { t } = useVisitorT();
   const { sender, link_preview: preview } = message;
   const mediaUrl = useChatMediaUrl(message.media_url);
   const hasMedia = chatMediaPath(message.media_url) !== null;
@@ -93,8 +96,8 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
   const forwardButton = onForward && (
     <button
       type="button"
-      aria-label="Forward message"
-      title="Forward"
+      aria-label={t('Forward message')}
+      title={t('Forward')}
       onClick={() => onForward(message)}
       className="self-center rounded-full p-1.5 text-muted-foreground hover:bg-muted focus:opacity-100 md:opacity-0 md:group-hover:opacity-100"
     >
@@ -103,7 +106,7 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
   );
 
   return (
-    <div className={`group flex items-start gap-2 ${isCurrentUser ? "justify-end" : "justify-start"} mb-2`}>
+    <Enter className={`group flex items-start gap-2 ${isCurrentUser ? "justify-end" : "justify-start"} mb-2`}>
       {isCurrentUser && forwardButton}
       {!isCurrentUser && sender && (
         <Avatar className="h-8 w-8 self-start">
@@ -138,7 +141,7 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
               aria-disabled={!mediaUrl}
               className={`mt-2 flex items-center gap-2 rounded-md px-3 py-2 text-sm ${isCurrentUser ? "bg-primary-foreground/15" : "bg-muted"}`}
             >
-              {mediaUrl ? "Open the file" : "Loading the file…"}
+              {mediaUrl ? t('Open the file') : t('Loading the file…')}
             </a>
           )}
 
@@ -151,7 +154,7 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
               className="block mt-2 w-48 h-48 rounded-lg overflow-hidden bg-background/50"
             >
               {/* A plain img keeps private media out of the shared image optimizer cache. */}
-              {mediaUrl && <img src={mediaUrl} alt="Picture in this message" className="w-48 h-48 object-cover rounded-lg" />}
+              {mediaUrl && <img src={mediaUrl} alt={t('Picture in this message')} className="w-48 h-48 object-cover rounded-lg" />}
             </a>
           )}
 
@@ -160,6 +163,6 @@ export function Message({ message, isCurrentUser, onForward }: MessageProps) {
         </div>
       </div>
       {!isCurrentUser && forwardButton}
-    </div>
+    </Enter>
   );
 }

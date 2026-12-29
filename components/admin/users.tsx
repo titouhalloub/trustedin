@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowLeft, Edit, Trash2 } from "lucide-react";
 import { EditUserDialog } from "@/components/EditUserDialog";
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface UserProfile {
   id: string;
@@ -27,6 +28,7 @@ interface UserProfile {
 }
 
 export default function ManageUsersPage() {
+  const { t, date } = useVisitorT();
   const supabase = useSupabaseClient();
   const user = useUser();
   const router = useRouter();
@@ -60,7 +62,7 @@ export default function ManageUsersPage() {
       const data: UserProfile[] = await res.json();
       setUsers(data || []);
     } catch (err: any) {
-      setError(err.message || "Unknown error");
+      setError(t(err.message || "Unknown error"));
       console.error("Error fetching users:", err);
 
       // redirect if auth issue
@@ -87,7 +89,7 @@ export default function ManageUsersPage() {
 
   if (loading) {
     return (
-      <p role="status" className="page text-sm text-muted-foreground">Loading…</p>
+      <p role="status" className="page text-sm text-muted-foreground">{t('Loading…')}</p>
     );
   }
 
@@ -100,23 +102,23 @@ export default function ManageUsersPage() {
         onUserUpdate={handleUserUpdate}
       />
       <main className="page">
-        <PageHeader title="Users" description={`${users.length} members.`} back={{ href: '/admin', label: 'Admin' }} />
+        <PageHeader title={t('Users')} description={t('Members: {n}', { n: users.length })} back={{ href: '/admin', label: t('Admin') }} />
 
           <Card>
             <CardContent className="pt-4 sm:pt-5">
               {error ? (
                 <div className="text-destructive text-center py-10">
-                  Error loading users: {error}
+                  {t('Error loading users: {error}', { error })}
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Full Name</TableHead>
-                      <TableHead>Username</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead>Joined On</TableHead>
-                      <TableHead className="text-end">Actions</TableHead>
+                      <TableHead>{t('Full Name')}</TableHead>
+                      <TableHead>{t('Username')}</TableHead>
+                      <TableHead>{t('Role')}</TableHead>
+                      <TableHead>{t('Joined On')}</TableHead>
+                      <TableHead className="text-end">{t('Actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -130,17 +132,17 @@ export default function ManageUsersPage() {
                           <Badge
                             variant={u.role === "admin" ? "destructive" : "secondary"}
                           >
-                            {u.role || "user"}
+                            {t(u.role || "user")}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {new Date(u.created_at).toLocaleDateString()}
+                          {date(u.created_at)}
                         </TableCell>
                         <TableCell className="text-end space-x-2">
                           <Button
                             variant="outline"
                             size="icon"
-                            aria-label={`Edit ${u.full_name || u.username || 'member'}`}
+                            aria-label={t('Edit {name}', { name: u.full_name || u.username || t('member') })}
                             onClick={() => setEditingUser(u)}
                           >
                             <Edit className="h-4 w-4" />
@@ -149,7 +151,7 @@ export default function ManageUsersPage() {
                             variant="destructive"
                             size="icon"
                             disabled
-                            title="Delete requires server-side implementation"
+                            title={t('Delete requires server-side implementation')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

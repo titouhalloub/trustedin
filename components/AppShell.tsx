@@ -15,6 +15,8 @@ import {
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import Logo from '@/components/Logo';
+import { ActiveMark, Enter } from '@/components/motion';
+import { usePendingPath } from '@/components/motion/progress';
 import { LanguageSelect, useT } from '@/components/platform/kit';
 import { NotificationBell } from '@/components/NotificationBell';
 import { PeopleQuickSearch } from '@/components/PeopleQuickSearch';
@@ -56,10 +58,11 @@ function isActive(pathname: string, item: NavItem) {
   return (item.match || [item.href]).some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-function NavLinks({ groups, pathname }: { groups: NavGroup[]; pathname: string }) {
+function NavLinks({ groups, pathname, name }: { groups: NavGroup[]; pathname: string; name?: string }) {
   const { t, lang, dir } = useT();
   return (
-    <nav aria-label={t('Main menu')} lang={lang} dir={dir} className="flex-1 space-y-4 overflow-y-auto px-2 py-2">
+    <nav aria-label={t('Main menu')} lang={lang} dir={dir} className="group/marked relative isolate flex-1 space-y-4 overflow-y-auto px-2 py-2">
+      <ActiveMark active="[aria-current=page]" name={name} className="rounded-md bg-gray-200" />
       {groups.map((group, index) => (
         <div key={group.title || index}>
           {group.title && <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{t(group.title)}</p>}
@@ -70,7 +73,7 @@ function NavLinks({ groups, pathname }: { groups: NavGroup[]; pathname: string }
                 <li key={item.href}>
                   <Link href={item.href} aria-current={active ? 'page' : undefined}
                     className={cn('flex h-9 items-center gap-2.5 rounded-md px-3 text-sm font-medium tracking-[-0.28px] transition-colors',
-                      active ? 'bg-gray-200 text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
+                      active ? 'bg-gray-200 text-foreground group-data-[marked]/marked:bg-transparent' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
                     <item.icon aria-hidden className="h-4 w-4" />{t(item.label)}
                   </Link>
                 </li>
@@ -92,11 +95,13 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
   const user = useUser();
   const supabase = useSupabaseClient();
   const router = useRouter();
-  const { pathname } = router;
+  const pending = usePendingPath();
+  // The menu follows a click at once, before the page is there.
+  const pathname = pending ?? router.pathname;
   const { theme, setTheme } = useTheme();
   const [profile, setProfile] = useState<{ full_name?: string | null; avatar_url?: string | null; role?: string | null } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const show = !!user && !bare && !NO_NAV_ROUTES.includes(pathname);
+  const show = !!user && !bare && !NO_NAV_ROUTES.includes(router.pathname);
   const { t, lang, dir } = useT(show);
   const userId = user?.id;
   const { isActive: canRecruit } = useSubscriptionStatus(show ? userId : undefined);
@@ -134,18 +139,18 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
     <>
       <a href="#content" className="sr-only z-[100] rounded-md bg-card px-3 py-2 text-sm shadow-menu focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{t('Skip to content')}</a>
 
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e bg-background lg:flex">
+      <aside lang={lang} dir={dir} className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e bg-background lg:flex">
         <div className="flex h-14 shrink-0 items-center px-5"><Logo href="/feed" /></div>
-        <NavLinks groups={groups} pathname={pathname} />
+        <NavLinks groups={groups} pathname={pathname} name="side" />
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-col lg:ps-64">
-        <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
+      <div dir={dir} className="flex min-h-dvh min-w-0 flex-col lg:ps-64">
+        <header lang={lang} className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
           <Drawer.Root open={menuOpen} onOpenChange={setMenuOpen}>
             <Drawer.Trigger asChild><Button variant="ghost" size="icon" aria-label={t('Open menu')} className="-ms-2 lg:hidden"><Menu className="h-5 w-5" /></Button></Drawer.Trigger>
             <Drawer.Portal>
               <Drawer.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-              <Drawer.Content aria-describedby={undefined} className="fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col bg-background shadow-modal outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0">
+              <Drawer.Content aria-describedby={undefined} lang={lang} dir={dir} className={cn('fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col bg-background shadow-modal outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-200', dir === 'rtl' ? 'data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right' : 'data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left')}>
                 <div className="flex h-14 shrink-0 items-center justify-between ps-5 pe-2">
                   <Drawer.Title className="sr-only">{t('Main menu')}</Drawer.Title>
                   <Logo href="/feed" />
@@ -159,9 +164,9 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
           <PeopleQuickSearch userId={user.id} className="min-w-0 flex-1 sm:max-w-xs" />
 
           <div className="ms-auto flex shrink-0 items-center gap-1">
-            <LanguageSelect className="hidden w-32 sm:block" />
+            <LanguageSelect className="hidden w-auto sm:block" />
             <NotificationBell />
-            <DropdownMenu>
+            <DropdownMenu dir={dir}>
               <DropdownMenuTrigger aria-label={t('Your account')} className="rounded-full p-1">
                 <Avatar className="h-8 w-8"><AvatarImage src={profile?.avatar_url ?? undefined} alt="" /><AvatarFallback className="text-xs">{getInitials(profile?.full_name) || 'U'}</AvatarFallback></Avatar>
               </DropdownMenuTrigger>
@@ -183,18 +188,20 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
           </div>
         </header>
 
-        <div id="content" tabIndex={-1} className="min-w-0 flex-1 pb-20 outline-none lg:pb-0">{children}</div>
+        {/* Pages that are only in English, such as the privacy notice, set their own direction. */}
+        <Enter key={router.pathname} lang={lang} dir={dir} distance={6} id="content" tabIndex={-1} className="min-w-0 flex-1 pb-20 outline-none lg:pb-0">{children}</Enter>
       </div>
 
       <nav aria-label={t('Quick links')} lang={lang} dir={dir} className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <ul className="mx-auto flex h-16 max-w-lg items-stretch">
+        <ul className="group/marked relative isolate mx-auto flex h-16 max-w-lg items-stretch">
+          <li aria-hidden className="contents"><ActiveMark line active="li:has([aria-current=page])" className="top-0 h-0.5 bg-foreground" /></li>
           {PHONE.map((item) => {
             const active = isActive(pathname, item);
             return (
               <li key={item.href} className="flex-1">
                 <Link href={item.href} aria-current={active ? 'page' : undefined}
                   className={cn('flex h-full flex-col items-center justify-center gap-1 text-xs', active ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-                  <item.icon aria-hidden className="h-5 w-5" />{t(item.label)}
+                  <item.icon aria-hidden className="h-5 w-5" /><span className="whitespace-nowrap">{t(item.label)}</span>
                 </Link>
               </li>
             );

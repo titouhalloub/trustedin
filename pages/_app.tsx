@@ -8,6 +8,9 @@ import { ChatProvider } from '../contexts/ChatContext';
 import { AuthGuard } from '@/components/AuthGuard';
 import { Toaster } from '@/components/ui/toaster';
 import { AppShell } from '@/components/AppShell';
+import { Direction } from '@/components/platform/direction';
+import { MotionProvider } from '@/components/motion';
+import { ProgressBar } from '@/components/motion/progress';
 
 // The chat window is loaded after the page itself.
 const ChatDock = dynamic(() => import('@/components/messaging/ChatDock').then((m) => m.ChatDock), { ssr: false });
@@ -22,15 +25,20 @@ function MyApp({ Component, pageProps }: AppProps<{ initialSession: Session }>) 
 
   return (
     <SessionContextProvider supabaseClient={supabaseClient} initialSession={pageProps.initialSession}>
+      <Direction>
       <ChatProvider>
-        <AuthGuard>
-          <AppShell bare={'bare' in Component}>
-            <Component {...pageProps} />
-          </AppShell>
-        </AuthGuard>
-        <ChatDock />
-        <Toaster />
+        <MotionProvider>
+          <ProgressBar />
+          <AuthGuard>
+            <AppShell bare={'bare' in Component}>
+              <Component {...pageProps} />
+            </AppShell>
+          </AuthGuard>
+          <ChatDock />
+          <Toaster />
+        </MotionProvider>
       </ChatProvider>
+      </Direction>
     </SessionContextProvider>
   );
 }

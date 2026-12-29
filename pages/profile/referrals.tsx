@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { UserAvatar } from '@/components/UserAvatar';
 import { EmptyState, PageHeader } from '@/components/PageHeader';
 import { getBaseUrl } from '@/lib/baseUrl';
@@ -17,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { getInitials } from '@/lib/utils';
 import referralBanner from '@/assets/refferal_banner2.png';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface ReferralStats {
   referral_count: number;
@@ -53,12 +55,13 @@ const StatCard = ({ title, value, icon: Icon, color = 'purple' }: { title: strin
 );
 
 export default function ReferralsPage({ referralCode, referralStats, referredUsers }: ReferralsPageProps) {
+  const { t } = useVisitorT();
   const user = useUser();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
 
   if (!user || !referralCode) {
-    return <p role="status" className="page text-sm text-muted-foreground">Loading…</p>;
+    return <p role="status" className="page text-sm text-muted-foreground">{t('Loading…')}</p>;
   }
 
   const referralLink = `${getBaseUrl()}/auth?ref=${referralCode}`;
@@ -66,35 +69,35 @@ export default function ReferralsPage({ referralCode, referralStats, referredUse
   const handleCopy = () => {
     navigator.clipboard.writeText(referralLink);
     setCopied(true);
-    toast({ title: 'Link copied' });
+    toast({ title: t('Link copied') });
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const stats = [['People who joined', referralStats.referral_count], ['With a paid plan', referralStats.conversion_count], ['Estimated earnings', `$${referralStats.pending_earnings.toFixed(2)}`]];
+  const stats = [[t('People who joined'), referralStats.referral_count], [t('With a paid plan'), referralStats.conversion_count], [t('Estimated earnings'), `$${referralStats.pending_earnings.toFixed(2)}`]];
 
   return (
     <Layout>
-      <PageHeader title="Referrals" description="Share your link. You earn 30% of every subscription bought by people who joined with it, for as long as it stays active." />
+      <PageHeader title={t('Referrals')} description={t('Share your link. You earn 30% of every subscription bought by people who joined with it, for as long as it stays active.')} />
       <div className="space-y-6">
         <div className="flex max-w-xl gap-2">
-          <Input readOnly aria-label="Your referral link" value={referralLink} onFocus={(e) => e.target.select()} />
-          <Button onClick={handleCopy}>{copied ? 'Copied' : 'Copy link'}</Button>
+          <Input readOnly dir="ltr" aria-label={t('Your referral link')} value={referralLink} onFocus={(e) => e.target.select()} />
+          <Button onClick={handleCopy}>{copied ? t('Copied') : t('Copy link')}</Button>
         </div>
         <dl className="grid gap-px overflow-hidden rounded-md bg-border shadow-card sm:grid-cols-3">
-          {stats.map(([label, value]) => <div key={label} className="bg-card p-5"><dt className="text-[13px] text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums tracking-[-0.96px]">{value}</dd></div>)}
+          {stats.map(([label, value]) => <div key={label} className="bg-card p-5"><dt className="text-[13px] text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums tracking-[-0.48px]">{value}</dd></div>)}
         </dl>
         <section>
-          <h2 className="mb-3 text-base font-semibold">People who joined with your link</h2>
-          {referredUsers.length === 0 ? <EmptyState title="Nobody has joined yet" /> : (
-            <ul className="divide-y rounded-md bg-card shadow-card">
+          <h2 className="mb-3 text-base font-semibold">{t('People who joined with your link')}</h2>
+          {referredUsers.length === 0 ? <EmptyState title={t('Nobody has joined yet')} /> : (
+            <Rows className="divide-y rounded-md bg-card shadow-card">
               {referredUsers.map((person) => (
                 <li key={person.id} className="flex items-center gap-3 p-4">
                   <UserAvatar name={person.full_name} src={person.avatar_url} />
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{person.full_name || 'Member'}</p>{person.username && <p className="truncate text-[13px] text-muted-foreground">@{person.username}</p>}</div>
-                  {person.has_converted && <Badge variant="success">Paid plan</Badge>}
+                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{person.full_name || t('Member')}</p>{person.username && <p className="truncate text-[13px] text-muted-foreground"><bdi>@{person.username}</bdi></p>}</div>
+                  {person.has_converted && <Badge variant="success">{t('Paid plan')}</Badge>}
                 </li>
               ))}
-            </ul>
+            </Rows>
           )}
         </section>
       </div>

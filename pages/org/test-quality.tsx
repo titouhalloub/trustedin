@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { useState } from 'react';
 import { Check, Field, NoOrg, Page, Panel, Quiet, useAction, useData, useOrg, useTexts, Waiting } from '@/components/moat/kit';
 import OrgNav from '@/components/org/OrgNav';
@@ -13,9 +14,9 @@ export default function TestQuality() {
   return (
     <Page title={t('Test quality')} description={t('Protect your tests and find questions that work badly.')} nav={<OrgNav />}>
       {none ? <NoOrg /> : !data ? <Waiting error={orgError || error} /> : <>
-        <Panel title={t('Protection')} text={t('Each person gets different questions when a test has more questions than it asks.')}>{!data.tests.length ? <Quiet>{t('You have no tests yet.')}</Quiet> : <ul className="divide-y">{data.tests.map((test: any) => <Protection key={test.id} test={test} busy={busy} lang={LANGS[test.lang]} save={(body) => run('PATCH', API, { organization_id: org!.id, test: test.id, ...body })} />)}</ul>}</Panel>
+        <Panel title={t('Protection')} text={t('Each person gets different questions when a test has more questions than it asks.')}>{!data.tests.length ? <Quiet>{t('You have no tests yet.')}</Quiet> : <Rows className="divide-y">{data.tests.map((test: any) => <Protection key={test.id} test={test} busy={busy} lang={LANGS[test.lang]} save={(body) => run('PATCH', API, { organization_id: org!.id, test: test.id, ...body })} />)}</Rows>}</Panel>
         <Panel title={t('Questions')} text={t('A question is judged after 30 answers.')} actions={<Check checked={only} onChange={setOnly}>{t('Only show problems')}</Check>}>
-          {!items.length ? <Quiet>{t('No questions to show.')}</Quiet> : <ul className="divide-y">{items.slice(0, count).map((item) => {
+          {!items.length ? <Quiet>{t('No questions to show.')}</Quiet> : <Rows className="divide-y">{items.slice(0, count).map((item) => {
             const others = data.items.filter((other: any) => other.lang !== item.lang && other.skill_id === item.skill_id && other.level === item.level && !(item.same_as && other.same_as === item.same_as) && !item.languages.some((known: any) => known.lang === other.lang));
             return (
               <li key={item.id} className="space-y-2 py-3"><p className="text-sm font-medium" dir="auto">{item.question}</p>
@@ -23,7 +24,7 @@ export default function TestQuality() {
                 <div className="flex flex-wrap items-center gap-2">{!bad(item) && !item.flags.length && <Badge variant="success">{t('Works well')}</Badge>}{item.flags.map((flag: string) => <Badge key={flag} variant={flag === 'not_enough' ? 'secondary' : 'warning'}>{label(flag)}</Badge>)}{item.worn && <Badge variant="warning">{t('Shown too often')}</Badge>}{item.languages.filter((other: any) => other.unfair).map((other: any) => <Badge key={other.lang} variant="destructive">{t('Unfair compared with {lang}', { lang: LANGS[other.lang] })}</Badge>)}
                   {!!others.length && <select className="field max-w-56" aria-label={t('Same question in another language')} value="" disabled={busy} onChange={(e) => run('PATCH', API, { organization_id: org!.id, item: item.id, same_as: e.target.value })}><option value="">{t('Same question in another language')}</option>{others.map((other: any) => <option key={other.id} value={other.id}>{LANGS[other.lang]}: {other.question.slice(0, 80)}</option>)}</select>}
                   {bad(item) && <Button size="sm" variant="outline" disabled={busy} onClick={() => run('PATCH', '/api/v1/assessments', { organization_id: org!.id, item_id: item.id, retire: true }, t('Question taken out of use.'))}>{t('Take out of use')}</Button>}</div></li>);
-          })}</ul>}
+          })}</Rows>}
           {items.length > count && <Button size="sm" variant="outline" onClick={() => setCount(count + 100)}>{t('Show more')}</Button>}
         </Panel>
       </>}

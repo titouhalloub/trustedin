@@ -3,6 +3,7 @@ import { ArrowLeft, Search } from 'lucide-react';
 import JobDetails from '@/components/JobDetails';
 import JobListItem from '@/components/JobListItem';
 import { EmptyState, PageHeader } from '@/components/PageHeader';
+import { Enter } from '@/components/motion';
 import { Pager } from '@/components/Pager';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { JobWithProfile } from '@/lib/types';
+import { useVisitorT } from '@/components/platform/visitor';
 
 const PER_PAGE = 10;
 const time = (job: JobWithProfile) => new Date(job.created_at).getTime();
@@ -22,6 +24,7 @@ const SORTS: Record<string, { label: string; compare: (a: JobWithProfile, b: Job
 };
 
 export default function JobsPage() {
+  const { t } = useVisitorT();
   const [jobs, setJobs] = useState<JobWithProfile[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -62,25 +65,25 @@ export default function JobsPage() {
 
   return (
     <main className="page">
-      <PageHeader title="Jobs" description={state === 'ready' ? `${found.length} ${found.length === 1 ? 'job' : 'jobs'}` : undefined} />
+      <PageHeader title={t('Jobs')} description={state === 'ready' ? t('Jobs found: {n}', { n: found.length }) : undefined} />
       <div className={`mb-4 grid gap-3 sm:grid-cols-[1fr_1fr_180px] ${opened ? 'max-lg:hidden' : ''}`}>
-        <div className="relative"><Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" aria-label="Job title" placeholder="Job title" className="ps-9" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-        <Input type="search" aria-label="Location" placeholder="Location" value={place} onChange={(e) => setPlace(e.target.value)} />
-        <Select value={sort} onValueChange={setSort}><SelectTrigger aria-label="Order"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(SORTS).map(([key, { label }]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select>
+        <div className="relative"><Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" aria-label={t('Job title')} placeholder={t('Job title')} className="ps-9" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+        <Input type="search" aria-label={t('Location')} placeholder={t('Location')} value={place} onChange={(e) => setPlace(e.target.value)} />
+        <Select value={sort} onValueChange={setSort}><SelectTrigger aria-label={t('Order')}><SelectValue /></SelectTrigger><SelectContent>{Object.entries(SORTS).map(([key, { label }]) => <SelectItem key={key} value={key}>{t(label)}</SelectItem>)}</SelectContent></Select>
       </div>
 
-      {state === 'loading' ? <div role="status" aria-label="Loading jobs" className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]"><Skeleton className="h-96" /><Skeleton className="hidden h-96 lg:block" /></div>
-        : state === 'failed' ? <EmptyState title="The jobs could not be loaded" action={<Button variant="outline" onClick={load}>Try again</Button>} />
-        : !selected ? <EmptyState title="No jobs found">{jobs.length ? 'Try another title or location.' : 'New jobs will appear here.'}</EmptyState>
+      {state === 'loading' ? <div role="status" aria-label={t('Loading jobs')} className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]"><Skeleton className="h-96" /><Skeleton className="hidden h-96 lg:block" /></div>
+        : state === 'failed' ? <EmptyState title={t('The jobs could not be loaded')} action={<Button variant="outline" onClick={load}>{t('Try again')}</Button>} />
+        : !selected ? <EmptyState title={t('No jobs found')}>{jobs.length ? t('Try another title or location.') : t('New jobs will appear here.')}</EmptyState>
         : (
           <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-            <section aria-label="Job list" className={opened ? 'max-lg:hidden' : ''}>
-              <Card className="overflow-hidden">{shown.map((job) => <JobListItem key={job.id} job={job} isSelected={job.id === selected.id} onSelect={select} />)}</Card>
+            <section aria-label={t('Job list')} className={opened ? 'max-lg:hidden' : ''}>
+              <Card className="overflow-hidden">{shown.map((job, index) => <Enter key={job.id} index={index}><JobListItem job={job} isSelected={job.id === selected.id} onSelect={select} /></Enter>)}</Card>
               <Pager page={page} pages={pages} onPage={setPage} />
             </section>
-            <section aria-label="Selected job" className={`min-w-0 lg:sticky lg:top-20 ${opened ? '' : 'max-lg:hidden'}`}>
-              <Button variant="ghost" size="sm" className="mb-3 -ms-2 lg:hidden" onClick={() => setOpened(false)}><ArrowLeft className="me-1 h-4 w-4 rtl:rotate-180" />All jobs</Button>
-              <JobDetails key={selected.id} job={selected} onAppliedChange={onAppliedChange} />
+            <section aria-label={t('Selected job')} className={`min-w-0 lg:sticky lg:top-20 ${opened ? '' : 'max-lg:hidden'}`}>
+              <Button variant="ghost" size="sm" className="mb-3 -ms-2 lg:hidden" onClick={() => setOpened(false)}><ArrowLeft className="me-1 h-4 w-4 rtl:rotate-180" />{t('All jobs')}</Button>
+              <Enter key={selected.id}><JobDetails job={selected} onAppliedChange={onAppliedChange} /></Enter>
             </section>
           </div>
         )}

@@ -18,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Loader2, ArrowLeft } from "lucide-react";
+import { useVisitorT } from '@/components/platform/visitor';
 
 // Define the types for our data
 interface Post {
@@ -28,6 +29,7 @@ interface Post {
 }
 
 const PostsManagementPage = () => {
+  const { t, date } = useVisitorT();
   const user = useUser();
   // useUser() returns undefined while loading, null when signed out, User object when ready
   const authLoading = user === undefined;
@@ -63,7 +65,7 @@ const PostsManagementPage = () => {
       setTotal(data.total);
       setPageSize(data.pageSize);
     } catch (err: any) {
-      setError(err.message);
+      setError(t(err.message));
       console.error("Error fetching posts:", err);
     } finally {
       setLoading(false);
@@ -71,7 +73,7 @@ const PostsManagementPage = () => {
   }, [page]);
 
   const deletePost = async (post: Post) => {
-    if (!window.confirm(`Delete this post for everyone? This cannot be undone.\n\n"${(post.content || '').slice(0, 120)}"`)) return;
+    if (!window.confirm(t('Delete this post for everyone? This cannot be undone.\n\n"{value}"', { value: (post.content || '').slice(0, 120) }))) return;
     setDeletingId(post.id);
     setError(null);
     try {
@@ -80,7 +82,7 @@ const PostsManagementPage = () => {
       if (posts.length === 1 && page > 1) setPage(page - 1);
       else await fetchPosts();
     } catch (err: any) {
-      setError(err.message);
+      setError(t(err.message));
     } finally {
       setDeletingId(null);
     }
@@ -94,13 +96,13 @@ const PostsManagementPage = () => {
 
   if (authLoading || roleLoading || !user || role !== "admin") {
     return (
-      <p role="status" className="page text-sm text-muted-foreground">Loading…</p>
+      <p role="status" className="page text-sm text-muted-foreground">{t('Loading…')}</p>
     );
   }
 
   return (
       <main className="page">
-        <PageHeader title="Posts" description={`${total} posts, newest first.`} back={{ href: '/admin', label: 'Admin' }} />
+        <PageHeader title={t('Posts')} description={t('Posts: {total}. Newest first.', { total })} back={{ href: '/admin', label: t('Admin') }} />
 
         <Card>
           <CardContent className="pt-4 sm:pt-5">
@@ -110,16 +112,16 @@ const PostsManagementPage = () => {
               </div>
             ) : error ? (
               <div className="text-destructive text-center py-10">
-                Error loading posts: {error}
+                {t('Error loading posts: {error}', { error })}
               </div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Content</TableHead>
-                    <TableHead>Author</TableHead>
-                    <TableHead>Created At</TableHead>
-                    <TableHead className="text-end">Actions</TableHead>
+                    <TableHead>{t('Content')}</TableHead>
+                    <TableHead>{t('Author')}</TableHead>
+                    <TableHead>{t('Created At')}</TableHead>
+                    <TableHead className="text-end">{t('Actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -132,24 +134,24 @@ const PostsManagementPage = () => {
                         <div className="flex flex-col">
                           <span>{post.author?.full_name || "–"}</span>
                           <span className="text-xs text-muted-foreground">
-                            @{post.author?.username || "–"}
+                            <bdi>@{post.author?.username || "–"}</bdi>
                           </span>
                         </div>
                       </TableCell>
                       <TableCell>
-                        {new Date(post.created_at).toLocaleDateString()}
+                        {date(post.created_at)}
                       </TableCell>
                       <TableCell className="text-end">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="h-8 w-8 p-0" disabled={deletingId === post.id}>
-                              <span className="sr-only">Open menu</span>
+                              <span className="sr-only">{t('Open menu')}</span>
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem className="text-destructive" onSelect={() => deletePost(post)}>
-                              Delete
+                              {t('Delete')}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -161,9 +163,9 @@ const PostsManagementPage = () => {
             )}
             {!loading && total > pageSize && (
               <div className="mt-4 flex items-center justify-end gap-3 text-sm">
-                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-                <span>Page {page} of {lastPage}</span>
-                <Button variant="outline" size="sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>Next</Button>
+                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('Previous')}</Button>
+                <span>{t('Page {page} of {lastPage}', { page, lastPage })}</span>
+                <Button variant="outline" size="sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>{t('Next')}</Button>
               </div>
             )}
           </CardContent>

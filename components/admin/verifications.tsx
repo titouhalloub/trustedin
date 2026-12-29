@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Eye, CheckCircle, XCircle } from "lucide-react";
+import { useVisitorT } from '@/components/platform/visitor';
 
 // Matches the shape from the API route
 interface VerificationSubmission {
@@ -37,6 +38,7 @@ interface VerificationSubmission {
 }
 
 const VerificationsManagementPage = () => {
+  const { t, dateTime } = useVisitorT();
   const supabase = useSupabaseClient();
   const user = useUser();
   const router = useRouter();
@@ -97,7 +99,7 @@ useEffect(() => {
       const data: VerificationSubmission[] = await res.json();
       setSubmissions(data || []);
     } catch (err: any) {
-      setError(err.message || "Unknown error");
+      setError(t(err.message || "Unknown error"));
       console.error("Error fetching submissions:", err);
       if (err.message.includes("Forbidden") || err.message.includes("Not authenticated")) {
         router.replace("/admin/login?error=permission-denied");
@@ -120,7 +122,7 @@ useEffect(() => {
     // Open the tab during the click so the browser does not block it as a pop-up.
     const tab = window.open('', '_blank');
     if (!tab) {
-      window.alert('Allow pop-ups for this site to view documents.');
+      window.alert(t('Allow pop-ups for this site to view documents.'));
       return;
     }
     tab.opener = null;
@@ -132,7 +134,7 @@ useEffect(() => {
     if (signError || !data?.signedUrl) {
       tab.close();
       console.error('Could not open verification document:', signError);
-      window.alert('Could not open this document.');
+      window.alert(t('Could not open this document.'));
       return;
     }
     tab.location.href = data.signedUrl;
@@ -172,14 +174,14 @@ useEffect(() => {
       await fetchSubmissions();
     } catch (error) {
       console.error('Approval failed:', error);
-      setError(error instanceof Error ? error.message : 'Approval failed.');
+      setError(error instanceof Error ? t(error.message) : t('Approval failed.'));
     } finally {
       setUpdatingId(null);
     }
   };
 
   const handleReject = async (submissionId: string, userId: string) => {
-    const notes = window.prompt("Reason for rejection (optional):");
+    const notes = window.prompt(t('Reason for rejection (optional):'));
     if (notes === null) return; // User cancelled the prompt
 
     setUpdatingId(submissionId);
@@ -219,27 +221,27 @@ useEffect(() => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Documents to check</CardTitle>
+        <CardTitle>{t('Documents to check')}</CardTitle>
         <CardDescription>
-          {submissions.length === 1 ? '1 document is waiting.' : `${submissions.length} documents are waiting.`}
+          {submissions.length === 1 ? t('1 document is waiting.') : t('Documents waiting: {n}', { n: submissions.length })}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {error ? (
           <div className="text-destructive text-center py-10">
-            Error loading submissions: {error}
+            {t('Error loading submissions: {error}', { error })}
           </div>
         ) : submissions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing to check right now.</p>
+          <p className="text-sm text-muted-foreground">{t('Nothing to check right now.')}</p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Submitted On</TableHead>
-                <TableHead>Document</TableHead>
-                <TableHead className="text-end">Actions</TableHead>
+                <TableHead>{t('User')}</TableHead>
+                <TableHead>{t('Type')}</TableHead>
+                <TableHead>{t('Submitted On')}</TableHead>
+                <TableHead>{t('Document')}</TableHead>
+                <TableHead className="text-end">{t('Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -248,14 +250,14 @@ useEffect(() => {
                   <TableCell className="font-medium">
                     <div className="font-medium">{sub.profiles?.full_name || '–'}</div>
                     <div className="text-sm text-muted-foreground">
-                      @{sub.profiles?.username || 'user'}
+                      <bdi>@{sub.profiles?.username || 'user'}</bdi>
                     </div>
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary">{sub.verification_type}</Badge>
                   </TableCell>
                   <TableCell>
-                    {new Date(sub.created_at).toLocaleString()}
+                    {dateTime(sub.created_at)}
                   </TableCell>
                   <TableCell>
                     {sub.document_url ? (
@@ -264,18 +266,18 @@ useEffect(() => {
                         onClick={() => handleViewDocument(sub.document_url as string)}
                         className="text-primary underline flex items-center gap-1"
                       >
-                        <Eye className="h-4 w-4" /> View
+                        <Eye className="h-4 w-4" /> {t('View')}
                       </button>
                     ) : (
-                      <span className="text-sm text-muted-foreground">No document</span>
+                      <span className="text-sm text-muted-foreground">{t('No document')}</span>
                     )}
                   </TableCell>
                   <TableCell className="text-end">
                     <div className="flex gap-2 justify-end">
-                      <Button size="icon" variant="outline" aria-label="Approve" title="Approve" onClick={() => handleApprove(sub.id, sub.user_id)} disabled={!!updatingId}>
+                      <Button size="icon" variant="outline" aria-label={t('Approve')} title={t('Approve')} onClick={() => handleApprove(sub.id, sub.user_id)} disabled={!!updatingId}>
                         {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4 text-success" />}
                       </Button>
-                      <Button size="icon" variant="destructive" aria-label="Reject" title="Reject" onClick={() => handleReject(sub.id, sub.user_id)} disabled={!!updatingId}>
+                      <Button size="icon" variant="destructive" aria-label={t('Reject')} title={t('Reject')} onClick={() => handleReject(sub.id, sub.user_id)} disabled={!!updatingId}>
                         {updatingId === sub.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
                       </Button>
                     </div>

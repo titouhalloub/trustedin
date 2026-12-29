@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useVisitorT } from '@/components/platform/visitor';
 
 const TOPICS = [['sales', 'Plans and sales'], ['support', 'Help with my account'], ['privacy', 'Privacy'], ['abuse', 'Report a problem with a member']];
 
 export default function ContactPage() {
+  const { t } = useVisitorT();
   const router = useRouter();
   const [topic, setTopic] = useState('support');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
@@ -28,30 +30,30 @@ export default function ContactPage() {
     }).catch(() => null);
     if (response?.ok) return setState('sent');
     const answer = await response?.json().catch(() => null);
-    setError(answer?.error || 'Your message could not be sent. Please try again.');
+    setError(t(answer?.error || 'Your message could not be sent. Please try again.'));
     setState('idle');
   };
 
   return (
-    <PublicPage title="Contact" description="Tell us what you need and we will answer by email.">
+    <PublicPage title={t('Contact')} description={t('Tell us what you need and we will answer by email.')}>
       {state === 'sent' ? (
-        <p role="status" className="rounded-md border p-4">Your message was sent. We will answer at the email address you gave.</p>
+        <p role="status" className="rounded-md border p-4">{t('Your message was sent. We will answer at the email address you gave.')}</p>
       ) : (
         <form onSubmit={send} className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="topic">Subject</Label>
+            <Label htmlFor="topic">{t('Subject')}</Label>
             <select id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} className="field w-full">
-              {TOPICS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              {TOPICS.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
             </select>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="name">Your name</Label><Input id="name" name="name" required maxLength={100} autoComplete="name" /></div>
-            <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" name="email" type="email" required maxLength={200} autoComplete="email" /></div>
+            <div className="space-y-2"><Label htmlFor="name">{t('Your name')}</Label><Input id="name" name="name" required maxLength={100} autoComplete="name" /></div>
+            <div className="space-y-2"><Label htmlFor="email">{t('Email address')}</Label><Input id="email" name="email" type="email" required maxLength={200} autoComplete="email" /></div>
           </div>
-          <div className="space-y-2"><Label htmlFor="message">Message</Label><Textarea id="message" name="message" required rows={6} maxLength={5000} /></div>
+          <div className="space-y-2"><Label htmlFor="message">{t('Message')}</Label><Textarea id="message" name="message" required rows={6} maxLength={5000} /></div>
           <div className="hidden" aria-hidden="true"><input name="company_site" tabIndex={-1} autoComplete="off" /></div>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send message'}</Button>
+          {error && <p role="alert" className="text-sm text-destructive">{t(error)}</p>}
+          <Button type="submit" disabled={state === 'sending'}>{state === 'sending' ? t('Sending…') : t('Send message')}</Button>
         </form>
       )}
     </PublicPage>

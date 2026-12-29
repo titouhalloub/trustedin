@@ -4,6 +4,7 @@ import { Heart, MessageCircle, Eye, Share2 } from 'lucide-react';
 import type { Papo } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
+import { useVisitorT } from '@/components/platform/visitor';
 
 type Props = {
   papo: Papo;
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function PapoEngagementBar({ papo, liked: initialLiked, currentUserId }: Props) {
+  const { t } = useVisitorT();
   const { toast } = useToast();
   const [liked, setLiked] = useState(initialLiked);
   const [likeCount, setLikeCount] = useState(papo.likes ?? 0);
@@ -23,8 +25,8 @@ export function PapoEngagementBar({ papo, liked: initialLiked, currentUserId }: 
   const handleLike = async () => {
     if (!currentUserId) {
       toast({
-        title: 'Sign in to like',
-        description: 'You need an account to like Papos.',
+        title: t('Sign in to like'),
+        description: t('You need an account to like Papos.'),
       });
       return;
     }
@@ -58,11 +60,11 @@ export function PapoEngagementBar({ papo, liked: initialLiked, currentUserId }: 
     if (typeof window === 'undefined') return;
     const url = window.location.href;
     if (navigator.share) {
-      try { await navigator.share({ title: papo.title || 'Papo', url }); } catch {}
+      try { await navigator.share({ title: papo.title || t('Papo'), url }); } catch {}
     } else {
       try {
         await navigator.clipboard.writeText(url);
-        toast({ title: 'Link copied to clipboard' });
+        toast({ title: t('Link copied to clipboard') });
       } catch {}
     }
   };
@@ -76,7 +78,7 @@ export function PapoEngagementBar({ papo, liked: initialLiked, currentUserId }: 
           'flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-red-500',
           liked && 'text-red-500'
         )}
-        aria-label={liked ? 'Unlike' : 'Like'}
+        aria-label={liked ? t('Unlike') : t('Like')}
       >
         <Heart className={cn('h-4 w-4', liked && 'fill-current')} />
         {likeCount}
@@ -91,7 +93,7 @@ export function PapoEngagementBar({ papo, liked: initialLiked, currentUserId }: 
         onClick={handleShare}
         className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground ms-auto transition-colors"
       >
-        <Share2 className="h-4 w-4" /> Share
+        <Share2 className="h-4 w-4" /> {t('Share')}
       </button>
     </div>
   );

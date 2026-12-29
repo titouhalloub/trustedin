@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useState, useRef } from 'react';
 import ReactCrop, { Crop, PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface ImageCropModalProps {
   imageSrc: string;
@@ -51,6 +52,7 @@ function getCroppedImg(
 }
 
 export default function ImageCropModal({ imageSrc, aspectRatio, onSave, onClose }: ImageCropModalProps) {
+  const { t } = useVisitorT();
   const [crop, setCrop] = useState<Crop>();
   const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
   const imgRef = useRef<HTMLImageElement>(null);
@@ -87,15 +89,15 @@ export default function ImageCropModal({ imageSrc, aspectRatio, onSave, onClose 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Choose the part to show</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('Choose the part to show')}</DialogTitle></DialogHeader>
         <div className="flex max-h-[60vh] justify-center overflow-auto">
           <ReactCrop crop={crop} onChange={(_, percentCrop) => setCrop(percentCrop)} onComplete={(c) => setCompletedCrop(c)} aspect={aspectRatio}>
-            <img ref={imgRef} src={imageSrc} onLoad={onImageLoad} alt="The picture you chose" className="max-h-[58vh]" />
+            <img ref={imgRef} src={imageSrc} onLoad={onImageLoad} alt={t('The picture you chose')} className="max-h-[58vh]" />
           </ReactCrop>
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="button" onClick={handleSaveCrop}>Save</Button>
+          <Button type="button" variant="outline" onClick={onClose}>{t('Cancel')}</Button>
+          <Button type="button" onClick={handleSaveCrop}>{t('Save')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

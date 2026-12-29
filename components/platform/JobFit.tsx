@@ -7,7 +7,7 @@ export function JobFit({ jobId }: { jobId: number }) {
   if (!data?.fit) return null;
   const { fit, names } = data;
   return (
-    <section lang={lang} dir={dir} className={`space-y-3 rounded-md border p-4 ${dir === 'rtl' ? 'font-arabic' : ''}`}>
+    <section lang={lang} dir={dir} className="space-y-3 rounded-md border p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-sm"><h3 className="text-base font-semibold">{t('Your fit')}</h3><p className="text-[13px] text-muted-foreground">{t('The range gets smaller as more of your skills are proven. A person always makes the decision.')}</p></div>
         <FitRange low={fit.low} high={fit.high} />

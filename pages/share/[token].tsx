@@ -18,7 +18,7 @@ const year = (d: string | null) => (d ? new Date(d).getFullYear() : '');
 export default function SharedProfile({ profile, lang }: Props) {
   const L = t(lang);
   if (!profile) return (
-    <main className="mx-auto flex max-w-md flex-col items-center gap-6 px-4 py-16 text-center">
+    <main lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} className="mx-auto flex max-w-md flex-col items-center gap-6 px-4 py-16 text-center">
       <Head><title>{`${L.notFound} · Trustedin`}</title><meta name="robots" content="noindex" /></Head>
       <Logo />
       <h1 className="text-base font-medium">{L.notFound}</h1>
@@ -30,7 +30,7 @@ export default function SharedProfile({ profile, lang }: Props) {
     c.tier >= 2 ? L.confirmedMember : c.by ? `${L.confirmedEmployer} ${c.by}` : L.confirmedEmail;
 
   return (
-    <main className="mx-auto max-w-2xl p-4 sm:p-8">
+    <main lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} className="mx-auto max-w-2xl p-4 sm:p-8">
       <Head><title>{person.full_name || L.verifiedProfile}</title><meta name="robots" content="noindex,nofollow" /></Head>
       <div className="overflow-hidden rounded-xl bg-card shadow-card">
         <header className="flex items-center justify-between border-b px-5 py-3 text-sm text-muted-foreground">

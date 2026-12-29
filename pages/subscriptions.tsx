@@ -1,3 +1,4 @@
+import { Reveal } from '@/components/motion';
 import Head from 'next/head';
 import { Check } from 'lucide-react';
 import { useUser } from '@supabase/auth-helpers-react';
@@ -9,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { clearAccessCache } from '@/hooks/useSubscriptionStatus';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
-import { rich, useVisitorT } from '@/components/platform/visitor';
+import { useVisitorT } from '@/components/platform/visitor';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PublicNavbar } from '@/components/PublicNavbar';
 // Temporary flag to switch between Stripe and Wise
@@ -208,13 +209,13 @@ export default function PricingPage() {
     <div className="min-h-screen bg-background">
       <Head><title>{`${t('Pricing')} · Trustedin`}</title></Head>
       <PublicNavbar />
-      <main lang={lang} dir={dir} className={cn('mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16', dir === 'rtl' && 'font-arabic')}>
+      <main lang={lang} dir={dir} className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <h1 className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl rtl:tracking-normal">{t('Pricing')}</h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">{t('Start free. Payments open on Wise in a new tab: use the email of your account as the reference, and our team switches the plan on by hand after the payment arrives.')}</p>
         {groups.map((group) => (
           <section key={group.title} className="mt-12">
             <h2 className="mb-5 text-xl font-semibold tracking-[-0.4px] rtl:tracking-normal">{t(group.title)}</h2>
-            <div className="grid gap-6 lg:grid-cols-3">{group.plans.map((plan) => <PlanCard key={plan.name} plan={plan} highlight={(plan as any).highlight} />)}</div>
+            <div className="grid gap-6 lg:grid-cols-3">{group.plans.map((plan, index) => <Reveal key={plan.name} index={index} className="grid" whileHover={{ y: -4, transition: { duration: 0.2 } }}><PlanCard plan={plan} highlight={(plan as any).highlight} /></Reveal>)}</div>
           </section>
         ))}
         <p className="mt-12 border-t pt-6 text-sm text-muted-foreground">{t('Need something else?')} <Link href="/contact?topic=sales" className="text-link hover:underline">{t('Talk to sales')}</Link></p>

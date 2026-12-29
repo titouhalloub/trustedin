@@ -1,11 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skill } from '@/lib/types';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface SkillsSectionProps {
   skills?: Skill[];
 }
 
 export const SkillsSection = ({ skills }: SkillsSectionProps) => {
+  const { t } = useVisitorT();
   if (!skills || skills.length === 0) {
     return null;
   }
@@ -13,7 +15,7 @@ export const SkillsSection = ({ skills }: SkillsSectionProps) => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Skills</CardTitle>
+        <CardTitle>{t('Skills')}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex flex-wrap gap-2">

@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Check, Field, LevelSelect, Page, Panel, ProofLine, Quiet, SkillInput, useAction, useData, useTexts, Waiting } from '@/components/moat/kit';
@@ -28,9 +29,9 @@ export default function MyProof() {
             <Button size="sm" disabled={busy || !chosen.length || !who.trim()} onClick={share}>{t('Make the link')}</Button>
           </>}
           {link && <div role="status" className="space-y-2 rounded-md border p-3"><p className="text-[13px] font-medium">{t('Copy this link now. It is shown only once.')}</p><div className="flex gap-2"><input className="field min-w-0 flex-1" dir="ltr" readOnly aria-label={t('Copy this link now. It is shown only once.')} value={link} onFocus={(e) => e.target.select()} /><CopyButton value={link} /></div></div>}
-          {!!data.shares.length && <div><h3 className="text-[13px] font-medium">{t('Your links')}</h3><ul className="divide-y">{data.shares.map((row: any) => (
+          {!!data.shares.length && <div><h3 className="text-[13px] font-medium">{t('Your links')}</h3><Rows className="divide-y">{data.shares.map((row: any) => (
             <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm"><span className="min-w-0"><span className="font-medium">{row.label}</span><span className="block text-xs text-muted-foreground">{row.skill_ids.map((x: string) => skill(data.names, x)).join(', ')} · {t('valid until {date}', { date: date(row.expires_at) })} · {t('Times opened: {n}', { n: num(row.views) })}</span></span>
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => run('DELETE', `/api/v1/me/proof?share=${row.id}`, undefined, t('Link stopped.'))}>{t('Stop')}</Button></li>))}</ul></div>}
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => run('DELETE', `/api/v1/me/proof?share=${row.id}`, undefined, t('Link stopped.'))}>{t('Stop')}</Button></li>))}</Rows></div>}
         </Panel>
         <Panel title={t('Ask a partner to confirm a skill')} text={t('A training centre or another approved partner that knows you can confirm your level.')}>
           {!data.partners.length ? <Quiet>{t('You are not linked with an approved partner yet.')}</Quiet> : (
@@ -43,14 +44,14 @@ export default function MyProof() {
               <Field label={t('Message')}><input className="field w-full" maxLength={500} value={ask.message} onChange={(e) => setAsk({ ...ask, message: e.target.value })} /></Field>
               <Button size="sm" type="submit" disabled={busy || ask.skill.trim().length < 2}>{t('Send request')}</Button>
             </form>)}
-          {!!data.requests.length && <ul className="divide-y">{data.requests.map((row: any) => (
+          {!!data.requests.length && <Rows className="divide-y">{data.requests.map((row: any) => (
             <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm"><span><span className="font-medium">{skill(data.names, row.skill_id)}</span> <span className="text-muted-foreground">{t('Level {n} of 5', { n: num(row.level) })} · {row.organizations?.name}</span>{row.answer && <span className="block text-[13px]">{row.answer}</span>}</span>
-              <span className="flex items-center gap-2"><Badge variant={row.status === 'confirmed' ? 'success' : row.status === 'declined' ? 'warning' : 'secondary'}>{label(row.status)}</Badge>{row.status === 'waiting' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => run('DELETE', `/api/v1/me/proof?request=${row.id}`, undefined, t('Request taken back.'))}>{t('Take back')}</Button>}</span></li>))}</ul>}
+              <span className="flex items-center gap-2"><Badge variant={row.status === 'confirmed' ? 'success' : row.status === 'declined' ? 'warning' : 'secondary'}>{label(row.status)}</Badge>{row.status === 'waiting' && <Button size="sm" variant="ghost" disabled={busy} onClick={() => run('DELETE', `/api/v1/me/proof?request=${row.id}`, undefined, t('Request taken back.'))}>{t('Take back')}</Button>}</span></li>))}</Rows>}
         </Panel>
         <Panel title={t('Badges')} text={t('Take a proof with you as an open badge. Other systems can check it without asking Trustedin about you.')}>
           {!data.badges_on ? <Quiet>{t('Badges are not switched on yet.')}</Quiet> : !data.badges.length ? <Quiet>{t('No proof can become a badge yet. It has to be checked by someone else.')}</Quiet> : <>
             <Check checked={named} onChange={setNamed}>{t('Put my name in the badge')}</Check>
-            <ul className="divide-y">{data.badges.map((row: any) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5"><div><p className="text-sm font-medium">{skill(data.names, row.skill_id)}</p><ul><ProofLine proof={row} words={words} /></ul></div><Button size="sm" variant="outline" disabled={busy} onClick={() => badge(row.id)}>{t('Download badge')}</Button></li>)}</ul>
+            <Rows className="divide-y">{data.badges.map((row: any) => <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5"><div><p className="text-sm font-medium">{skill(data.names, row.skill_id)}</p><ul><ProofLine proof={row} words={words} /></ul></div><Button size="sm" variant="outline" disabled={busy} onClick={() => badge(row.id)}>{t('Download badge')}</Button></li>)}</Rows>
           </>}
         </Panel>
         <Panel title={t('Identity')} text={t('After the check, Trustedin keeps the result and the day, not your document.')}>

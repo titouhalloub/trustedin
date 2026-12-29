@@ -9,7 +9,8 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
-import * as LucideIcons from "lucide-react"; // import all icons
+import * as LucideIcons from "lucide-react";
+import { useVisitorT } from '@/components/platform/visitor'; // import all icons
 
 // Helper: resolve string -> Lucide icon
 const getIcon = (name: string, className: string = "w-8 h-8 text-link") => {
@@ -248,13 +249,14 @@ interface PapoPageRendererProps {
 }
 
 const PapoPageRenderer = ({ content }: PapoPageRendererProps) => {
+  const { t } = useVisitorT();
   if (!content || (typeof content !== "string" && !content.layout)) {
     if (typeof content === "string") {
       return <p>{content}</p>;
     }
     return (
       <div className="text-destructive">
-        Invalid content structure: layout property is missing.
+        {t('Invalid content structure: layout property is missing.')}
       </div>
     );
   }
@@ -271,7 +273,7 @@ const PapoPageRenderer = ({ content }: PapoPageRendererProps) => {
           <Component key={index} data={block.data || {}} />
         ) : (
           <div key={index} className="text-destructive">
-            Unknown block type: {block.type}
+            {t('Unknown block type: {type}', { type: block.type })}
           </div>
         );
       })}

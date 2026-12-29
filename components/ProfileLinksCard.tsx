@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface LinkRow {
   id: string;
@@ -22,6 +23,7 @@ const KINDS: Record<LinkRow['kind'], string> = {
 // Portfolio, certification and case-study links. They are self-reported, so they carry a
 // small, capped weight in the Trust Score.
 export function ProfileLinksCard({ profileId, isOwner }: { profileId: string; isOwner?: boolean }) {
+  const { t } = useVisitorT();
   const supabase = useSupabaseClient();
   const { toast } = useToast();
   const [rows, setRows] = useState<LinkRow[]>([]);
@@ -49,7 +51,7 @@ export function ProfileLinksCard({ profileId, isOwner }: { profileId: string; is
       .from('profile_links')
       .insert({ user_id: profileId, kind, title: title.trim(), url: url.trim(), issuer: issuer.trim() || null });
     if (error) {
-      toast({ title: 'Could not add link', description: 'Use a title and a link starting with https://', variant: 'destructive' });
+      toast({ title: t('Could not add link'), description: t('Use a title and a link starting with https://'), variant: 'destructive' });
       return;
     }
     setTitle('');
@@ -68,7 +70,7 @@ export function ProfileLinksCard({ profileId, isOwner }: { profileId: string; is
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Portfolio and certifications</CardTitle>
+        <CardTitle>{t('Portfolio and certifications')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {rows.map((r) => (
@@ -78,35 +80,35 @@ export function ProfileLinksCard({ profileId, isOwner }: { profileId: string; is
                 {r.title}
               </a>
               <p className="text-xs text-muted-foreground">
-                {KINDS[r.kind]}
+                {t(KINDS[r.kind])}
                 {r.issuer ? ` · ${r.issuer}` : ''}
               </p>
             </div>
             {isOwner && (
-              <button className="text-xs text-muted-foreground hover:underline" onClick={() => remove(r.id)}>Remove</button>
+              <button className="text-xs text-muted-foreground hover:underline" onClick={() => remove(r.id)}>{t('Remove')}</button>
             )}
           </div>
         ))}
-        {rows.length === 0 && <p className="text-muted-foreground">Add links that prove your work.</p>}
+        {rows.length === 0 && <p className="text-muted-foreground">{t('Add links that prove your work.')}</p>}
         {isOwner && (
           <div className="space-y-2 border-t pt-3">
             <select
-              aria-label="Kind of link"
+              aria-label={t('Kind of link')}
               className="h-9 w-full rounded-md border bg-background px-2 text-sm"
               value={kind}
               onChange={(e) => setKind(e.target.value as LinkRow['kind'])}
             >
               {Object.entries(KINDS).map(([k, l]) => (
-                <option key={k} value={k}>{l}</option>
+                <option key={k} value={k}>{t(l)}</option>
               ))}
             </select>
-            <Input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
-            <Input aria-label="Link" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
+            <Input aria-label={t('Title')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('Title')} />
+            <Input aria-label={t('Link address')} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." />
             {kind === 'certification' && (
-              <Input aria-label="Issuer" value={issuer} onChange={(e) => setIssuer(e.target.value)} placeholder="Issuer, e.g. AWS" />
+              <Input aria-label={t('Issuer')} value={issuer} onChange={(e) => setIssuer(e.target.value)} placeholder={t('Issuer, e.g. AWS')} />
             )}
             <Button size="sm" disabled={title.trim().length < 2 || !/^https:\/\//i.test(url.trim())} onClick={add}>
-              Add link
+              {t('Add link')}
             </Button>
           </div>
         )}

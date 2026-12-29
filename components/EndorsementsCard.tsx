@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
+import { rich, useVisitorT } from '@/components/platform/visitor';
 
 interface Row {
   id: string;
@@ -27,6 +28,7 @@ interface Props {
 // Endorsements and recommendations from accepted connections. They feed the Trust Score,
 // so only connected users can write them (enforced by a database policy).
 export function EndorsementsCard({ profileId, viewerId, canEndorse, name }: Props) {
+  const { t } = useVisitorT();
   const supabase = useSupabaseClient();
   const { toast } = useToast();
   const [rows, setRows] = useState<Row[]>([]);
@@ -64,8 +66,8 @@ export function EndorsementsCard({ profileId, viewerId, canEndorse, name }: Prop
     setSaving(false);
     if (error) {
       toast({
-        title: error.code === '23505' ? 'Already done' : 'Could not save',
-        description: error.code === '23505' ? 'You already gave this.' : error.message,
+        title: error.code === '23505' ? t('Already done') : t('Could not save'),
+        description: error.code === '23505' ? t('You already gave this.') : t(error.message),
         variant: 'destructive',
       });
       return;
@@ -89,10 +91,10 @@ export function EndorsementsCard({ profileId, viewerId, canEndorse, name }: Prop
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle>Endorsements</CardTitle>
+        <CardTitle>{t('Endorsements')}</CardTitle>
         {canEndorse && (
           <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-            Endorse
+            {t('Endorse')}
           </Button>
         )}
       </CardHeader>
@@ -102,13 +104,13 @@ export function EndorsementsCard({ profileId, viewerId, canEndorse, name }: Prop
             {skills.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-2">
                 <span>
-                  <strong>{r.skill}</strong> · by{' '}
-                  <Link href={`/${r.endorser?.id}`} className="text-primary hover:underline">
-                    {r.endorser?.full_name || r.endorser?.username || 'a connection'}
-                  </Link>
+                  {rich(t('{skill}, endorsed by {name}'), {
+                    skill: <strong>{r.skill}</strong>,
+                    name: <Link href={`/${r.endorser?.id}`} className="text-primary hover:underline">{r.endorser?.full_name || r.endorser?.username || t('a connection')}</Link>,
+                  })}
                 </span>
                 {r.endorser_id === viewerId && (
-                  <button className="text-xs text-muted-foreground hover:underline" onClick={() => remove(r.id)}>Remove</button>
+                  <button className="text-xs text-muted-foreground hover:underline" onClick={() => remove(r.id)}>{t('Remove')}</button>
                 )}
               </li>
             ))}
@@ -116,35 +118,35 @@ export function EndorsementsCard({ profileId, viewerId, canEndorse, name }: Prop
         )}
         {recs.map((r) => (
           <blockquote key={r.id} className="border-s-2 ps-3">
-            <p>{r.body}</p>
+            <p dir="auto">{r.body}</p>
             <footer className="mt-1 text-xs text-muted-foreground">
-              {r.endorser?.full_name || r.endorser?.username || 'a connection'}
+              {r.endorser?.full_name || r.endorser?.username || t('a connection')}
               {r.endorser_id === viewerId && (
-                <button className="ms-2 hover:underline" onClick={() => remove(r.id)}>Remove</button>
+                <button className="ms-2 hover:underline" onClick={() => remove(r.id)}>{t('Remove')}</button>
               )}
             </footer>
           </blockquote>
         ))}
-        {rows.length === 0 && <p className="text-muted-foreground">No endorsements yet.</p>}
+        {rows.length === 0 && <p className="text-muted-foreground">{t('No endorsements yet.')}</p>}
       </CardContent>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Endorse {name || 'this person'}</DialogTitle>
-            <DialogDescription>Only say what you can stand behind. Endorsements are public.</DialogDescription>
+            <DialogTitle>{t('Endorse {name}', { name: name || t('this person') })}</DialogTitle>
+            <DialogDescription>{t('Only say what you can stand behind. Endorsements are public.')}</DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
-            <Button variant={kind === 'endorsement' ? 'default' : 'outline'} size="sm" onClick={() => setKind('endorsement')}>Skill</Button>
-            <Button variant={kind === 'recommendation' ? 'default' : 'outline'} size="sm" onClick={() => setKind('recommendation')}>Written recommendation</Button>
+            <Button variant={kind === 'endorsement' ? 'default' : 'outline'} size="sm" onClick={() => setKind('endorsement')}>{t('Skill')}</Button>
+            <Button variant={kind === 'recommendation' ? 'default' : 'outline'} size="sm" onClick={() => setKind('recommendation')}>{t('Written recommendation')}</Button>
           </div>
           {kind === 'endorsement' ? (
-            <Input aria-label="Skill" value={skill} onChange={(e) => setSkill(e.target.value.slice(0, 60))} placeholder="Skill, e.g. Negotiation" />
+            <Input aria-label={t('Skill')} value={skill} onChange={(e) => setSkill(e.target.value.slice(0, 60))} placeholder={t('Skill, e.g. Negotiation')} />
           ) : (
-            <Textarea aria-label="Recommendation" value={body} onChange={(e) => setBody(e.target.value.slice(0, 600))} rows={5} placeholder="How have you worked together? (at least 20 characters)" />
+            <Textarea aria-label={t('Recommendation')} value={body} onChange={(e) => setBody(e.target.value.slice(0, 600))} rows={5} placeholder={t('How have you worked together? (at least 20 characters)')} />
           )}
           <DialogFooter>
-            <Button disabled={!valid || saving} onClick={submit}>Publish</Button>
+            <Button disabled={!valid || saving} onClick={submit}>{t('Publish')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

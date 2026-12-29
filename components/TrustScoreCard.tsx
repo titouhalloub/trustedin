@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import { Count } from "@/components/motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Award, Shield, TrendingUp, User, UserCheck, ArrowDown, ArrowUp } from "lucide-react";
 
@@ -98,7 +99,7 @@ export function TrustScoreCard({ userId }: TrustScoreCardProps) {
                 <CardTitle className="text-sm font-medium">Trust Score</CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-0">
-                <div className="text-3xl font-semibold">{score}</div>
+                <div className="text-3xl font-semibold tabular-nums"><Count value={score} /></div>
                 <div className="flex items-center justify-between text-xs text-muted-foreground mt-1">
                     <Badge variant="outline" className="flex items-center gap-1">
                         {badgeIcons[badge]}

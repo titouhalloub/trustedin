@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
 import { Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2 } from 'lucide-react';
 import { ReportDialog } from '@/components/ReportDialog';
+import { Fold, Pop, Rows, Stack } from '@/components/motion';
 import { UserAvatar } from '@/components/UserAvatar';
 import { VerifiedMark } from '@/components/VerifiedMark';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { fetchPosts } from '@/lib/feed';
 import { cn } from '@/lib/utils';
 import type { Post } from '@/lib/types';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface ProfileFeedProps {
   posts: Post[];
@@ -25,7 +27,8 @@ interface ProfileFeedProps {
 }
 
 /** A list of posts. Likes, comments, edits and older pages are handled here, without reloading the page. */
-export function ProfileFeed({ posts: initialPosts, hasMore: initialHasMore = false, authorId, emptyText = 'No posts yet.' }: ProfileFeedProps) {
+export function ProfileFeed({ posts: initialPosts, hasMore: initialHasMore = false, authorId, emptyText }: ProfileFeedProps) {
+  const { t } = useVisitorT();
   const user = useUser();
   const supabase = useSupabaseClient();
   const { toast } = useToast();
@@ -44,7 +47,7 @@ export function ProfileFeed({ posts: initialPosts, hasMore: initialHasMore = fal
   }, [initialPosts]);
 
   const change = (id: number, update: (post: Post) => Post) => setPosts((list) => list.map((p) => (p.id === id ? update(p) : p)));
-  const failed = (description = 'Please try again.') => { toast({ variant: 'destructive', title: 'That did not work', description }); };
+  const failed = (description = 'Please try again.') => { toast({ variant: 'destructive', title: t('That did not work'), description }); };
 
   const loadMore = async () => {
     if (!user || !posts.length) return;
@@ -74,7 +77,7 @@ export function ProfileFeed({ posts: initialPosts, hasMore: initialHasMore = fal
       if (navigator.share) await navigator.share({ text });
       else {
         await navigator.clipboard.writeText(text);
-        toast({ title: 'Copied', description: 'The post text is ready to paste.' });
+        toast({ title: t('Copied'), description: t('The post text is ready to paste.') });
       }
     } catch (error) {
       if ((error as Error).name !== 'AbortError') failed('Your browser did not allow sharing.');
@@ -101,22 +104,22 @@ export function ProfileFeed({ posts: initialPosts, hasMore: initialHasMore = fal
   };
 
   const remove = async (post: Post) => {
-    if (!window.confirm('Delete this post? This cannot be undone.')) return;
+    if (!window.confirm(t('Delete this post? This cannot be undone.'))) return;
     const { data, error } = await supabase.from('posts').delete().match({ id: post.id, author_id: user?.id }).select('id');
     if (error || !data?.length) return failed('The post was not deleted.');
     setPosts((list) => list.filter((p) => p.id !== post.id));
   };
 
-  if (posts.length === 0) return <Card className="p-8 text-center text-sm text-muted-foreground">{emptyText}</Card>;
+  if (posts.length === 0) return <Card className="p-8 text-center text-sm text-muted-foreground">{emptyText || t('No posts yet.')}</Card>;
 
   return (
     <div className="space-y-4">
-      <ReportDialog target={reported === null ? null : { type: 'post', id: reported, label: 'this post' }} onClose={() => setReported(null)} />
-      {posts.map((post) => (
+      <ReportDialog target={reported === null ? null : { type: 'post', id: reported, label: t('this post') }} onClose={() => setReported(null)} />
+      <Stack>{posts.map((post) => (
         <PostCard key={post.id} post={post} own={user?.id === post.author_id} onLike={() => toggleLike(post)} onShare={() => share(post)}
           onComment={(text) => addComment(post, text)} onEdit={(text) => saveEdit(post, text)} onDelete={() => remove(post)} onReport={() => setReported(post.id)} />
-      ))}
-      {hasMore && <div className="flex justify-center py-2"><Button variant="outline" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Show older posts'}</Button></div>}
+      ))}</Stack>
+      {hasMore && <div className="flex justify-center py-2"><Button variant="outline" onClick={loadMore} disabled={loadingMore}>{loadingMore ? t('Loading…') : t('Show older posts')}</Button></div>}
     </div>
   );
 }
@@ -128,11 +131,12 @@ interface PostCardProps {
 }
 
 function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onReport }: PostCardProps) {
+  const { t } = useVisitorT();
   const [draft, setDraft] = useState<string | null>(null);
   const [showComments, setShowComments] = useState(false);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
-  const name = post.author?.full_name || 'Member';
+  const name = post.author?.full_name || t('Member');
 
   const run = async (action: () => Promise<boolean>, done: () => void) => {
     setBusy(true);
@@ -143,7 +147,7 @@ function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onR
 
   return (
     <Card>
-      <article aria-label={`Post by ${name}`}>
+      <article aria-label={t('Post by {name}', { name })}>
         <header className="flex items-start gap-3 p-4 pb-3 sm:px-5">
           <UserAvatar name={name} src={post.author?.avatar_url} />
           <div className="min-w-0 flex-1">
@@ -151,14 +155,14 @@ function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onR
             <p className="truncate text-[13px] text-muted-foreground">{post.author?.username && `@${post.author.username} · `}<time dateTime={post.created_at} suppressHydrationWarning>{post.timestamp}</time></p>
           </div>
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="-me-2 -mt-1" aria-label="More actions for this post"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="-me-2 -mt-1" aria-label={t('More actions for this post')}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {own ? (
                 <>
-                  <DropdownMenuItem onSelect={() => setDraft(post.content)}><Pencil className="me-2 h-4 w-4" />Edit</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive"><Trash2 className="me-2 h-4 w-4" />Delete</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setDraft(post.content)}><Pencil className="me-2 h-4 w-4" />{t('Edit')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive"><Trash2 className="me-2 h-4 w-4" />{t('Delete')}</DropdownMenuItem>
                 </>
-              ) : <DropdownMenuItem onSelect={onReport}><Flag className="me-2 h-4 w-4" />Report</DropdownMenuItem>}
+              ) : <DropdownMenuItem onSelect={onReport}><Flag className="me-2 h-4 w-4" />{t('Report a problem')}</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
@@ -166,10 +170,10 @@ function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onR
         <div className="px-4 pb-3 sm:px-5">
           {draft === null ? <p dir="auto" className="whitespace-pre-wrap break-words text-sm leading-6">{post.content}</p> : (
             <div className="space-y-2">
-              <Textarea aria-label="Edit your post" dir="auto" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} />
+              <Textarea aria-label={t('Edit your post')} dir="auto" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} />
               <div className="flex justify-end gap-2">
-                <Button size="sm" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
-                <Button size="sm" disabled={busy || !draft.trim()} onClick={() => run(() => onEdit(draft.trim()), () => setDraft(null))}>Save</Button>
+                <Button size="sm" variant="outline" onClick={() => setDraft(null)}>{t('Cancel')}</Button>
+                <Button size="sm" disabled={busy || !draft.trim()} onClick={() => run(() => onEdit(draft.trim()), () => setDraft(null))}>{t('Save')}</Button>
               </div>
             </div>
           )}
@@ -178,27 +182,27 @@ function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onR
         </div>
 
         <footer className="flex items-center gap-1 border-t px-2 py-1 sm:px-3">
-          <Button variant="ghost" className={cn(action, post.user_has_liked && 'text-destructive hover:text-destructive')} aria-pressed={!!post.user_has_liked} aria-label={`Like, ${post.likes}`} onClick={onLike}><Heart className="h-4 w-4" fill={post.user_has_liked ? 'currentColor' : 'none'} />{post.likes}</Button>
-          <Button variant="ghost" className={action} aria-expanded={showComments} aria-label={`Comments, ${post.comments}`} onClick={() => setShowComments((v) => !v)}><MessageCircle className="h-4 w-4" />{post.comments}</Button>
-          <Button variant="ghost" className={action} aria-label={`Share, ${post.shares}`} onClick={onShare}><Share2 className="h-4 w-4" />{post.shares}</Button>
+          <Button variant="ghost" className={cn(action, post.user_has_liked && 'text-destructive hover:text-destructive')} aria-pressed={!!post.user_has_liked} aria-label={t('Like, {likes}', { likes: post.likes })} onClick={onLike}><Pop on={!!post.user_has_liked}><Heart className="h-4 w-4" fill={post.user_has_liked ? 'currentColor' : 'none'} /></Pop>{post.likes}</Button>
+          <Button variant="ghost" className={action} aria-expanded={showComments} aria-label={t('Comments, {comments}', { comments: post.comments })} onClick={() => setShowComments((v) => !v)}><MessageCircle className="h-4 w-4" />{post.comments}</Button>
+          <Button variant="ghost" className={action} aria-label={t('Share, {shares}', { shares: post.shares })} onClick={onShare}><Share2 className="h-4 w-4" />{post.shares}</Button>
         </footer>
 
-        {showComments && (
-          <section aria-label="Comments" className="space-y-4 rounded-b-md border-t bg-background p-4 sm:px-5">
+        <Fold open={showComments}>
+          <section aria-label={t('Comments')} className="space-y-4 rounded-b-md border-t bg-background p-4 sm:px-5">
             {post.post_comments.length > 0 && (
-              <ul className="space-y-3">{post.post_comments.map((c) => (
+              <Rows className="space-y-3">{post.post_comments.map((c) => (
                 <li key={c.id} className="flex gap-2.5 text-sm">
                   <UserAvatar name={c.profiles?.username} src={c.profiles?.avatar_url} className="h-7 w-7" />
-                  <div className="min-w-0"><span className="font-medium">@{c.profiles?.username || 'member'}</span><p dir="auto" className="whitespace-pre-wrap break-words">{c.content}</p></div>
+                  <div className="min-w-0"><span className="font-medium"><bdi>@{c.profiles?.username || 'member'}</bdi></span><p dir="auto" className="whitespace-pre-wrap break-words">{c.content}</p></div>
                 </li>
-              ))}</ul>
+              ))}</Rows>
             )}
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (comment.trim()) run(() => onComment(comment.trim()), () => setComment('')); }}>
-              <Input aria-label="Write a comment" dir="auto" placeholder="Write a comment" value={comment} maxLength={2000} onChange={(e) => setComment(e.target.value)} />
-              <Button type="submit" disabled={busy || !comment.trim()}>Send</Button>
+              <Input aria-label={t('Write a comment')} dir="auto" placeholder={t('Write a comment')} value={comment} maxLength={2000} onChange={(e) => setComment(e.target.value)} />
+              <Button type="submit" disabled={busy || !comment.trim()}>{t('Send')}</Button>
             </form>
           </section>
-        )}
+        </Fold>
       </article>
     </Card>
   );

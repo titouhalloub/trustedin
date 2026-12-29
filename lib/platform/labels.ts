@@ -1,7 +1,7 @@
 /** Values stored in the database, in words. */
 export const LABELS: Record<string, string> = {
   "meets": "Meets it",
-  "close": "Close",
+  "close": "Nearly meets it",
   "below": "Below",
   "unknown": "Not known",
   "rule_work_country": "Right to work",

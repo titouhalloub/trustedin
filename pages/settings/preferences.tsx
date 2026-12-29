@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Choice, Field, Loading, Panel, PlatformPage, useApi, useSend, useT } from '@/components/platform/kit';
@@ -27,11 +28,11 @@ export default function PreferencesPage() {
             </div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.early_career} onChange={(e) => set('early_career', e.target.checked)} />{t('I am a student or at the start of my career')}</label>
             <Button size="sm" disabled={busy}>{t('Save')}</Button></form></Panel>
-        <Panel title={t('What I agree to')} text={t('Everything is off until you switch it on. You can take it back at any time and it stops at once.')}><ul className="divide-y">
+        <Panel title={t('What I agree to')} text={t('Everything is off until you switch it on. You can take it back at any time and it stops at once.')}><Rows className="divide-y">
           {agree('matching', { purpose: 'matching' }, t('Let recruiters find me for jobs I did not apply to'), t('They see your name, your headline and how your skills fit the job.'))}
           {data.employers.filter((e: any) => e.relation === 'employee').map((e: any) => agree(`development:${e.id}`, { purpose: 'development', organization_id: e.id }, t('Let {name} use my skills to plan training and career moves', { name: e.name }), t('It may not be used for dismissal or pay.')))}
           {agree('fairness', { purpose: 'fairness' }, t('Count my answers below in fairness checks'), t('Only totals are shown, never your answer. Switching it off deletes your answers.'))}
-          {agree('research', { purpose: 'research' }, t('Use my results without my name to improve the scoring'), t('Only totals are used.'))}</ul></Panel>
+          {agree('research', { purpose: 'research' }, t('Use my results without my name to improve the scoring'), t('Only totals are used.'))}</Rows></Panel>
         {data.consents.fairness && <Panel title={t('For fairness checks only')} text={t('Every answer is optional. Recruiters never see them.')}><div className="grid gap-4 sm:grid-cols-3">{answer('gender', t('Gender'), ['woman', 'man', 'other'])}{answer('age_band', t('Age'), ['under_30', '30_49', '50_plus'])}{answer('disability', t('Disability'), ['yes', 'no'])}</div></Panel>}
       </>}
     </PlatformPage>

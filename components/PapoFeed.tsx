@@ -1,3 +1,4 @@
+import { Pop } from '@/components/motion';
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import Link from 'next/link';
@@ -143,7 +144,7 @@ const PapoCard = ({ papo }: { papo: PapoCardData }) => {
       <div className="px-4 pb-3 pt-2 border-t">
         <div className="flex items-center justify-start gap-1">
           <Button variant="ghost" size="sm" className={`text-muted-foreground hover:text-destructive ${isLiked ? 'text-destructive' : ''}`} onClick={handleLike}>
-            <Heart className="h-4 w-4 me-2" fill={isLiked ? 'currentColor' : 'none'} />
+            <Pop on={isLiked}><Heart className="h-4 w-4 me-2" fill={isLiked ? 'currentColor' : 'none'} /></Pop>
             <span>{likes}</span>
           </Button>
           <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-blue-500" onClick={handleComment}>

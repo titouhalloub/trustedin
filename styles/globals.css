@@ -3,6 +3,7 @@
 @import './design-system/type.css';
 @import './design-system/materials.css';
 @import './design-system/home.css';
+@import './design-system/controls.css';
 
 @tailwind base;
 @tailwind components;
@@ -117,13 +118,46 @@
   }
   .page-title {
     font: 600 24px/32px var(--font-sans);
-    letter-spacing: -0.96px;
+    letter-spacing: -0.48px;
   }
   /* Native inputs and lists that look like the Input component. */
   .field {
     @apply h-8 max-w-full rounded-md bg-card px-2.5 text-sm text-foreground shadow-field placeholder:text-muted-foreground hover:shadow-field-hover disabled:cursor-not-allowed disabled:opacity-50;
   }
 }
+
+/* Every link and button answers the press itself; the one that opens a page stays dimmed until it is there. */
+@layer base {
+  a, button, summary, [role='tab'], [role^='menuitem'] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  :where(a, button, summary, [role='tab'], [role^='menuitem']):active { opacity: 0.6; }
+}
+[data-pending] { opacity: 0.6; }
+[data-busy], [data-busy] :where(a, button) { cursor: progress; }
+.progress-bar { position: fixed; inset: 0 0 auto; z-index: 200; height: 3px; background: hsl(var(--link)); transform: scaleX(0); transform-origin: left; opacity: 0; pointer-events: none; transition: opacity 0.25s 0.1s; }
+.progress-bar[data-on] { opacity: 1; transition: none; animation: progress-run 12s cubic-bezier(0.05, 0.8, 0.2, 1) forwards; }
+@keyframes progress-run { from { transform: scaleX(0.12); } to { transform: scaleX(0.94); } }
+[dir="rtl"] .progress-bar { transform-origin: right; }
+
+/* Arabic letters reach lower than Latin ones, and a field cuts what leaves its line. */
+:root:lang(ar) input, :root :lang(ar) input { font-family: "Arabic Field", var(--font-sans); }
+:root:lang(ar) input:not([type="file"]), :root :lang(ar) input:not([type="file"]) { padding-block: 1px; }
+:root:lang(ar) input::placeholder, :root :lang(ar) input::placeholder { overflow: visible; }
+
+/* The text editor only knows left to right. */
+[dir="rtl"] .ql-editor { direction: rtl; text-align: right; }
+[dir="rtl"] .ql-editor.ql-blank::before { font-style: normal; }
+[dir="rtl"] .ql-snow .ql-picker:not(.ql-color-picker):not(.ql-icon-picker) svg { right: auto; left: 0; }
+[dir="rtl"] .ql-snow .ql-picker-label { padding-inline: 8px 2px; }
+:root :is(.ql-toolbar, .ql-container).ql-snow, :root .ql-editor.ql-blank::before { font-family: inherit; }
+:lang(ar) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)::before { content: "نص عادي"; }
+:lang(ar) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value="1"]::before { content: "عنوان 1"; }
+:lang(ar) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value="2"]::before { content: "عنوان 2"; }
+:lang(ar) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value="3"]::before { content: "عنوان 3"; }
+:lang(ar) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value="4"]::before { content: "عنوان 4"; }
+:lang(ar) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value="5"]::before { content: "عنوان 5"; }
+:lang(ar) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value="6"]::before { content: "عنوان 6"; }
+:lang(fr) .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item):not([data-value])::before { content: "Texte"; }
+@media print { [data-reveal] { opacity: 1 !important; transform: none !important; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -8,6 +8,7 @@ import { ReportDialog } from '@/components/ReportDialog';
 import { useToast } from '@/components/ui/use-toast';
 import { applyAction, jobPublisher, salaryText } from '@/lib/jobs';
 import { Briefcase, CheckCircle2, MapPin, Banknote, Clock, ExternalLink, Loader2 } from 'lucide-react';
+import { useVisitorT } from '@/components/platform/visitor';
 
 interface JobDetailsProps {
   job: JobWithProfile;
@@ -25,16 +26,17 @@ const Section = ({ title, content }: { title: string; content: string | null | u
 };
 
 const ApplyControls = ({ job, onAppliedChange }: JobDetailsProps) => {
+  const { t } = useVisitorT();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const action = applyAction(job);
 
-  if (action.kind === 'none') return <p className="text-sm text-muted-foreground">The employer has not added a working way to apply yet.</p>;
+  if (action.kind === 'none') return <p className="text-sm text-muted-foreground">{t('The employer has not added a working way to apply yet.')}</p>;
   if (action.kind !== 'platform') {
     return (
       <Button asChild className="w-full md:w-auto">
         <a href={action.href} {...(action.kind === 'link' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-          {job.is_external ? 'View original job' : action.kind === 'email' ? 'Apply by email' : 'Apply on the employer’s site'}
+          {job.is_external ? t('View original job') : action.kind === 'email' ? t('Apply by email') : t('Apply on the employer’s site')}
           <ExternalLink className="ms-2 h-4 w-4" />
         </a>
       </Button>
@@ -48,45 +50,46 @@ const ApplyControls = ({ job, onAppliedChange }: JobDetailsProps) => {
     }).catch(() => null);
     const answer = await response?.json().catch(() => null);
     setBusy(false);
-    if (!response?.ok) return toast({ variant: 'destructive', title: 'That did not work', description: answer?.error || 'Please try again.' });
+    if (!response?.ok) return toast({ variant: 'destructive', title: t('That did not work'), description: t(answer?.error || 'Please try again.') });
     onAppliedChange?.(job.id, answer.applied);
     toast(answer.applied
-      ? { title: 'Application sent', description: 'The recruiter can now see your Trustedin profile.' }
-      : { title: 'Application withdrawn' });
+      ? { title: t('Application sent'), description: t('The recruiter can now see your Trustedin profile.') }
+      : { title: t('Application withdrawn') });
   };
 
   if (job.has_applied) {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <span className="inline-flex items-center gap-2 text-sm font-medium"><CheckCircle2 className="h-4 w-4 text-success" /> You applied to this job</span>
-        <Button variant="outline" size="sm" disabled={busy} onClick={() => send('DELETE')}>Withdraw</Button>
+        <span className="inline-flex items-center gap-2 text-sm font-medium"><CheckCircle2 className="h-4 w-4 text-success" /> {t('You applied to this job')}</span>
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => send('DELETE')}>{t('Withdraw')}</Button>
       </div>
     );
   }
   return (
     <div className="space-y-2">
       <Button className="w-full md:w-auto" disabled={busy} onClick={() => send('POST')}>
-        {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" />}Apply with your profile
+        {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{t('Apply with your profile')}
       </Button>
-      <p className="text-xs text-muted-foreground">Your Trustedin profile is shared with the recruiter.</p>
+      <p className="text-xs text-muted-foreground">{t('Your Trustedin profile is shared with the recruiter.')}</p>
     </div>
   );
 };
 
 const JobDetails = ({ job, onAppliedChange }: JobDetailsProps) => {
+  const { t, date, label } = useVisitorT();
   const [reporting, setReporting] = useState(false);
-  const salary = salaryText(job);
-  const publisher = jobPublisher(job);
+  const salary = salaryText(job, t);
+  const publisher = t(jobPublisher(job));
   const facts = [
-    { icon: MapPin, text: job.location }, { icon: Briefcase, text: [job.employment_type, job.seniority_level].filter(Boolean).join(' · ') },
-    { icon: Banknote, text: salary }, { icon: Clock, text: job.application_deadline && `Apply by ${new Date(job.application_deadline).toLocaleDateString()}` },
+    { icon: MapPin, text: job.location }, { icon: Briefcase, text: [label(job.employment_type), label(job.seniority_level)].filter(Boolean).join(' · ') },
+    { icon: Banknote, text: salary }, { icon: Clock, text: job.application_deadline && t('Apply by {date}', { date: date(job.application_deadline) }) },
   ].filter((fact) => fact.text);
 
   return (
     <Card className="overflow-hidden">
       <CardHeader>
         <CardTitle className="break-words text-xl">{job.title}</CardTitle>
-        <CardDescription>{publisher} · {new Date(job.created_at).toLocaleDateString()}{job.is_external && ` · Listed on ${job.source_name}`}</CardDescription>
+        <CardDescription><bdi>{publisher}</bdi> · {date(job.created_at)}{job.is_external && ` · ${t('Listed on {source}', { source: job.source_name || '' })}`}</CardDescription>
         <ul className="flex flex-wrap gap-x-5 gap-y-1.5 pt-2 text-[13px] text-muted-foreground">
           {facts.map(({ icon: Icon, text }) => <li key={String(text)} className="flex items-center gap-1.5"><Icon aria-hidden className="h-4 w-4" />{text}</li>)}
         </ul>
@@ -94,20 +97,20 @@ const JobDetails = ({ job, onAppliedChange }: JobDetailsProps) => {
       <CardContent className="space-y-6">
         <div className="space-y-3 border-b pb-6">
           <ApplyControls job={job} onAppliedChange={onAppliedChange} />
-          <button type="button" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setReporting(true)}>Report this job</button>
-          {job.organization_id && !job.is_external && <Link href={`/employers/${job.organization_id}/facts`} className="ms-4 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">Facts about this employer</Link>}
-          <ReportDialog target={reporting ? { type: 'job', id: job.id, label: 'this job' } : null} onClose={() => setReporting(false)} />
+          <button type="button" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setReporting(true)}>{t('Report this job')}</button>
+          {job.organization_id && !job.is_external && <Link href={`/employers/${job.organization_id}/facts`} className="ms-4 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">{t('Facts about this employer')}</Link>}
+          <ReportDialog target={reporting ? { type: 'job', id: job.id, label: t('this job') } : null} onClose={() => setReporting(false)} />
         </div>
         {!job.is_external && <JobFit jobId={job.id} />}
-        <Section title={job.is_external ? "Summary" : "About the job"} content={job.description} />
-        <Section title="Responsibilities" content={job.responsibilities} />
-        <Section title="Requirements" content={job.requirements} />
-        <Section title="Benefits" content={job.benefits} />
+        <Section title={job.is_external ? t('Summary') : t('About the job')} content={job.description} />
+        <Section title={t('Responsibilities')} content={job.responsibilities} />
+        <Section title={t('Requirements')} content={job.requirements} />
+        <Section title={t('Benefits')} content={job.benefits} />
         {job.is_external && job.source_name && (
-          <p className="text-xs text-muted-foreground">Originally published on {job.source_name}. Apply through the original listing.</p>
+          <p className="text-xs text-muted-foreground">{t('Originally published on {source}. Apply through the original listing.', { source: job.source_name })}</p>
         )}
         {job.is_external && job.source_name === 'USAJOBS' && (
-          <p className="text-xs text-muted-foreground">U.S. federal vacancies may have citizenship, residency, or hiring-path restrictions. Check eligibility in the official announcement. Trustedin is not affiliated with or endorsed by the U.S. Office of Personnel Management.</p>
+          <p className="text-xs text-muted-foreground">{t('U.S. federal vacancies may have citizenship, residency, or hiring-path restrictions. Check eligibility in the official announcement. Trustedin is not affiliated with or endorsed by the U.S. Office of Personnel Management.')}</p>
         )}
       </CardContent>
     </Card>

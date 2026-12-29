@@ -1,3 +1,4 @@
+import { Rows } from '@/components/motion';
 import { PlatformPage, useT } from '@/components/platform/kit';
 import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
@@ -36,10 +37,10 @@ export default function ShareSettings() {
       </div>
       {link && <p className="text-sm break-all">{t('New link (shown once):')} <a className="underline" href={link}>{link}</a></p>}
       {msg && <p className="text-destructive text-sm">{t(msg)}</p>}
-      <ul className="mt-6 divide-y rounded-md bg-card px-4 text-sm shadow-card empty:hidden">{data.shares.filter((s) => !s.revoked_at).map((s) => (
+      <Rows className="mt-6 divide-y rounded-md bg-card px-4 text-sm shadow-card empty:hidden">{data.shares.filter((s) => !s.revoked_at).map((s) => (
         <li key={s.id} className="flex items-center justify-between gap-3 py-3"><span>{t('{language} · opened {n} times · expires {date}', { language: s.lang.toUpperCase(), n: s.views, date: date(s.expires_at) })}</span>
           <Button size="sm" variant="ghost" className="text-destructive" onClick={() => revoke(s.id)}>{t('Revoke')}</Button></li>
-      ))}</ul>
+      ))}</Rows>
     </PlatformPage>
   );
 }

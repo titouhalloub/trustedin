@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { Heart, MessageCircle, Eye, Share2 } from 'lucide-react';
 import type { Papo } from '@/lib/types';
 import { getInitials, cn } from '@/lib/utils';
+import { Pop } from '@/components/motion';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { useVisitorT } from '@/components/platform/visitor';
 
 type Props = {
   papo: Papo;
@@ -15,6 +17,7 @@ type Props = {
 };
 
 export function PapoCard({ papo, variant = 'default', liked: initialLiked = false, currentUserId = null }: Props) {
+  const { t, date } = useVisitorT();
   const preview = papo.preview_image_url || papo.thumbnail_url;
   const proxyPreview = !preview && papo.engine === 'v0' && papo.external_project_id
     ? `/api/papo/screenshot/${papo.external_project_id}`
@@ -59,10 +62,10 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
     const url = window.location.origin + href;
     try {
       if (navigator.share) await navigator.share({ title: headline, url });
-      else { await navigator.clipboard.writeText(url); toast({ title: 'Link copied' }); }
+      else { await navigator.clipboard.writeText(url); toast({ title: t('Link copied') }); }
     } catch { /* the member closed the share window */ }
   };
-  const headline = papo.metadata?.headline || papo.title || 'Untitled Papo';
+  const headline = papo.metadata?.headline || papo.title || t('Untitled Papo');
   const description = papo.metadata?.description || '';
   const tags = papo.metadata?.tags || [];
   const comments = papo.engagement_metrics?.comments ?? 0;
@@ -78,12 +81,12 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
             {showPreview ? (
               <img src={finalPreview} alt={headline} className="w-full h-full object-cover" onError={() => setImgFailed(true)} />
             ) : (
-              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">No preview</div>
+              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">{t('No preview')}</div>
             )}
           </div>
           <div className="p-3">
             <p className="font-semibold text-sm line-clamp-2 group-hover:underline">{headline}</p>
-            <p className="text-xs text-muted-foreground mt-1">@{authorUsername}</p>
+            <p className="text-xs text-muted-foreground mt-1"><bdi>@{authorUsername}</bdi></p>
           </div>
         </div>
       </Link>
@@ -98,13 +101,13 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
           <AvatarFallback>{getInitials(papo.author?.full_name || 'U')}</AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-sm truncate">{papo.author?.full_name || 'User'}</p>
+          <p className="font-medium text-sm truncate">{papo.author?.full_name || t('User')}</p>
           <p className="text-xs text-muted-foreground truncate">
-            @{authorUsername} · {new Date(papo.created_at).toLocaleDateString()}
+            <bdi>@{authorUsername}</bdi> · {date(papo.created_at)}
           </p>
         </div>
         <Badge variant="secondary" className="text-xs">
-          {papo.engine === 'v0' ? 'AI App' : papo.engine === 'heyputer' ? 'App' : 'Papo'}
+          {papo.engine === 'v0' ? t('AI App') : papo.engine === 'heyputer' ? t('App') : t('Papo')}
         </Badge>
       </div>
       <Link href={href} className="block">
@@ -112,7 +115,7 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
           {showPreview ? (
             <img src={finalPreview} alt={headline} className="w-full h-full object-cover" onError={() => setImgFailed(true)} />
           ) : (
-            <div className="flex items-center justify-center h-full text-muted-foreground">No preview available</div>
+            <div className="flex items-center justify-center h-full text-muted-foreground">{t('No preview available')}</div>
           )}
         </div>
       </Link>
@@ -139,9 +142,9 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
               'flex items-center gap-1 transition-colors hover:text-red-500 disabled:cursor-default disabled:hover:text-muted-foreground',
               liked && 'text-red-500'
             )}
-            aria-label={liked ? 'Unlike' : 'Like'}
+            aria-label={liked ? t('Unlike') : t('Like')}
           >
-            <Heart className={cn('h-4 w-4', liked && 'fill-current')} />
+            <Pop on={liked}><Heart className={cn('h-4 w-4', liked && 'fill-current')} /></Pop>
             {likeCount}
           </button>
           <Link href={href} className="flex items-center gap-1 hover:text-foreground">
@@ -149,7 +152,7 @@ export function PapoCard({ papo, variant = 'default', liked: initialLiked = fals
           </Link>
           <span className="flex items-center gap-1"><Eye className="h-4 w-4" /> {views}</span>
           <button type="button" onClick={handleShare} className="ms-auto flex items-center gap-1 hover:text-foreground">
-            <Share2 className="h-4 w-4" /> Share
+            <Share2 className="h-4 w-4" /> {t('Share')}
           </button>
         </div>
       </div>
