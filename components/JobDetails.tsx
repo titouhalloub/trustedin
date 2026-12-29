@@ -34,10 +34,10 @@ const ApplyControls = ({ job, onAppliedChange }: JobDetailsProps) => {
   if (action.kind === 'none') return <p className="text-sm text-muted-foreground">{t('The employer has not added a working way to apply yet.')}</p>;
   if (action.kind !== 'platform') {
     return (
-      <Button asChild className="w-full md:w-auto">
+      <Button asChild className="w-full sm:w-auto">
         <a href={action.href} {...(action.kind === 'link' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
           {job.is_external ? t('View original job') : action.kind === 'email' ? t('Apply by email') : t('Apply on the employer’s site')}
-          <ExternalLink className="ms-2 h-4 w-4" />
+          <ExternalLink className="ms-2 h-4 w-4 rtl:-scale-x-100" />
         </a>
       </Button>
     );
@@ -66,8 +66,8 @@ const ApplyControls = ({ job, onAppliedChange }: JobDetailsProps) => {
     );
   }
   return (
-    <div className="space-y-2">
-      <Button className="w-full md:w-auto" disabled={busy} onClick={() => send('POST')}>
+    <div className="w-full space-y-2">
+      <Button className="w-full sm:w-auto" disabled={busy} onClick={() => send('POST')}>
         {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" />}{t('Apply with your profile')}
       </Button>
       <p className="text-xs text-muted-foreground">{t('Your Trustedin profile is shared with the recruiter.')}</p>
@@ -76,12 +76,12 @@ const ApplyControls = ({ job, onAppliedChange }: JobDetailsProps) => {
 };
 
 const JobDetails = ({ job, onAppliedChange }: JobDetailsProps) => {
-  const { t, date, label } = useVisitorT();
+  const { t, date, label, work } = useVisitorT();
   const [reporting, setReporting] = useState(false);
   const salary = salaryText(job, t);
   const publisher = t(jobPublisher(job));
   const facts = [
-    { icon: MapPin, text: job.location }, { icon: Briefcase, text: [label(job.employment_type), label(job.seniority_level)].filter(Boolean).join(' · ') },
+    { icon: MapPin, text: job.location }, { icon: Briefcase, text: [work(job.employment_type), label(job.seniority_level)].filter(Boolean).join(' · ') },
     { icon: Banknote, text: salary }, { icon: Clock, text: job.application_deadline && t('Apply by {date}', { date: date(job.application_deadline) }) },
   ].filter((fact) => fact.text);
 
@@ -89,16 +89,16 @@ const JobDetails = ({ job, onAppliedChange }: JobDetailsProps) => {
     <Card className="overflow-hidden">
       <CardHeader>
         <CardTitle className="break-words text-xl">{job.title}</CardTitle>
-        <CardDescription><bdi>{publisher}</bdi> · {date(job.created_at)}{job.is_external && ` · ${t('Listed on {source}', { source: job.source_name || '' })}`}</CardDescription>
+        <CardDescription><bdi>{publisher}</bdi> · {date(job.created_at)}{job.is_external && job.source_name && ` · ${t('Listed on {source}', { source: job.source_name })}`}</CardDescription>
         <ul className="flex flex-wrap gap-x-5 gap-y-1.5 pt-2 text-[13px] text-muted-foreground">
           {facts.map(({ icon: Icon, text }) => <li key={String(text)} className="flex items-center gap-1.5"><Icon aria-hidden className="h-4 w-4" />{text}</li>)}
         </ul>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="space-y-3 border-b pb-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b pb-6">
           <ApplyControls job={job} onAppliedChange={onAppliedChange} />
           <button type="button" className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setReporting(true)}>{t('Report this job')}</button>
-          {job.organization_id && !job.is_external && <Link href={`/employers/${job.organization_id}/facts`} className="ms-4 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">{t('Facts about this employer')}</Link>}
+          {job.organization_id && !job.is_external && <Link href={`/employers/${job.organization_id}/facts`} className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">{t('Facts about this employer')}</Link>}
           <ReportDialog target={reporting ? { type: 'job', id: job.id, label: t('this job') } : null} onClose={() => setReporting(false)} />
         </div>
         {!job.is_external && <JobFit jobId={job.id} />}

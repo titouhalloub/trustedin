@@ -131,7 +131,7 @@ interface PostCardProps {
 }
 
 function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onReport }: PostCardProps) {
-  const { t } = useVisitorT();
+  const { t, ago } = useVisitorT();
   const [draft, setDraft] = useState<string | null>(null);
   const [showComments, setShowComments] = useState(false);
   const [comment, setComment] = useState('');
@@ -152,7 +152,7 @@ function PostCard({ post, own, onLike, onShare, onComment, onEdit, onDelete, onR
           <UserAvatar name={name} src={post.author?.avatar_url} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5"><Link href={`/${post.author_id}`} className="truncate text-sm font-semibold hover:underline">{name}</Link><VerifiedMark level={post.author?.verification_level} /></p>
-            <p className="truncate text-[13px] text-muted-foreground">{post.author?.username && `@${post.author.username} · `}<time dateTime={post.created_at} suppressHydrationWarning>{post.timestamp}</time></p>
+            <p className="truncate text-[13px] text-muted-foreground">{post.author?.username && <><bdi>@{post.author.username}</bdi> · </>}<time dateTime={post.created_at} suppressHydrationWarning>{ago(post.created_at)}</time></p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="-me-2 -mt-1" aria-label={t('More actions for this post')}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>

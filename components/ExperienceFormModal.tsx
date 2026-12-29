@@ -97,7 +97,7 @@ export function ExperienceFormModal({ isOpen, onClose, onSave, experience }: Exp
             <div className="space-y-2"><Label htmlFor="title">{t('Title *')}</Label><Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} required /></div>
             <div className="space-y-2"><Label htmlFor="company">{t('Company *')}</Label><Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} required /></div>
             <div className="space-y-2"><Label htmlFor="start_date">{t('Start Date *')}</Label><Input id="start_date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required /></div>
-            <div className="flex items-center space-x-2"><Checkbox id="is_current" checked={isCurrent} onCheckedChange={(checked) => setIsCurrent(!!checked)} /><Label htmlFor="is_current" className="font-normal">{t('I am currently working in this role')}</Label></div>
+            <div className="flex items-center gap-2"><Checkbox id="is_current" checked={isCurrent} onCheckedChange={(checked) => setIsCurrent(!!checked)} /><Label htmlFor="is_current" className="font-normal">{t('I am currently working in this role')}</Label></div>
             {!isCurrent && (<div className="space-y-2"><Label htmlFor="end_date">{t('End Date')}</Label><Input id="end_date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} /></div>)}
             <div className="space-y-2"><Label htmlFor="description">{t('Description')}</Label><Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
           </div>

@@ -74,7 +74,6 @@ export interface Post {
   comments: number;
   shares: number;
   hasImage: boolean;
-  timestamp: string;
   media_urls?: string[];
   user_has_liked: boolean;
   author: {

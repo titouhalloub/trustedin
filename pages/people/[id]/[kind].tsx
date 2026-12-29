@@ -22,7 +22,7 @@ interface Props {
 
 export default function PeoplePage({ owner, kind, people }: Props) {
   const { t } = useVisitorT();
-  const title = kind === 'followers' ? t('Followers') : t('Following');
+  const title = kind === 'followers' ? t('Followers') : t('Follows');
   return (
     <main className="page max-w-3xl">
       <PageHeader title={title} back={{ href: `/${owner.id}`, label: owner.full_name || t('Profile') }} />

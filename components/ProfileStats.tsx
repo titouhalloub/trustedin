@@ -14,7 +14,7 @@ export function ProfileStats({ profileId, following, followers, connections, isO
   const { t, num } = useVisitorT();
   const items = [
     { label: t('Followers'), value: followers, href: `/people/${profileId}/followers` },
-    { label: t('Following'), value: following, href: `/people/${profileId}/following` },
+    { label: t('Follows'), value: following, href: `/people/${profileId}/following` },
     { label: t('Connections'), value: connections, href: isOwnProfile ? '/network?tab=connections' : null },
   ];
   return (

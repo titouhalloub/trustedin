@@ -183,7 +183,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
                 <p className="text-sm text-muted-foreground line-clamp-2">{linkPreview.description}</p>
               </div>
             </div>
-             <Button type="button" variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={clearLinkPreview}>
+             <Button type="button" variant="ghost" size="icon" className="absolute -top-3 -end-3 h-6 w-6 rounded-full bg-background" onClick={clearLinkPreview}>
               <X size={12} />
             </Button>
           </div>
@@ -198,7 +198,7 @@ export function FloatingChatWindow({ conversation, currentUser }: FloatingChatWi
             ) : (
               <img src={mediaPreview} alt={t('Preview')} className="max-h-24 rounded" />
             )}
-            <Button type="button" variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" onClick={removeMedia}>
+            <Button type="button" variant="ghost" size="icon" className="absolute -top-3 -end-3 h-6 w-6 rounded-full bg-background" onClick={removeMedia}>
               <X size={12} />
             </Button>
           </div>

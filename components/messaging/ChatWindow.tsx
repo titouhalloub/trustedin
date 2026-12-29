@@ -213,7 +213,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
             ) : (
               <img src={mediaPreview} alt={t('Preview')} className="max-h-24 rounded" />
             )}
-            <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" aria-label={t('Remove the file')} onClick={removeMedia}>
+            <Button variant="ghost" size="icon" className="absolute -top-3 -end-3 h-6 w-6 rounded-full bg-background" aria-label={t('Remove the file')} onClick={removeMedia}>
               <X size={12} />
             </Button>
           </div>
@@ -232,7 +232,7 @@ export function ChatWindow({ conversation, currentUser, onBack }: ChatWindowProp
                 <p className="text-sm text-muted-foreground line-clamp-2">{linkPreview.description}</p>
               </div>
             </div>
-             <Button variant="ghost" size="icon" className="absolute -top-3 -right-3 h-6 w-6 rounded-full bg-background" aria-label={t('Remove the link preview')} onClick={clearLinkPreview}>
+             <Button variant="ghost" size="icon" className="absolute -top-3 -end-3 h-6 w-6 rounded-full bg-background" aria-label={t('Remove the link preview')} onClick={clearLinkPreview}>
               <X size={12} />
             </Button>
           </div>

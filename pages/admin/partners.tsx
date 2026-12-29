@@ -24,11 +24,11 @@ export default function AdminPartners() {
       <div className="overflow-x-auto rounded-md bg-card shadow-card"><table className="w-full text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-start [&_th]:font-medium [&_th]:text-muted-foreground">
         <thead><tr className="text-start"><th>{t('Organization')}</th><th>{t('Status')}</th><th /></tr></thead>
         <tbody>{rows.map((o) => (
-          <tr key={o.id} className="border-t"><td>{o.name}</td><td>{o.partner_status}</td>
-            <td className="space-x-2">
+          <tr key={o.id} className="border-t"><td>{o.name}</td><td>{t(o.partner_status)}</td>
+            <td><div className="flex flex-wrap gap-2">
               {o.partner_status !== 'approved' && <Button size="sm" variant="outline" onClick={() => decide(o.id, 'approved')}>{t('Approve')}</Button>}
               {o.partner_status !== 'rejected' && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => decide(o.id, 'rejected')}>{t('Reject')}</Button>}
-            </td></tr>
+            </div></td></tr>
         ))}</tbody>
       </table></div>
     </main>
