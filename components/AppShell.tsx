@@ -139,18 +139,18 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
     <>
       <a href="#content" className="sr-only z-[100] rounded-md bg-card px-3 py-2 text-sm shadow-menu focus:not-sr-only focus:fixed focus:start-3 focus:top-3">{t('Skip to content')}</a>
 
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e bg-background lg:flex">
+      <aside lang={lang} dir={dir} className="fixed inset-y-0 start-0 z-30 hidden w-64 flex-col border-e bg-background lg:flex">
         <div className="flex h-14 shrink-0 items-center px-5"><Logo href="/feed" /></div>
         <NavLinks groups={groups} pathname={pathname} name="side" />
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-col lg:ps-64">
-        <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
+      <div dir={dir} className="flex min-h-dvh min-w-0 flex-col lg:ps-64">
+        <header lang={lang} className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6">
           <Drawer.Root open={menuOpen} onOpenChange={setMenuOpen}>
             <Drawer.Trigger asChild><Button variant="ghost" size="icon" aria-label={t('Open menu')} className="-ms-2 lg:hidden"><Menu className="h-5 w-5" /></Button></Drawer.Trigger>
             <Drawer.Portal>
               <Drawer.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-              <Drawer.Content aria-describedby={undefined} className="fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col bg-background shadow-modal outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left duration-200">
+              <Drawer.Content aria-describedby={undefined} lang={lang} dir={dir} className={cn('fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85vw] flex-col bg-background shadow-modal outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-200', dir === 'rtl' ? 'data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right' : 'data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left')}>
                 <div className="flex h-14 shrink-0 items-center justify-between ps-5 pe-2">
                   <Drawer.Title className="sr-only">{t('Main menu')}</Drawer.Title>
                   <Logo href="/feed" />
@@ -166,7 +166,7 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
           <div className="ms-auto flex shrink-0 items-center gap-1">
             <LanguageSelect className="hidden w-auto sm:block" />
             <NotificationBell />
-            <DropdownMenu>
+            <DropdownMenu dir={dir}>
               <DropdownMenuTrigger aria-label={t('Your account')} className="rounded-full p-1">
                 <Avatar className="h-8 w-8"><AvatarImage src={profile?.avatar_url ?? undefined} alt="" /><AvatarFallback className="text-xs">{getInitials(profile?.full_name) || 'U'}</AvatarFallback></Avatar>
               </DropdownMenuTrigger>
@@ -188,7 +188,8 @@ export function AppShell({ children, bare = false }: { children: React.ReactNode
           </div>
         </header>
 
-        <Enter key={router.pathname} distance={6} id="content" tabIndex={-1} className="min-w-0 flex-1 pb-20 outline-none lg:pb-0">{children}</Enter>
+        {/* Pages set their own direction. The ones that are only in English stay left to right. */}
+        <Enter key={router.pathname} dir="ltr" distance={6} id="content" tabIndex={-1} className="min-w-0 flex-1 pb-20 outline-none lg:pb-0">{children}</Enter>
       </div>
 
       <nav aria-label={t('Quick links')} lang={lang} dir={dir} className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">

@@ -9,9 +9,13 @@ import {
   ToastViewport,
 } from "@/components/ui/toast"
 import { useToast } from "@/components/ui/use-toast"
+import { useLanguage } from "@/lib/platform/language"
+import { dirOf } from "@/lib/platform/languages"
 
 export function Toaster() {
   const { toasts } = useToast()
+  // Away from the side menu, which is on the right in Arabic.
+  const rtl = dirOf(useLanguage(false).lang) === "rtl"
 
   return (
     <ToastProvider>
@@ -29,7 +33,7 @@ export function Toaster() {
           </Toast>
         )
       })}
-      <ToastViewport />
+      <ToastViewport className={rtl ? "sm:left-0 sm:right-auto" : undefined} />
     </ToastProvider>
   )
 }

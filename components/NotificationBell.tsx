@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useRouter } from 'next/router';
+import { useT } from '@/components/platform/kit';
 import { formatDistanceToNow } from 'date-fns';
 
 interface Notification {
@@ -31,6 +32,7 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const router = useRouter();
+  const { dir } = useT();
 
   useEffect(() => {
     if (!user || !supabase) return;
@@ -147,7 +149,7 @@ export function NotificationBell() {
           </AnimatePresence>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-[70dvh] w-80 overflow-y-auto">
+      <DropdownMenuContent align={dir === 'rtl' ? 'start' : 'end'} className="max-h-[70dvh] w-80 overflow-y-auto">
         <DropdownMenuLabel>Notifications</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {notifications.length > 0 ? notifications.map(n => {
