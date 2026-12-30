@@ -10,6 +10,7 @@ import { Loader2, ShieldCheck, ShieldQuestion } from 'lucide-react';
 import { useLang } from '@/lib/useLang';
 import { SHARE_LANGS } from '@/lib/shareI18n';
 import { acceptT } from '@/lib/pageI18n';
+import { rememberNextPath } from '@/lib/routes';
 import { useVisitorT } from '@/components/platform/visitor';
 
 type Invitation = {
@@ -108,8 +109,8 @@ export default function AcceptProfessionalVerificationPage() {
         if (error) throw error;
       } else {
         // Returns through the server-side callback, which exchanges the code in one step and then lands back on this invitation.
-        const next = '/professional-verification/accept?token=' + encodeURIComponent(token);
-        const redirectUrl = window.location.origin + '/auth/callback?next=' + encodeURIComponent(next);
+        rememberNextPath('/professional-verification/accept?token=' + encodeURIComponent(token));
+        const redirectUrl = window.location.origin + '/auth/callback';
         const { data, error } = await supabase.auth.signUp({ email: invitation.email, password, options: { emailRedirectTo: redirectUrl } });
         if (error) throw error;
         if (!data.session) setNotice(L.confirmEmail);
@@ -124,8 +125,6 @@ export default function AcceptProfessionalVerificationPage() {
   if (loadingInvitation) {
     return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
-
-  const credit = outcome?.credit || 2;
 
   return (
     <main lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-background px-4 py-12">
@@ -160,7 +159,7 @@ export default function AcceptProfessionalVerificationPage() {
                   <p className="text-sm text-muted-foreground">{L.asks(invitation.candidateName)}</p>
                   <p className="font-semibold">{invitation.claim.title || L.entry}</p>
                   {invitation.claim.organization && <p>{invitation.claim.organization}</p>}
-                  {invitation.claim.details && <p className="text-sm text-muted-foreground">{invitation.claim.details}</p>}
+                  {invitation.claim.details && <p className="text-sm text-muted-foreground"><bdi dir={/^\d/.test(invitation.claim.details) ? 'ltr' : 'auto'}>{invitation.claim.details}</bdi></p>}
                   <p className="text-xs text-muted-foreground">{L.sentTo(invitation.email)}</p>
                 </div>
 
@@ -172,11 +171,11 @@ export default function AcceptProfessionalVerificationPage() {
                       <p className="text-sm text-muted-foreground">{L.thanks}</p>
                       {outcome.creditPaid && <p className="text-sm text-success">{L.earned(outcome.credit)}</p>}
                     </div>
-                    {outcome.decision === 'approve' && !outcome.hasAccount && !user && (
+                    {!outcome.hasAccount && !user && (
                       <form onSubmit={authenticate} className="space-y-3 rounded-md border p-4">
                         <p className="font-medium">{L.fullStatus}</p>
                         <p className="text-sm text-muted-foreground">
-                          {L.createAccountText(invitation.email, credit)}
+                          {L.createAccountText(invitation.email, outcome.credit)}
                         </p>
                         <div className="space-y-2">
                           <Label htmlFor="password">{L.password}</Label>
