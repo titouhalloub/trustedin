@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
+import { decodeEntities, htmlToText } from '@/lib/htmlText';
 
 const JOBICY_API = 'https://jobicy.com/api/jobs';
 const JOBICY_STATUS_API = 'https://jobicy.com/api/jobs/status';
@@ -100,25 +101,6 @@ type UsaJobsResponse = {
   };
 };
 
-function plainText(html: string | undefined): string | null {
-  if (!html) return null;
-  return html
-    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<\/(p|div|li|h[1-6]|br)\s*>/gi, '\n')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\n\s+/g, '\n')
-    .trim()
-    .slice(0, 50000) || null;
-}
-
 async function fetchText(url: string): Promise<string> {
   const response = await fetch(url, {
     headers: {
@@ -177,13 +159,13 @@ function normalize(job: JobicyJob) {
     source: 'jobicy',
     source_job_id: sourceJobId,
     source_url: job.url,
-    title: job.jobTitle.trim().slice(0, 500),
-    company_name: job.companyName?.trim().slice(0, 300) || null,
-    location: job.jobGeo?.trim().slice(0, 300) || 'Remote',
+    title: decodeEntities(job.jobTitle).trim().slice(0, 500),
+    company_name: decodeEntities(job.companyName || '').trim().slice(0, 300) || null,
+    location: decodeEntities(job.jobGeo || '').trim().slice(0, 300) || 'Remote',
     employment_type: Array.isArray(job.jobType) ? job.jobType.join(', ').slice(0, 200) : null,
     seniority_level: job.jobLevel?.trim().slice(0, 100) || null,
     // Public Jobicy access permits summaries, but not republishing full descriptions on duplicate job pages.
-    description: plainText(job.jobExcerpt)?.slice(0, 1500) || null,
+    description: htmlToText(job.jobExcerpt)?.slice(0, 1500) || null,
     salary_min: job.salaryMin ?? null,
     salary_max: job.salaryMax ?? null,
     salary_currency: job.salaryCurrency ?? null,
@@ -210,7 +192,7 @@ function normalizeUsaJob(item: UsaJobsItem) {
   const details = descriptor.UserArea?.Details;
   const eligibility = details?.WhoMayApply?.Name;
   const teaser = descriptor.PositionFormattedDescription?.find(part => part.Label === 'Dynamic Teaser')?.Content;
-  const summary = plainText(details?.JobSummary || teaser || descriptor.QualificationSummary);
+  const summary = htmlToText(details?.JobSummary || teaser || descriptor.QualificationSummary);
   const description = [
     eligibility ? `Eligibility: ${eligibility}` : null,
     summary,
@@ -230,7 +212,7 @@ function normalizeUsaJob(item: UsaJobsItem) {
     source: 'usajobs',
     source_job_id: String(sourceJobId),
     source_url: sourceUrl,
-    title: descriptor.PositionTitle.trim().slice(0, 500),
+    title: decodeEntities(descriptor.PositionTitle).trim().slice(0, 500),
     company_name: (descriptor.OrganizationName || descriptor.DepartmentName || 'U.S. Federal Government').slice(0, 300),
     location: location.slice(0, 300),
     employment_type: schedule.slice(0, 200) || null,
@@ -320,13 +302,13 @@ function normalizeRemoteOkJob(job: RemoteOkApiItem) {
     source: 'remoteok',
     source_job_id: String(job.id),
     source_url: sourceUrl,
-    title: job.position.trim().slice(0, 500),
-    company_name: job.company?.trim().slice(0, 300) || null,
-    location: job.location?.trim().slice(0, 300) || 'Remote',
+    title: decodeEntities(job.position).trim().slice(0, 500),
+    company_name: decodeEntities(job.company || '').trim().slice(0, 300) || null,
+    location: decodeEntities(job.location || '').trim().slice(0, 300) || 'Remote',
     employment_type: null,
     seniority_level: null,
     // Remote OK permits job-board aggregation with attribution; keep the displayed copy concise.
-    description: plainText(job.description)?.slice(0, 1500) || null,
+    description: htmlToText(job.description)?.slice(0, 1500) || null,
     salary_min: Number.isFinite(salaryMin) && salaryMin > 0 ? salaryMin : null,
     salary_max: Number.isFinite(salaryMax) && salaryMax > 0 ? salaryMax : null,
     salary_currency: null,
@@ -383,7 +365,7 @@ type DjezzySyncResult =
   | { status: 'error'; message: string; received: 0; upserted: 0 };
 
 function normalizeDjezzyItem(item: string) {
-  const title = plainText(xmlField(item, ['title']) || undefined);
+  const title = htmlToText(xmlField(item, ['title']) || undefined);
   const rawLink = xmlField(item, ['link']);
   const guid = xmlField(item, ['guid', 'id']);
   const rawDescription = xmlField(item, ['description', 'content:encoded', 'summary']);
@@ -415,7 +397,7 @@ function normalizeDjezzyItem(item: string) {
     employment_type: null,
     seniority_level: null,
     // Keep only a short excerpt and send applicants to the original Djezzy vacancy.
-    description: plainText(rawDescription || undefined)?.slice(0, 1500) || null,
+    description: htmlToText(rawDescription || undefined)?.slice(0, 1500) || null,
     salary_min: null,
     salary_max: null,
     salary_currency: null,
