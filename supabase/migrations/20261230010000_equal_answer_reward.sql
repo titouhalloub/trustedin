@@ -54,9 +54,10 @@ begin
 end; $$;
 
 -- Emailed invitation. p_verifier_id is set only when the responder is signed in with the invited email.
+-- Runs with its owner's rights: it compares addresses in auth.users, which service_role may not read, so every answer failed before.
 create or replace function public.respond_professional_verification(
   p_token_hash text, p_decision text, p_verifier_id uuid, p_name text, p_title text)
-returns jsonb language plpgsql set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
 declare inv public.professional_verification_invitations%rowtype; vid uuid; member uuid; credit int;
 begin
   if p_decision is null or p_decision not in ('approve','decline') then raise exception 'INVALID_DECISION'; end if;
@@ -164,11 +165,11 @@ begin
   return jsonb_build_object('decision','approve','tier',v_tier,'weight',v_weight,'credit',v_credit);
 end; $$;
 
-revoke all on function public.record_confirmation_reward(uuid,uuid,uuid,text,text,int,boolean) from public, anon, authenticated;
+-- Only called by the two answer functions, which run as its owner.
+revoke all on function public.record_confirmation_reward(uuid,uuid,uuid,text,text,int,boolean) from public, anon, authenticated, service_role;
 revoke all on function public.respond_professional_verification(text,text,uuid,text,text) from public, anon, authenticated;
 revoke all on function public.claim_email_verifications(uuid,text) from public, anon, authenticated;
 revoke all on function public.respond_member_verification(uuid,text,text) from public, anon, authenticated;
-grant execute on function public.record_confirmation_reward(uuid,uuid,uuid,text,text,int,boolean) to service_role;
 grant execute on function public.respond_professional_verification(text,text,uuid,text,text) to service_role;
 grant execute on function public.claim_email_verifications(uuid,text) to service_role;
 grant execute on function public.respond_member_verification(uuid,text,text) to authenticated;
