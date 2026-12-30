@@ -24,10 +24,14 @@ export function useT(active = true) {
   const { lang, texts, state } = useLanguage(active);
   const locale = dirOf(lang) === 'rtl' ? `${lang}-u-nu-latn` : lang;
   const t = (key: string | null | undefined, values?: Record<string, string | number>) => fill(texts, key, values);
+  const label = (value: string | null | undefined) => (value ? t(LABELS[value] || value) : '');
   return {
     lang, dir: dirOf(lang), t, state,
     /** A stored value, such as "work_sample", in words. */
-    label: (value: string | null | undefined) => (value ? t(LABELS[value] || value) : ''),
+    label,
+    /** The kinds of work of a job. Other sites send them as "Full-Time, Contract". */
+    work: (value: string | null | undefined) => (value || '').split(',').map((part) => part.trim()).filter(Boolean)
+      .map((part) => { const known = label(part.toLowerCase()); return known === part.toLowerCase() ? part : known; }).join(lang === 'ar' ? '، ' : ', '),
     skill: (names: Names | undefined, id: string) => names?.[id]?.[lang] || names?.[id]?.en || t('Unknown skill'),
     role: (role: { name: string; name_fr?: string | null; name_ar?: string | null } | undefined) => (role ? (lang === 'fr' && role.name_fr) || (lang === 'ar' && role.name_ar) || t(role.name) : ''),
     date: (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : ''),

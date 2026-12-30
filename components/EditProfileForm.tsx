@@ -250,7 +250,7 @@ export function EditProfileForm({ profile }: EditProfileFormProps) {
                 <Button type="submit" variant="outline" size="sm">{t('Disconnect')}</Button>
               </form>
             ) : (
-              <Button asChild variant="outline" size="sm"><a href="/api/github/start">{t('Connect')}</a></Button>
+              <Button asChild variant="outline" size="sm"><a href="/api/github/start">{t('Connect GitHub')}</a></Button>
             )}
           </div>
         </div>

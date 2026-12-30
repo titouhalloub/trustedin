@@ -138,7 +138,8 @@ export default function ManageUsersPage() {
                         <TableCell>
                           {date(u.created_at)}
                         </TableCell>
-                        <TableCell className="text-end space-x-2">
+                        <TableCell>
+                          <div className="flex justify-end gap-2">
                           <Button
                             variant="outline"
                             size="icon"
@@ -155,6 +156,7 @@ export default function ManageUsersPage() {
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}

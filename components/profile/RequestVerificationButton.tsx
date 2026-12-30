@@ -136,7 +136,7 @@ export default function RequestVerificationButton({ relatedEntityId }: RequestVe
                       <li key={m.id} className="flex items-center justify-between gap-2 rounded-md border p-2">
                         <div className="min-w-0">
                           <p className="truncate font-medium">{m.full_name || m.username}{m.verification_level === 'verified' && <span className="ms-2 text-xs text-success">{t('Verified')}</span>}</p>
-                          <p className="truncate text-xs text-muted-foreground">{m.headline || m.location || '@' + m.username}</p>
+                          <p className="truncate text-xs text-muted-foreground"><bdi>{m.headline || m.location || '@' + m.username}</bdi></p>
                         </div>
                         <Button type="button" size="sm" onClick={() => requestMember(m)}>{t('Request')}</Button>
                       </li>

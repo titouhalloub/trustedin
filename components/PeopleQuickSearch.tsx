@@ -66,7 +66,7 @@ export function PeopleQuickSearch({ userId, className }: { userId: string; class
           {results?.map((person) => (
             <Link key={person.id} href={`/${person.id}`} onClick={done} className="flex items-center gap-3 rounded-md p-2 hover:bg-accent focus-visible:bg-accent">
               <Avatar className="h-8 w-8"><AvatarImage src={person.avatar_url ?? undefined} alt="" /><AvatarFallback className="text-xs">{getInitials(person.full_name) || 'U'}</AvatarFallback></Avatar>
-              <span className="min-w-0"><span className="block truncate text-sm font-medium">{person.full_name || t('Member')}</span><span className="block truncate text-[13px] text-muted-foreground">{person.headline || (person.username ? `@${person.username}` : '')}</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm font-medium">{person.full_name || t('Member')}</span><span className="block truncate text-[13px] text-muted-foreground"><bdi>{person.headline || (person.username ? `@${person.username}` : '')}</bdi></span></span>
             </Link>
           ))}
           <p role="status" className={cn('px-2 py-3 text-sm text-muted-foreground', !!results?.length && 'sr-only')}>

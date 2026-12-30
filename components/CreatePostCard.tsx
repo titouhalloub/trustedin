@@ -91,7 +91,7 @@ export function CreatePostCard({ profile, onPost }: CreatePostCardProps) {
         <input type="file" ref={fileInput} onChange={chooseImage} className="hidden" accept="image/*" />
         <Button variant="ghost" size="icon" aria-label={t('Add a picture')} title={t('Add a picture')} onClick={() => fileInput.current?.click()}><ImagePlus className="h-4 w-4" /></Button>
         <EmojiPicker onSelect={(emoji) => setContent((text) => text + emoji)} />
-        <select aria-label={t('Who can see this post')} value={audience} onChange={(e) => setAudience(e.target.value)} className="ms-auto h-9 rounded-md bg-transparent px-2 text-sm text-muted-foreground hover:bg-accent">
+        <select aria-label={t('Who can see this post')} value={audience} onChange={(e) => setAudience(e.target.value)} className="me-1 ms-auto h-9 rounded-md bg-transparent px-2 text-sm text-muted-foreground hover:bg-accent">
           <option value="anyone">{t('Anyone')}</option><option value="connections">{t('Connections')}</option><option value="private">{t('Only me')}</option>
         </select>
         <Button onClick={publish} disabled={(!content.trim() && !image) || posting}>{posting ? t('Posting…') : t('Post')}</Button>

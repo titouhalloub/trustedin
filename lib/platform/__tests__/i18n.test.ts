@@ -43,7 +43,9 @@ describe('Texts in every language', () => {
   it('has words for every stored value and keeps every {value}', () => {
     expect(Object.values(LABELS).filter((text) => !TEXTS[text])).toEqual([]);
     const slots = (text: string) => (text.match(/\{\w+\}/g) || []).sort().join();
-    expect(Object.entries(TEXTS).filter(([en, [fr, ar]]) => slots(en) !== slots(fr) || slots(en) !== slots(ar) || !fr || !/[\u0600-\u06ff]/.test(ar)).map(([en]) => en)).toEqual([]);
+    // Product names stay as they are in every language.
+    const words = (text: string) => text.replace(/\{\w+\}|Trustedin|GitHub|LinkedIn|Papos?|papo|[\s·]/g, '');
+    expect(Object.entries(TEXTS).filter(([en, [fr, ar]]) => slots(en) !== slots(fr) || slots(en) !== slots(ar) || !fr || (words(en) !== '' && !/[\u0600-\u06ff]/.test(ar))).map(([en]) => en)).toEqual([]);
   });
   it('fills in values and falls back to English', () => {
     expect(fill({ 'Level {n}': 'Niveau {n}' }, 'Level {n}', { n: 3 })).toBe('Niveau 3'); expect(fill({}, 'Something unknown')).toBe('Something unknown'); expect(fill(undefined, 'Level {n}', { n: 2 })).toBe('Level 2');
