@@ -1,14 +1,7 @@
+import { decodeEntities } from '@/lib/htmlText';
 import { isHttpUrl } from '@/lib/url';
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-
-function decode(text: string): string {
-  return text.replace(/&(?:#x([\da-f]{1,6})|#(\d{1,7})|([a-z]{2,6}));/gi, (whole, hex, decimal, name) => {
-    if (name) return ENTITIES[name.toLowerCase()] ?? whole;
-    const code = hex ? parseInt(hex, 16) : Number(decimal);
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-  }).replace(/\s+/g, ' ').trim();
-}
+const decode = (text: string) => decodeEntities(text).replace(/\s+/g, ' ').trim();
 
 /** Attributes of every such tag. The page is untrusted, so the number of tags and the length of each are limited. */
 function readTags(html: string, name: string): Record<string, string>[] {

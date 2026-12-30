@@ -1,10 +1,13 @@
 import { createServerSupabaseClient } from '@supabase/auth-helpers-nextjs';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
+import { decodeEntities } from '@/lib/htmlText';
 import { JobWithProfile } from '@/lib/types';
 
 const EXTERNAL_JOB_SOURCES = ['jobicy', 'remoteok', 'usajobs', 'djezzy'] as const;
 const EXTERNAL_JOBS_PER_SOURCE = 100;
+// Listings saved before the import decoded every web code still hold some.
+const readable = (text: string | null) => text && decodeEntities(text);
 // Other tables link jobs to people too, so the join has to name its link.
 const JOB = '*, profiles!jobs_recruiter_id_fkey(full_name), organizations(name)';
 
@@ -56,15 +59,15 @@ export default async function handler(
 
     const normalizedExternal: JobWithProfile[] = externalJobs.map((job: any) => ({
       id: -Number(job.id),
-      title: job.title,
+      title: decodeEntities(job.title),
       application_method: 'url' as const,
       application_contact: job.source_url,
-      location: job.location,
+      location: readable(job.location),
       employment_type: job.employment_type || 'Remote',
       salary_min: job.salary_min === null ? null : Number(job.salary_min),
       salary_max: job.salary_max === null ? null : Number(job.salary_max),
       salary_currency: job.salary_currency,
-      description: job.description,
+      description: readable(job.description),
       benefits: null,
       responsibilities: null,
       requirements: null,
@@ -78,7 +81,7 @@ export default async function handler(
       is_external: true,
       source_name: job.source === 'jobicy' ? 'Jobicy' : job.source === 'usajobs' ? 'USAJOBS' : job.source === 'remoteok' ? 'Remote OK' : job.source === 'djezzy' ? 'Djezzy' : job.source,
       source_url: job.source_url,
-      company_name: job.company_name,
+      company_name: readable(job.company_name),
     }));
 
     // Only the visitor's own applications are sent, never who else applied.
