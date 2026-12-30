@@ -1,5 +1,6 @@
 import type { GetServerSidePropsContext } from 'next';
 import { createPagesServerClient } from '@supabase/auth-helpers-nextjs';
+import { claimAnswers } from '@/lib/claimAnswers';
 import { NEXT_COOKIE, safeRedirectPath } from '@/lib/routes';
 
 // OAuth return point. The code is exchanged on the server in one step, so the
@@ -12,7 +13,7 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
 
   if (code) {
     const supabase = createPagesServerClient(ctx);
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       // Logged so a failed sign-in can be traced in the runtime logs (message only, never the code).
       console.error('OAuth code exchange failed:', error.message);
@@ -22,6 +23,8 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
         : 'Your sign-in session was lost, often because the sign-in was started on a different address or browser. Please open trustedin.xyz and try again.';
       return { redirect: { destination: `/auth?error=${encodeURIComponent(message)}`, permanent: false } };
     }
+    // Answers given by email before this account existed. A failure must not stop the sign-in; the next one tries again.
+    await claimAnswers(data?.user).catch((e) => console.error('Linking earlier answers failed:', e?.message));
     if (cookieNext) {
       const existing = ctx.res.getHeader('Set-Cookie');
       const cookies = Array.isArray(existing) ? existing : existing ? [String(existing)] : [];

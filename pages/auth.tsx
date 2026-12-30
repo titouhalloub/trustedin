@@ -73,6 +73,8 @@ export default function AuthPage() {
       if (tab === 'login') {
         const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
         if (loginError) throw loginError;
+        // Links answers given by email while signed out. Not waited for, and harmless if it fails.
+        fetch('/api/verifications/professional/claim', { method: 'POST', keepalive: true }).catch(() => {});
       } else {
         // ✅ Confirm password match
         if (password !== confirmPassword) {

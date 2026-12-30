@@ -36,6 +36,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     collect('endorsements', (a, b) => admin.from('endorsements').select('*').or(`endorser_id.eq.${user.id},endorsee_id.eq.${user.id}`).range(a, b)),
   ]);
 
+  // What the person who confirmed earned is their business, not the member's.
+  data.professional_verifications = data.professional_verifications?.map((row: any) => { const { credit_amount, credit_paid_at, ...rest } = row; return rest; });
+
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="trustedin-my-data.json"');
   res.setHeader('Cache-Control', 'private, no-store');

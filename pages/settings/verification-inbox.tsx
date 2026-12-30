@@ -42,7 +42,7 @@ const VerificationInbox = () => {
     const r = data as { decision: string; credit?: number };
     toast(decision === 'approve'
       ? { title: t('Verification confirmed'), description: r.credit ? t('Credits earned: {n}', { n: r.credit }) : t('Thank you for vouching.') }
-      : { title: t('Request declined') });
+      : { title: t('Request declined'), description: r.credit ? t('Credits earned: {n}', { n: r.credit }) : undefined });
     setItems((cur) => cur.filter((x) => x.id !== id));
   };
 
@@ -55,20 +55,20 @@ const VerificationInbox = () => {
         {items.map((it) => (
           <div key={it.id} className="space-y-3 py-5">
             <p className="text-sm text-muted-foreground">
-              <Link href={`/${it.candidate_id}`} className="font-medium text-link hover:underline">{it.candidate_name || it.candidate_username || t('A member')}</Link> asks you to verify:
+              <Link href={`/${it.candidate_id}`} className="font-medium text-link hover:underline">{it.candidate_name || it.candidate_username || t('A member')}</Link> {t('asks you to verify:')}
             </p>
             <div>
               <p className="font-semibold">{it.claim_title || it.claim_type}</p>
               {it.claim_org && <p>{it.claim_org}</p>}
-              {it.claim_details && <p className="text-sm text-muted-foreground">{it.claim_details}</p>}
+              {it.claim_details && <p className="text-sm text-muted-foreground"><bdi dir={/^\d/.test(it.claim_details) ? 'ltr' : 'auto'}>{it.claim_details}</bdi></p>}
             </div>
             <Input aria-label={t('Note')} placeholder={t('Optional note (e.g. how you know them)')} maxLength={500}
               value={comments[it.id] || ''} onChange={(e) => setComments((c) => ({ ...c, [it.id]: e.target.value }))} />
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button disabled={busy === it.id} onClick={() => respond(it.id, 'approve')}>
-                {busy === it.id ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="me-2 h-4 w-4" />} I confirm this
+                {busy === it.id ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="me-2 h-4 w-4" />} {t('I confirm this')}
               </Button>
-              <Button variant="outline" disabled={busy === it.id} onClick={() => respond(it.id, 'decline')}>I can&apos;t confirm this</Button>
+              <Button variant="outline" disabled={busy === it.id} onClick={() => respond(it.id, 'decline')}>{t('I can’t confirm this')}</Button>
             </div>
           </div>
         ))}
