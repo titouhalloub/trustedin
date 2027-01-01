@@ -4,7 +4,7 @@ import { createSupabaseAdminClient } from '@/lib/supabaseAdmin';
 import { decodeEntities } from '@/lib/htmlText';
 import { JobWithProfile } from '@/lib/types';
 
-const EXTERNAL_JOB_SOURCES = ['jobicy', 'remoteok', 'usajobs', 'djezzy', 'worldbank'] as const;
+const EXTERNAL_JOB_SOURCES = ['jobicy', 'remoteok', 'usajobs', 'djezzy', 'worldbank', 'slb'] as const;
 const EXTERNAL_JOBS_PER_SOURCE = 100;
 // Listings saved before the import decoded every web code still hold some.
 const readable = (text: string | null) => text && decodeEntities(text);
@@ -79,7 +79,7 @@ export default async function handler(
       organizations: null,
       job_applications: [],
       is_external: true,
-      source_name: job.source === 'jobicy' ? 'Jobicy' : job.source === 'usajobs' ? 'USAJOBS' : job.source === 'remoteok' ? 'Remote OK' : job.source === 'djezzy' ? 'Djezzy' : job.source === 'worldbank' ? 'World Bank Group' : job.source,
+      source_name: job.source === 'jobicy' ? 'Jobicy' : job.source === 'usajobs' ? 'USAJOBS' : job.source === 'remoteok' ? 'Remote OK' : job.source === 'djezzy' ? 'Djezzy' : job.source === 'worldbank' ? 'World Bank Group' : job.source === 'slb' ? 'SLB' : job.source,
       source_url: job.source_url,
       company_name: readable(job.company_name),
     }));
