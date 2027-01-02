@@ -40,6 +40,7 @@ export default function JobsPage() {
   const [source, setSource] = useState('all');
   const [remote, setRemote] = useState('all');
   const [minimumSalary, setMinimumSalary] = useState('');
+  const [salaryCurrency, setSalaryCurrency] = useState('all');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
 
@@ -72,6 +73,7 @@ export default function JobsPage() {
     employment: uniqueSorted(jobs.map(job => job.employment_type)),
     seniority: uniqueSorted(jobs.map(job => job.seniority_level)),
     sources: uniqueSorted(jobs.map(job => job.source_name || (job.is_external ? 'External' : 'TrustedIn'))),
+    currencies: uniqueSorted(jobs.map(job => job.salary_currency)),
   }), [jobs]);
 
   const found = useMemo(() => jobs.filter(job => {
@@ -84,8 +86,8 @@ export default function JobsPage() {
       && (seniority === 'all' || clean(job.seniority_level) === seniority)
       && (source === 'all' || jobSource === source)
       && (remote === 'all' || (remote === 'remote' ? /remote|work from home|distributed/i.test(clean(job.employment_type) + ' ' + clean(job.location)) : !/remote|work from home|distributed/i.test(clean(job.employment_type) + ' ' + clean(job.location))))
-      && (!minimumSalary || salary >= salaryFloor);
-  }).sort(SORTS[sort].compare), [jobs, title, place, employment, seniority, source, remote, minimumSalary, sort]);
+      && (!minimumSalary || (salaryCurrency !== 'all' && clean(job.salary_currency) === salaryCurrency && salary >= salaryFloor));
+  }).sort(SORTS[sort].compare), [jobs, title, place, employment, seniority, source, remote, minimumSalary, salaryCurrency, sort]);
 
   useEffect(() => { setPage(1); }, [title, place, employment, seniority, source, remote, minimumSalary, sort]);
 
@@ -95,7 +97,7 @@ export default function JobsPage() {
   const activeFilters = !!(title || place || employment !== 'all' || seniority !== 'all' || source !== 'all' || remote !== 'all' || minimumSalary);
   const resetFilters = () => {
     setTitle(''); setPlace(''); setEmployment('all'); setSeniority('all');
-    setSource('all'); setRemote('all'); setMinimumSalary(''); setSort('newest');
+    setSource('all'); setRemote('all'); setMinimumSalary(''); setSalaryCurrency('all'); setSort('newest');
   };
 
   const select = (job: JobWithProfile) => { setSelectedId(job.id); setOpened(true); window.scrollTo({ top: 0 }); };
@@ -145,8 +147,12 @@ export default function JobsPage() {
             <span className="shrink-0">{t('Minimum salary')}</span>
             <Input aria-label={t('Minimum salary')} type="number" min="0" inputMode="numeric" placeholder="0" className="h-9 w-28" value={minimumSalary} onChange={event => setMinimumSalary(event.target.value)} />
           </label>
+          <Select value={salaryCurrency} onValueChange={setSalaryCurrency}>
+            <SelectTrigger aria-label={t('Salary currency')} className="w-32"><SelectValue placeholder={t('Currency')} /></SelectTrigger>
+            <SelectContent><SelectItem value="all">{t('Choose currency')}</SelectItem>{options.currencies.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+          </Select>
           {activeFilters && <Button type="button" variant="ghost" size="sm" onClick={resetFilters}><X className="me-1 h-4 w-4" />{t('Clear filters')}</Button>}
-          <span className="ms-auto text-xs text-muted-foreground">{t('{n} matching jobs', { n: found.length })}</span>
+          <span className="ms-auto text-xs text-muted-foreground">{minimumSalary && salaryCurrency === 'all' ? t('Choose a currency to apply the salary filter') : t('{n} matching jobs', { n: found.length })}</span>
         </div>
       </section>
 
